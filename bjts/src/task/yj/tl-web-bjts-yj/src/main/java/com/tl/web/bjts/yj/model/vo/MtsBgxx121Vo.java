@@ -59,6 +59,9 @@ public class MtsBgxx121Vo {
 
     private String bz;
 
+    /** 监管方式代码（9710/9810 等跨境电商业务不采集） */
+    private String jgfsDm;
+
     public String getBz() {
         return this.bz;
 
@@ -195,5 +198,13 @@ public class MtsBgxx121Vo {
 
     public void setJhpzh(String jhpzh) {
         this.jhpzh = jhpzh;
+    }
+
+    public String getJgfsDm() {
+        return jgfsDm;
+    }
+
+    public void setJgfsDm(String jgfsDm) {
+        this.jgfsDm = jgfsDm;
     }
 }

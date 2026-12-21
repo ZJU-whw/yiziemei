@@ -63,6 +63,33 @@
         ORDER BY t5.swjgdm, t.swjgdm, s.yjcode
     </select>
 
+    <!--
+        （非全省事中）预警指标试点企业查询
+        一次带出试点起始日期 + 从 YJ_DIC_CODE 反查的字典有效性(dicyxbz)与全省标志(qsbz)，
+        使放行判定不依赖 selectSwjgYjcodeDic 的结果集（该结果集受 SWJG_FW 范围过滤，
+        恰恰对"机关未启用"的指标取不到任何信息）。
+        列别名均为全小写且不含下划线，以适配未开启 mapUnderscoreToCamelCase 的自动映射。
+    -->
+    <select id="selectSdYjByDjxh" resultType="com.tl.web.bjts.yj.model.vo.YjSdVo">
+        SELECT t.yjcode                                                              AS yjcode,
+               TO_CHAR(t.sdqsrq,'YYYY-MM-DD')                                        AS sdqsrq,
+               CASE WHEN EXISTS (SELECT 1 FROM tl_admin.yj_dic_code c
+                                  WHERE c.yjcode = t.yjcode
+                                    AND c.yxbz = 'Y')
+                    THEN 'Y' ELSE 'N' END                                            AS dicyxbz,
+               CASE WHEN EXISTS (SELECT 1 FROM tl_admin.yj_dic_code c
+                                  WHERE c.yjcode = t.yjcode
+                                    AND c.yxbz = 'Y'
+                                    AND REGEXP_LIKE(c.swjg_fw,'(^|\|)133($|\|)'))
+                    THEN 'Y' ELSE 'N' END                                            AS qsbz,
+               (SELECT MAX(c.yjname) FROM tl_admin.yj_dic_code c
+                 WHERE c.yjcode = t.yjcode)                                          AS dicname
+          FROM tl_admin.yj_cs_yjzbsdqy t
+         WHERE t.djxh = #{djxh}
+           AND t.yxbz = 'Y'
+         ORDER BY t.yjcode
+    </select>
+
     <!--sysw='1' 这个配置项可以通过运维开关来控制某个单一指标是否执行预警 -->
     <select id="selectYjzbItem" resultType="com.tl.web.bjts.yj.model.vo.YjzbItemVo">
             select zbcode,zbname,jslx,p1name,p1val,p2name,p2val,score,yjmsg,sysw,syqy,yxbz,p3name,p3val,p4name,p4val
@@ -1231,7 +1258,30 @@
     <select id="selectCqwsbConfirmData" resultType="java.lang.Integer">
         select count(1) from tl_tssh.rcgl_cqwsb_data t
         where djxh=#{djxh} and ckbgdh=#{ckbgdh}
-              and t.qyqr_zt in ('1','2') and t.swsh_zt='1'
+              and (t.qyqr_zt in ('1','2') or t.zmtbz not in ('0','W'))
+    </select>
+    <!-- 11702/11703 - 可退税/免税超期未确认预警（生产企业MDT表）
+         11702: 征免税属性 IN (0,W) 且 SYSDATE>20290101 且 SYSDATE>CKRQ+36M 且 (企业确认状态='0' OR 税务审核状态='2')
+         11703: 征免税属性 IN (2,3,4,5,6) 且 ((来源=SYSTEM且SYSDATE>CKRQ+2M) OR (来源<>SYSTEM且SYSDATE>RDRQ+2M)) 且 (企业确认状态='0' OR 税务审核状态='2')
+         pval1: 预警类型（11702-可退税超期，11703-免税超期）
+    -->
+    <select id="selectCqwsbKtsOverdueData" resultType="java.lang.Integer">
+        select count(1) from tl_tssh.rcgl_cqwsb_data t
+        where djxh=#{djxh} and ckbgdh=#{ckbgdh}
+          and t.zmtbz in ('0','W') and  SYSDATE > DATE '2029-01-01' and SYSDATE > ADD_MONTHS(t.ckrq_1, 36)
+          and (t.qyqr_zt='0' or t.swsh_zt='2')
+    </select>
+    <!-- 11702/11703 - 可退税/免税超期未确认预警（外贸企业MTS表）
+         11702: 征免税属性 IN (0,W) 且 SYSDATE>20290101 且 SYSDATE>CKRQ+36M 且 (企业确认状态='0' OR 税务审核状态='2')
+         11703: 征免税属性 IN (2,3,4,5,6) 且 ((来源=SYSTEM且SYSDATE>CKRQ+2M) OR (来源<>SYSTEM且SYSDATE>RDRQ+2M)) 且 (企业确认状态='0' OR 税务审核状态='2')
+         pval1: 预警类型（11702-可退税超期，11703-免税超期）
+    -->
+    <select id="selectCqwsbOverdueDataMts" resultType="java.util.Map">
+        SELECT glh AS GLH, TO_CHAR(a.djxh) AS DJXH, NVL(dlzmh,ckbgdh) AS CKBGDH,
+               (SELECT SUM(NVL(tse,0)) FROM hx_ckts.ckts_sb_mts_tsjh_gcb t WHERE a.djxh=t.djxh AND a.glh=t.glh) AS TSE,
+               ckrq AS CKRQ
+        FROM HX_CKTS.CKTS_SB_MTS_TSSB_GCB a
+        WHERE lcslid=#{lcslid} AND a.cksl>0
     </select>
     <select id="selectMdtmxByLcslid" resultType="java.util.Map">
         select sbxh,TO_CHAR(djxh) djxh,NVL(dlckhwzmhm,ckbgdh) ckbgdh,NVL(MYLAJ,0) AS MYLAJ,NVL(mdtse,0) AS mdtse
@@ -1654,7 +1704,7 @@
                  INNER JOIN hx_ckts.ckts_wbsj_hg_bgd201 s
                     ON s.djxh=t.djxh AND s.ckbgdh=t.ckbgdh
                  WHERE t.lcslid=#{lcslid}
-                   AND t.ckrq_1>=date'2026-04-01'
+                   AND t.ckrq_1>=TO_DATE(#{ckrqStart},'YYYY-MM-DD')
                    AND t.cksl>0
                    AND t.ckbgdh IS NOT NULL
                  UNION ALL
@@ -1666,7 +1716,7 @@
                  INNER JOIN hx_ckts.ckts_wbsj_zj_dlckhwzm s
                     ON s.djxh=t.djxh AND s.tsswjg_dm_1=t.tsswjg_dm_1 AND s.dlckhwzmhm=t.dlckhwzmhm
                  WHERE t.lcslid=#{lcslid}
-                   AND t.ckrq_1>=date'2026-04-01'
+                   AND t.ckrq_1>=TO_DATE(#{ckrqStart},'YYYY-MM-DD')
                    AND t.cksl>0
                    AND t.ckbgdh IS NULL
             ),
@@ -1700,6 +1750,7 @@
         <result column="hggqka_dm" property="hggqkaDm"/>
         <result column="zzmdgdqsz_dm" property="zzmdgdqszDm"/>
         <result column="ghfnsrsbh_1" property="ghfnsrsbh1"/>
+        <result column="jgfs_dm" property="jgfsDm"/>
     </resultMap>
 
     <!-- 未申报物流信息 - 免退税申报提取报关单信息（SQL15） -->
@@ -1711,24 +1762,26 @@
                        s.ysfs_dm, nvl(s.hzdwdq_dm,SUBSTR(S.HZDWDM,1,5)) AS hzdwdq_dm,
                        CASE WHEN s.qygbz='Y' THEN substr(s.ckbgdh,1,4) ELSE s.hggqka_dm END AS hggqka_dm,
                        s.zzmdgdqsz_dm, s.tydh,
+                       s.JGFS_DM AS jgfs_dm,
                        ROW_NUMBER() OVER (PARTITION BY substr(t.ckbgdh,1,18) ORDER BY t.ckbgdh ASC) AS pm
                   FROM hx_ckts.ckts_sb_mts_tssb_gcb t
                  INNER JOIN hx_ckts.ckts_wbsj_hg_bgd201 s
                     ON s.djxh=t.djxh AND s.ckbgdh=t.ckbgdh
                  WHERE t.lcslid=#{lcslid}
-                   AND t.ckrq_1>=date'2026-04-01'
+                   AND t.ckrq_1>=TO_DATE(#{ckrqStart},'YYYY-MM-DD')
                    AND t.cksl>0
                    AND t.ckbgdh IS NOT NULL
                  UNION ALL
                 SELECT t.djxh, t.glh, substr(s.ckbgdh,1,18) AS bgdhgbh, t.dlzmh, '2' AS tmsjsff_dm, t.mylaj,
                        substr(t.cksp_dm,1,2) AS spdl_dm, t.ckrq_1, t.ckfph,t.bz,
                        s.ysfs_dm, nvl(s.jnhyd_dm,substr(s.hzdwdm,1,5)) as hzdwdq_dm, s.hggqka_dm, s.zzmdgdqsz_dm, s.tydh,
+                       s.JGFS_DM AS jgfs_dm,
                        ROW_NUMBER() OVER (PARTITION BY substr(s.ckbgdh,1,18) ORDER BY s.ckbgdh ASC) AS pm
                   FROM hx_ckts.ckts_sb_mts_tssb_gcb t
                  INNER JOIN hx_ckts.ckts_wbsj_zj_dlckhwzm s
                     ON s.djxh=t.djxh AND s.tsswjg_dm_1=t.tsswjg_dm_1 AND s.dlckhwzmhm=t.dlzmh
                  WHERE t.lcslid=#{lcslid}
-                   AND t.ckrq_1>=date'2026-04-01'
+                   AND t.ckrq_1>=TO_DATE(#{ckrqStart},'YYYY-MM-DD')
                    AND t.cksl>0
                    AND t.ckbgdh IS NULL
             ),
@@ -1749,18 +1802,202 @@
                        ROW_NUMBER() OVER (PARTITION BY zysp.djxh, zysp.bgdhgbh ORDER BY SUM(jh.jsje) DESC) AS pm2
                   FROM zysp
                  INNER JOIN mx ON mx.djxh=zysp.djxh AND mx.bgdhgbh=zysp.bgdhgbh AND mx.spdl_dm=zysp.spdl_dm
-                 INNER JOIN hx_ckts.ckts_sb_mts_tsjh_gcb jh ON jh.djxh=mx.djxh AND jh.glh=mx.glh
+                 INNER JOIN hx_ckts.ckts_sb_mts_tsjh_gcb jh ON jh.djxh=mx.djxh AND jh.glh=mx.glh AND jh.cktmspzlx_dm='02'
                  WHERE zysp.pm1=1
                  GROUP BY zysp.djxh, zysp.bgdhgbh, jh.ghfnsrsbh_1
             )
         SELECT mx.djxh, mx.bgdhgbh, mx.dlzmh, mx.tmsjsff_dm, cke.mylaj, zysp.spdl_dm,
                TO_CHAR(mx.ckrq_1, 'YYYY-MM-DD') AS ckrq_1, mx.ysfs_dm, mx.hzdwdq_dm, mx.hggqka_dm,
-               mx.zzmdgdqsz_dm, zygys.ghfnsrsbh_1, zygys.jhpzh, mx.ckfph, mx.tydh,mx.bz
+               mx.zzmdgdqsz_dm, zygys.ghfnsrsbh_1, zygys.jhpzh, mx.ckfph, mx.tydh,mx.bz, mx.jgfs_dm
           FROM mx
          INNER JOIN cke ON cke.bgdhgbh=mx.bgdhgbh
          INNER JOIN zysp ON zysp.bgdhgbh=mx.bgdhgbh AND zysp.pm1=1
          INNER JOIN zygys ON zygys.bgdhgbh=mx.bgdhgbh AND zygys.pm2=1
          WHERE pm=1
+    </select>
+
+    <!-- ==================== 127 业务员预警 - 业务员备案域 ==================== -->
+    <!--
+        说明：
+        1. 业务员备案信息表 YWRY_BA、风险名库 YWRY_FXMK、档案库 YWRY_DA 均在 TL_TSSH schema，
+           与报关单链路表 CKLLFX_DATA_BGDWL 同库，查询与落库共用 TLTSSH 数据源；
+        2. YWRY_BA.DJXH 为 NUMBER 型，契约按字符串传递，统一用 TO_CHAR(DJXH) 比较，
+           规避 Oracle 隐式转换报错（与业务侧 YwryBadrMapper 的 djxh_js 口径一致）；
+        3. 证件号码在业务侧入库时已统一大写，本模块沿用同一口径比对。
+    -->
+    <resultMap id="ywyBaResultMap" type="com.tl.web.bjts.yj.model.vo.YwyBaVo" autoMapping="true">
+        <result column="BAID" property="baid"/>
+        <result column="DJXH" property="djxh"/>
+        <result column="NSRSBH" property="nsrsbh"/>
+        <result column="QYMC" property="qymc"/>
+        <result column="SWJGDM" property="swjgdm"/>
+        <result column="YWYXM" property="ywyxm"/>
+        <result column="ZJLX" property="zjlx"/>
+        <result column="ZJHM" property="zjhm"/>
+        <result column="GZRQKS" property="gzrqks"/>
+        <result column="GZRQJZ" property="gzrqjz"/>
+        <result column="YWYZT" property="ywyzt"/>
+        <result column="BAZT" property="bazt"/>
+        <result column="BASJ" property="basj"/>
+        <result column="RWJZSJ" property="rwjzsj"/>
+        <result column="DBTS" property="dbts"/>
+        <result column="CJQD" property="cjqd"/>
+    </resultMap>
+
+    <resultMap id="ywyFxmkResultMap" type="com.tl.web.bjts.yj.model.vo.YwyFxmkVo" autoMapping="true">
+        <result column="FXMKID" property="fxmkid"/>
+        <result column="ZJHM" property="zjhm"/>
+        <result column="YWYXM" property="ywyxm"/>
+        <result column="ZJLX" property="zjlx"/>
+        <result column="FXLX" property="fxlx"/>
+        <result column="FXMS" property="fxms"/>
+        <result column="FXKSRQ" property="fxksrq"/>
+        <result column="FXJSRQ" property="fxjsrq"/>
+        <result column="FXZT" property="fxzt"/>
+        <result column="BAQYBS" property="baqybs"/>
+    </resultMap>
+
+    <resultMap id="ywyDaResultMap" type="com.tl.web.bjts.yj.model.vo.YwyDaVo" autoMapping="true">
+        <result column="ZJHM" property="zjhm"/>
+        <result column="YWYXM" property="ywyxm"/>
+        <result column="ZJLX" property="zjlx"/>
+        <result column="SFCDS" property="sfCDS"/>
+        <result column="ZUGZKSJ" property="zugzksj"/>
+        <result column="SBYWSJ" property="sbywsj"/>
+        <result column="ZJYWSJ" property="zjywsj"/>
+        <result column="SFBASJ" property="sfbasj"/>
+    </resultMap>
+
+    <!-- 127 - 批量查询本企业业务员备案信息（key：证件号码） -->
+    <select id="selectYwyBaListByZjhmList" resultMap="ywyBaResultMap">
+        SELECT a.BAID, TO_CHAR(a.DJXH) AS DJXH, a.NSRSBH, a.QYMC, a.SWJGDM,
+               a.YWYXM, a.ZJLX, a.ZJHM, a.GZRQKS, a.GZRQJZ, a.YWYZT,
+               a.BAZT, a.BASJ, a.RWJZSJ, a.DBTS, a.CJQD
+          FROM TL_TSSH.YWRY_BA a
+         WHERE a.DJXH = #{djxh}
+           AND a.ZJHM IN
+        <foreach collection="zjhmList" item="zjhm" open="(" close=")" separator=",">#{zjhm}</foreach>
+    </select>
+
+    <!-- 127 - 批量查询业务员风险名库有效记录（key：证件号码） -->
+    <select id="selectYwyFxmkListByZjhmList" resultMap="ywyFxmkResultMap">
+        SELECT f.FXMKID, f.ZJHM, f.YWYXM, f.ZJLX, f.FXLX, f.FXMS,
+               f.FXKSRQ, f.FXJSRQ, f.FXZT, f.BAQYBS
+          FROM TL_TSSH.YWRY_FXMK f
+         WHERE f.ZJHM IN
+        <foreach collection="zjhmList" item="zjhm" open="(" close=")" separator=",">#{zjhm}</foreach>
+           AND f.FXZT = '1'
+           AND SYSDATE &gt;= f.FXKSRQ
+           AND TRUNC(SYSDATE) &lt;= f.FXJSRQ
+    </select>
+
+    <!-- 127 - 批量查询业务员档案库（key：证件号码，全省归并） -->
+    <select id="selectYwyDaListByZjhmList" resultMap="ywyDaResultMap">
+        SELECT d.ZJHM, d.YWYXM, d.ZJLX, d.SFCDS, d.ZUGZKSJ, d.SBYWSJ, d.ZJYWSJ, d.SFBASJ
+          FROM TL_TSSH.YWRY_DA d
+         WHERE d.ZJHM IN
+        <foreach collection="zjhmList" item="zjhm" open="(" close=")" separator=",">#{zjhm}</foreach>
+    </select>
+
+    <!--
+        127 - 新增业务员待备任务（税务端创建）
+        说明：
+        1. 创建渠道固定为税务端（CJQD='2'），记录直接进入「待备任务」场景；
+        2. 采集只能从备注中解析出证件号码，因此姓名、手机号码、工作日期、主要出口产品、
+           雇佣与来源等要素一律留空，企业端与税务端列表对空姓名统一显示「—」；
+           注：姓名列（YWYXM）需业务侧同步放开非空约束，见 sql/yj_127_ywry_ba_alter.sql；
+        3. 证件类型按证件号码规则推断（见 #{zjlx}）；
+        4. BASJ（最近一次提交备案时间）与 TJ_SJ（最近一次提交时间）不赋值：
+           该记录尚未提交备案，赋值会把「未提交」误判为「已提交」，
+           且会污染档案库「首次备案时间 SFBASJ = MIN(BASJ)」，影响 12706 的判定。
+    -->
+    <insert id="insertYwyBaTask" parameterType="java.util.Map">
+        INSERT INTO TL_TSSH.YWRY_BA(
+            BAID, DJXH, NSRSBH, QYMC, SWJGDM, ZJLX, ZJHM, YWYZT,
+            BAZT, BACS, CJQD, RWJZSJ, DBTS, CJSJ, GXSJ
+        ) VALUES (
+            SEQ_YWRY_BA.NEXTVAL, TO_NUMBER(#{djxh}), #{nsrsbh}, #{qymc}, #{swjgdm},
+             #{zjlx}, #{zjhm}, #{ywyzt},
+            '0', 0, '2', #{rwjzsj}, #{dbts}, SYSDATE, SYSDATE
+        )
+    </insert>
+
+    <!--
+        127 - 更新业务员待备任务
+        说明：
+        1. 创建渠道一律改写为税务端（CJQD='2'）：已有仅保存未提交的企业端记录据此
+           从「未备案」场景转入「待备任务」场景，已录入的备案要素原样保留；
+        2. 截止时间与提示文案仅在首次进入待备任务场景时写入；
+           已有截止时间的记录（含提交后被回退重新回到待备任务的）沿用首次生成的截止日期、不重新计时；
+        3. 不动备案状态（BAZT）与备案要素。
+    -->
+    <update id="updateYwyBaTask" parameterType="java.util.Map">
+        UPDATE TL_TSSH.YWRY_BA
+           SET CJQD = '2',
+               <if test="rwjzsj != null">
+               RWJZSJ = #{rwjzsj},
+               </if>
+               <if test="dbts != null">
+               DBTS = #{dbts},
+               </if>
+               GXSJ = SYSDATE
+         WHERE BAID = #{baid}
+    </update>
+
+    <!--
+        127 - 新增报关单链路信息（业务员维度）
+        注：物流判定列（WLXXLY_DM / CPH / QYRQ / QYD）由 121 独占维护，此处一律不写，
+            避免 127 先于 121 执行时把物流判定列写成非空，干扰 121 的「未申报物流信息」判定（该判定依据 WLXXLY_DM）。
+            CKFPBZ / CKMXBZ 仅为提取业务员信息的原始备注全文（审计追溯用，不参与物流判定），
+            121 未执行而由本模块建行时需落库，故一并写入，与 121 口径一致。
+    -->
+    <insert id="insertBgdwlYwy" parameterType="java.util.Map">
+        INSERT INTO TL_TSSH.CKLLFX_DATA_BGDWL(
+            DJXH, BGDHGBH, TMSJSFF_DM, MYLAJ, SPDL_DM, CKRQ_1, TYDH, JHPZH,
+            GHFNSRSBH_1, CKFPH, YWZJHM, YWCJLY_DM, SJGXSJ,YSFS_DM,HZDWDQ_DM,HGGQKA_DM,ZZMDGDQSZ_DM,CKFPBZ,CKMXBZ
+        ) VALUES (
+            #{djxh}, #{bgdhgbh}, #{tmsjsffDm}, #{mylaj}, #{spdlDm}, #{ckrq}, #{tydh}, #{jhpzh},
+            #{ghfnsrsbh}, #{ckfph}, #{ywzjhm}, #{ywcjlyDm}, SYSDATE,#{ysfsDm},#{hzdwdqDm},#{hggqkaDm},#{zzmdgdqszDm},#{ckfpbz},#{ckmxbz}
+        )
+    </insert>
+
+    <!--
+        127 - 更新报关单链路信息（业务员维度）
+        注：SET 子句严格限定为 127 负责的 2 个业务员列（YWZJHM / YWCJLY_DM）+ SJGXSJ，不触碰 121 维护的物流列。
+    -->
+    <update id="updateBgdwlYwy" parameterType="java.util.Map">
+        UPDATE TL_TSSH.CKLLFX_DATA_BGDWL
+           SET YWZJHM = #{ywzjhm},
+               YWCJLY_DM = #{ywcjlyDm},
+               CKFPBZ = #{ckfpbz},
+               CKMXBZ = #{ckmxbz},
+               SJGXSJ = SYSDATE
+         WHERE DJXH=#{djxh} AND BGDHGBH=#{bgdhgbh}
+    </update>
+
+    <!--
+        12705 - 查询本企业待备任务超期未完成的业务员备案记录（企业级，不限本次采集范围）
+        说明：待备任务场景口径为「备案状态=未备案 且 创建渠道=税务端」，
+              企业提交备案后状态转「待确认」，记录已从待备任务场景消失，不再计入超期；
+              若提交被回退，状态回到「未备案」、创建渠道仍为税务端，重新计入待备任务，
+              超期天数按首次生成时的截止日期计算。
+    -->
+    <select id="selectYwyBaOverdueList" resultMap="ywyBaResultMap">
+        SELECT a.BAID, TO_CHAR(a.DJXH) AS DJXH, a.NSRSBH, a.QYMC, a.SWJGDM,
+               a.YWYXM, a.ZJLX, a.ZJHM, a.GZRQKS, a.GZRQJZ, a.YWYZT,
+               a.BAZT, a.BASJ, a.RWJZSJ, a.DBTS, a.CJQD
+          FROM TL_TSSH.YWRY_BA a
+         WHERE a.DJXH = #{djxh}
+           AND a.RWJZSJ IS NOT NULL
+           AND a.RWJZSJ &lt; SYSDATE
+           AND a.BAZT = '0'
+           AND a.CJQD = '2'
+    </select>
+
+    <!-- 12706 - 统计该证件号码在本企业已关联的报关单链路记录数（判定是否首次申报） -->
+    <select id="selectYwyBgdwlCountByZjhm" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM TL_TSSH.CKLLFX_DATA_BGDWL
+         WHERE DJXH = #{djxh} AND YWZJHM = #{ywzjhm}
     </select>
 
     <!-- 未申报物流信息 - 查询集装箱号和数量（SQL16） -->
@@ -1796,13 +2033,15 @@
 
     <!-- 未申报物流信息 - 批量查询报关单链路信息 -->
     <select id="selectBgdwlListByBgdhList" resultType="java.util.HashMap">
-        SELECT DJXH, BGDHGBH, CPH, QYRQ, QYD, WLXXLY_DM, FXDJ_DM
-          FROM TL_TSSH.CKLLFX_DATA_BGDWL
-         WHERE DJXH=#{djxh}
-           AND BGDHGBH IN
-           <foreach collection="bgdhgbhList" item="bgdh" open="(" separator="," close=")">
-               #{bgdh}
-           </foreach>
+        WITH TEMP_BGDH_LIST AS (
+        <foreach collection="bgdhgbhList" item="bgdh" separator=" UNION ALL ">
+            SELECT #{bgdh} AS BGDHGBH FROM DUAL
+        </foreach>
+        )
+        SELECT t.DJXH, t.BGDHGBH, t.CPH, t.QYRQ, t.QYD, t.WLXXLY_DM, t.FXDJ_DM,t.YWCJLY_DM
+        FROM TL_TSSH.CKLLFX_DATA_BGDWL t
+        WHERE t.DJXH = #{djxh}
+        AND t.BGDHGBH IN (SELECT BGDHGBH FROM TEMP_BGDH_LIST)
     </select>
 
     <!-- 未申报物流信息 - 从申报明细备注提取物流信息 -->
@@ -2030,7 +2269,7 @@
         from tl_tssh.ckts_sb_mts_ckmx a
         where a.djxh = #{djxh}
           and a.ckbgdh like  #{ckbgdh} || '%'
-          and a.cksl > 0
+          and a.cksl > 0 and a.sjly = '2'
           and not exists ( --不存在货源地不一致预警
                 select 1
                 from tl_admin.yj_sbxx_hz b
@@ -2044,21 +2283,22 @@
 
     <select id="selectDcbpWjcList4Wm" resultType="com.tl.web.bjts.yj.model.vo.YjxxNewVo">
         <![CDATA[
-        select distinct t.ghfnsrsbh_1 as yj_object
-        from hx_ckts.ckts_sb_mts_tsjh_gcb t
-        where t.lcslid=#{lcslid}
-          and exists (
-                select 1
-                from hx_ckts.ckts_bl_mts_shydcl_gcb a
-                         inner join hx_ckts.ckts_sb_mts_tsjh_gcb b
-                                    on b.djxh=a.djxh and b.glh=a.glh and b.sbxh=a.sbxh
-                where a.djxh=t.djxh and b.ghfnsrsbh_1=t.ghfnsrsbh_1
-                  and a.lcslid<>t.lcslid)
+        select ghfnsrsbh_1 as yj_object,
+               listagg(ssqpc,',') within group (order by ssqpc) as foo
+        from (
+            select distinct t.ghfnsrsbh_1, a.ssq||a.sbpc as ssqpc
+            from hx_ckts.ckts_sb_mts_tsjh_gcb t
+            inner join hx_ckts.ckts_sb_mts_tsjh_gcb a
+                on a.djxh=t.djxh and a.ghfnsrsbh_1=t.ghfnsrsbh_1 and a.lcslid<>t.lcslid
+            inner join  hx_ckts.ckts_bl_mts_shydcl_gcb b
+                on b.djxh=a.djxh and b.glh=a.glh and b.sbxh=a.sbxh
+            where t.lcslid=#{lcslid}
+            ) group by ghfnsrsbh_1
         ]]>
     </select>
     <select id="selectGysHdWhh4Sc" resultType="com.tl.web.bjts.yj.model.vo.YjxxNewVo">
         <![CDATA[
-        select fa.ghqynsrsbh as yj_object
+        select distinct fa.ghqynsrsbh as yj_object
         from hx_zh.zh_ckts_fhxxb fa
         where fa.ghfdjxh =#{djxh}
           and fa.qfrq is not null
@@ -2167,6 +2407,7 @@
                sum(jsje * (100+zssl-tsl)/100) as cgcb
           from HX_CKTS.CKTS_SB_MTS_TSJH_GCB
          where lcslid=#{lcslid}
+           and sz='V'
          group by djxh,glh
         )
         select t.lcslid,t.djxh,
@@ -2176,7 +2417,7 @@
                count(t.glh) as yj_count,
                sum(jh.jsje) as yj_amt,
                sum(jh.tse) as yj_tax,
-               round(sum(jh.cgcb)/sum(t.mylaj),2) as offset
+               round(sum(jh.cgcb)/sum(t.mylaj),2) as offset,#{pval2} as spdj
         from HX_CKTS.CKTS_SB_MTS_TSSB_GCB t
                  inner join jh on jh.djxh=t.djxh and jh.glh=t.glh
         where t.lcslid=#{lcslid}
@@ -2194,6 +2435,7 @@
                    sum(jsje * (100+zssl-tsl)/100) as cgcb
             from HX_CKTS.CKTS_SB_MTS_TSJH_GCB
             where lcslid=#{lcslid}
+              and sz='V'
             group by djxh,glh
         )
         select t.lcslid,t.djxh,
@@ -2203,7 +2445,7 @@
                count(t.glh) as yj_count,
                sum(jh.jsje) as yj_amt,
                sum(jh.tse) as yj_tax,
-               round(sum(jh.cgcb)/sum(t.mylaj),2) as offset
+               round(sum(jh.cgcb)/sum(t.mylaj),2) as offset,#{pval2} as spdj
         from HX_CKTS.CKTS_SB_MTS_TSSB_GCB t
                  inner join jh on jh.djxh=t.djxh and jh.glh=t.glh
         where t.lcslid=#{lcslid}
@@ -2416,5 +2658,57 @@
         where t.lcslid=#{lcslid}
           and t.cktmsywlxdmjh like '%STZC%' and rownum=1
     </select>
+
+    <select id="selectCqwsbMsOverdueData" resultType="java.lang.Integer">
+        <![CDATA[
+        select count(1) from tl_tssh.rcgl_cqwsb_data t
+        where djxh=#{djxh} and ckbgdh=#{ckbgdh}
+          and t.zmtbz in ('2','3','4','5','6')
+          and ((t.sjly='SYSTEM' AND SYSDATE > ADD_MONTHS(t.ckrq_1, 2)) or
+               (t.sjly<>'SYSTEM' and SYSDATE > ADD_MONTHS(t.rdrq, 2)))
+          and (t.qyqr_zt='0' or t.swsh_zt='2')
+        ]]>
+    </select>
+
+    <!-- ===== 12601 鞋类产品退税申报预警 START ===== -->
+
+    <!-- 12601 - 生产企业：统计本批次免抵退出口明细申报中的鞋类产品笔数（JSXT数据源）
+         鞋类产品：出口商品编码前4位在6401-6406 -->
+    <select id="countXlcpSb12601Sc" resultType="java.lang.Integer" parameterType="com.tl.web.bjts.yj.model.YjPramDTO">
+        SELECT COUNT(1)
+        FROM HX_CKTS.CKTS_SB_MDT_TSSB_GCB A
+        WHERE A.LCSLID = #{lcslid}
+          AND SUBSTR(A.CKSP_DM, 1, 4) IN ('6401', '6402', '6403', '6404', '6405', '6406')
+    </select>
+
+    <!-- 12601 - 外贸企业：统计本批次免退税出口明细申报中的鞋类产品笔数（JSXT数据源）
+         鞋类产品：出口商品编码前4位在6401-6406 -->
+    <select id="countXlcpSb12601Wm" resultType="java.lang.Integer" parameterType="com.tl.web.bjts.yj.model.YjPramDTO">
+        SELECT COUNT(1)
+        FROM HX_CKTS.CKTS_SB_MTS_TSSB_GCB A
+        WHERE A.LCSLID = #{lcslid}
+          AND SUBSTR(A.CKSP_DM, 1, 4) IN ('6401', '6402', '6403', '6404', '6405', '6406')
+    </select>
+
+    <!-- 12601 - 查询企业出口鞋类产品当年度已审核退免税额（TLADMIN数据源）
+         提取条件：登记序号=本企业 + 申报年度=本年度 + 年度已审核退免税额>=阈值 + 白名单标志=否
+         注：该表数据由外部服务定时刷新写入，本服务只读 -->
+    <select id="selectXlTmse12601" resultType="com.tl.web.bjts.yj.model.vo.XlTmseVo" parameterType="com.tl.web.bjts.yj.model.YjPramDTO">
+        SELECT T.TSSWJG_DM AS tsswjgDm,
+               T.DJXH AS djxh,
+               T.NSRSBH AS nsrsbh,
+               T.NSRMC AS nsrmc,
+               T.SBND AS sbnd,
+               T.ND_TMSE AS ndTmse,
+               T.BMD_BZ AS bmdBz,
+               T.BMD_SZR AS bmdSzr
+        FROM TL_ADMIN.YJ_DATA_QYXL_TMSE T
+        WHERE T.DJXH = #{djxh}
+          AND T.SBND = TO_CHAR(SYSDATE, 'YYYY')
+          AND NVL(T.BMD_BZ, 'N') = 'N'
+          AND T.ND_TMSE >= #{pval1}
+    </select>
+
+    <!-- ===== 12601 END ===== -->
 
 </mapper>

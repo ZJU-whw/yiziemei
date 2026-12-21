@@ -6,6 +6,7 @@ import com.tl.web.bjts.yj.datasource.MultipleDataSourceHolder;
 import com.tl.web.bjts.yj.model.*;
 import com.tl.web.bjts.yj.model.vo.YjxxNewVo;
 import com.tl.web.bjts.yj.model.vo.YjzbItemVo;
+import com.tl.web.bjts.yj.model.vo.XlTmseVo;
 import com.tl.web.bjts.yj.service.IYjService;
 import com.tl.web.bjts.yj.utils.ConstUtil;
 import org.apache.commons.lang3.StringUtils;
@@ -185,6 +186,27 @@ public class Yj4TssbService extends IYjService {
             }
         }
 
+        /*
+         * 126:鞋类产品退税申报预警
+         */
+        if(isSC2wm && (isQyYj(swjgYjDicCodeMap.get(IYjService.YjTypeXlcp)) ||!isClosedYjBreak)){
+
+            ysxx.setYjType(IYjService.YjTypeXlcp);
+
+            if(isQyYjZb(yjzbItemMap.get(YjzbCodeEnum.Z12601.getCode()))
+                    ||!isClosedYjBreak){
+
+                logger.info("【执行预警指标：{}-{}】",YjzbCodeEnum.Z12601.getCode(),YjzbCodeEnum.Z12601.getMsg());
+
+                ysxx.setYjzbClosedTemp(!isQyYjZb(yjzbItemMap.get(YjzbCodeEnum.Z12601.getCode())));
+
+                YjzbItemVo yjzbItemVo = yjzbItemMap.get(YjzbCodeEnum.Z12601.getCode());
+                Integer score=Integer.parseInt(yjzbItemVo.getScore());
+
+                checkXlcp12601(ysxx,tbpcMap,yjzbItemVo,yjBmdMap,score);
+            }
+        }
+
     }
 
     /**
@@ -353,7 +375,7 @@ public class Yj4TssbService extends IYjService {
         for (YjxxNewVo yjxxNewVo : list) {
             YjxxNewVo yjxxVo = new YjxxNewVo();
             yjxxVo.setYj_object(yjxxNewVo.getYj_object());
-            yjxxVo.setYjMsg("该企业（"+yjxxVo.getYj_object()+"）正在调查评估未解除，请加强审核！");
+            yjxxVo.setYjMsg("该供货企业（"+yjxxVo.getYj_object()+"），申报批次（"+yjxxNewVo.getFoo()+"）正在调查评估未解除，请加强审核！");
             resultList.add(yjxxVo);
         }
 
@@ -517,6 +539,92 @@ public class Yj4TssbService extends IYjService {
         super.clearDBType();
     }
 
+    /**
+     * 12601 - 鞋类产品退税申报预警（生产企业+外贸企业）
+     * 实现逻辑：
+     * 1. 在 JSXT 数据源判断本批次申报数据是否含鞋类产品（出口商品编码前4位6401-6406），不包含则结束
+     * 2. 在 TLADMIN 数据源按 登记序号+申报年度(本年度)+年度已审核退免税额>=阈值+白名单标志=否 提取企业鞋类出口退免税额
+     * 3. 提取到结果则生成预警提示
+     * 注：第2步的年度累计值由外部服务定时刷新写入 YJ_DATA_QYXL_TMSE，本服务只读不写
+     *
+     * @param ysxx 任务信息
+     * @param tbpcMap 同步批次MAP
+     * @param yjzbItemVo 预警指标配置(P1val=出口企业当年度已审核退免税额阈值)
+     * @param yjBmdMap 预警名单MAP
+     * @param score 预警分值
+     */
+    private void checkXlcp12601(TaskVo ysxx, Map<String, Long> tbpcMap, YjzbItemVo yjzbItemVo, Map yjBmdMap, Integer score){
+        if(StringUtils.isEmpty(yjzbItemVo.getP1val())){
+            logger.warn("预警指标：12601，出口企业当年度已审核退免税额阈值未设置，跳过处理");
+            return;
+        }
+
+        String djxh = ysxx.getCpcode();
+        if(!StringUtils.isNumeric(djxh)){
+            logger.warn("预警指标：12601，企业登记序号[{}]为空或非数字，跳过处理", djxh);
+            return;
+        }
+
+        // 步骤1：判断本批次申报数据是否包含鞋类产品，按企业类型分拆不同申报表
+        YjPramDTO sbPramDTO = new YjPramDTO();
+        sbPramDTO.setLcslid(ysxx.getLcslid());
+
+        super.changeDataSource(MultipleDataSourceHolder.JSXT);
+        Integer xlCnt;
+        if(ConstUtil.SC_SBYW.equals(ysxx.getLcId())){
+            // 生产企业
+            xlCnt = yjMapper.countXlcpSb12601Sc(sbPramDTO);
+        }else if(ConstUtil.WM_SBYW.equals(ysxx.getLcId())){
+            // 外贸企业
+            xlCnt = yjMapper.countXlcpSb12601Wm(sbPramDTO);
+        }else{
+            logger.info("预警指标：12601，企业类型[{}]不在生产/外贸范围内，跳过处理", ysxx.getLcId());
+            super.clearDBType();
+            return;
+        }
+
+        if(xlCnt == null || xlCnt <= 0){
+            logger.info("预警指标：12601，本批次申报数据不含鞋类产品，跳过处理");
+            super.clearDBType();
+            return;
+        }
+
+        // 步骤2：提取企业出口鞋类产品当年度已审核退免税额
+        YjPramDTO tmsePramDTO = new YjPramDTO();
+        tmsePramDTO.setDjxh(new BigDecimal(djxh));
+        tmsePramDTO.setPval1(yjzbItemVo.getP1val());
+
+        super.changeDataSource(MultipleDataSourceHolder.TLADMIN);
+        List<XlTmseVo> xlTmseList = yjMapper.selectXlTmse12601(tmsePramDTO);
+
+        if(xlTmseList == null || xlTmseList.isEmpty()){
+            logger.info("预警指标：12601，企业[{}]当年度鞋类已审核退免税额未达阈值[{}]或已列入白名单",
+                    djxh, yjzbItemVo.getP1val());
+            super.clearDBType();
+            return;
+        }
+
+        // 步骤3：组装并写入预警
+        // 提示语在此处拼装并放入 yjMsg：各企业类型的 Service 均未单独实现12601分支，
+        // 由 genNewYjmsg 的 yjMsg 兜底分支返回，避免提示语落库为空
+        // yj_object 保持为空：本指标为企业级预警（字典 YJ_DIC_CODE.YJOBJECT 未配置），与10302/11601/16407一致
+        String ndTmse = new BigDecimal(xlTmseList.get(0).getNdTmse()).stripTrailingZeros().toPlainString();
+
+        List<YjxxNewVo> resultList = new ArrayList<>();
+        YjxxNewVo resultVo = new YjxxNewVo();
+        resultVo.setDjxh(djxh);
+        resultVo.setLcslid(ysxx.getLcslid());
+        //resultVo.setYj_count(String.valueOf(xlCnt));
+        //resultVo.setYj_tax(ndTmse);
+        resultVo.setYjMsg("企业鞋类产品本年度已审核退免税额（" + ndTmse + "）元，本批次继续申报鞋类产品退税，请加强审核！");
+        resultList.add(resultVo);
+
+        super.insertYjDataYjxx(resultList, ysxx, tbpcMap, yjBmdMap, YjzbCodeEnum.Z12601.getCode(), score);
+        logger.info("预警指标：12601，触发预警 {} 条", resultList.size());
+
+        super.clearDBType();
+    }
+
     @Override
     protected String genNewYjmsg(YjxxNewVo yjxxVo, TaskVo ysxx, String zbcode) {
 
@@ -540,6 +648,8 @@ public class Yj4TssbService extends IYjService {
             yjMsg = "报关单（"+yjxxVo.getYj_object()+"）存在（"+yjxxVo.getYj_record()+"）人工标记的关注事项，请加强审核！";
         }else if(YjzbCodeEnum.Z12201.getCode().equals(zbcode)){
             yjMsg = "报关单（"+yjxxVo.getYj_object()+"），退免税额（"+yjxxVo.getYj_tax()+"），为总局下发疑点报关行报关数据，请加强审核！";
+        }else if(YjzbCodeEnum.Z12601.getCode().equals(zbcode)){
+            yjMsg = yjxxVo.getYjMsg();
         }else if(StringUtils.isNotBlank(yjxxVo.getYjMsg())){
             return yjxxVo.getYjMsg();
         }else {

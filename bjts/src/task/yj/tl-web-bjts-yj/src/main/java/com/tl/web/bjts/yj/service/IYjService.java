@@ -54,6 +54,8 @@ public abstract class IYjService extends  BaseProcServcie{
     public static final String YjTypeStzc = ConstUtil.YjTypeStzc; //视同自产货物预警指标
     public static final String YjTypeHkbccb = ConstUtil.YjTypeHkbccb; //换汇成本超阈值预警指标
     public static final String YjTypeFxbgh = ConstUtil.YjTypeFxbgh; //总局下发风险报关行预警指标
+    public static final String YjTypeXlcp = ConstUtil.YjTypeXlcp; //鞋类产品退税申报预警指标
+    public static final String YjTypeYwy = ConstUtil.YjTypeYwy; //业务员相关预警指标
 
     public static final String YjTypeTszh = ConstUtil.YjTypeTszh; //预警类型(退税账户不一致)
 
@@ -71,6 +73,14 @@ public abstract class IYjService extends  BaseProcServcie{
 
     protected ThreadLocal<Map<String,String>> yjxxMapThread=new ThreadLocal<>();
     protected ThreadLocal<Map<String,YjzbItemVo>> yjzbMapThread=new ThreadLocal<>();
+
+    /** 本企业纳入试点的预警指标全集（key=预警大类代码），来源于 YJ_CS_YJZBSDQY */
+    protected ThreadLocal<Map<String,YjSdVo>> sdMapThread=new ThreadLocal<>();
+    /** 实际经"试点通道"放行的预警指标（机关级未启用且命中试点），日期替换以此为准 */
+    protected ThreadLocal<Map<String,YjSdVo>> sdPassMapThread=new ThreadLocal<>();
+
+    /** 121 指标过滤的出口日期下限默认值 */
+    public static final String CkrqStartDefaultJava = "2026-05-01";
 
 
     @Autowired
@@ -137,6 +147,11 @@ public abstract class IYjService extends  BaseProcServcie{
         super.changeDataSource(MultipleDataSourceHolder.TLADMIN);
 
         Map<String, String> swjgYjDicCodeMap = initSwjgYjDicCodeMap(ysxx.getSwcode());
+
+        //（非全省事中）预警指标试点企业：机关级未启用的指标，若本企业纳入试点则放行
+        Map<String, YjSdVo> sdMap = initSdMap(ysxx.getCpcode());
+        applySdFilter(swjgYjDicCodeMap, sdMap, ysxx.getCpcode());
+
         Map<String, YjzbItemVo> yjzbItemMap = initYjzbItemMap(ysxx.getSwcode());
         Map yjBmdMap = getBmdMap(Long.parseLong(ysxx.getNsrdzdah()), ysxx.getSwcode());
 
@@ -318,6 +333,132 @@ public abstract class IYjService extends  BaseProcServcie{
 
         yjzbMapThread.set(retMap);
         return retMap;
+    }
+
+    /**
+     * 加载本企业纳入试点的预警指标（表 YJ_CS_YJZBSDQY，运维人工维护，本服务只读）
+     * 表中 SWJGDM/NSRSBH/YJNAME 等均为便于运维核对的冗余列，不参与过滤。
+     * @param djxh 企业登记序号
+     * @return key=预警大类代码
+     */
+    protected Map<String,YjSdVo> initSdMap(String djxh){
+        Map<String,YjSdVo> retMap=new HashMap<>();
+
+        if(StringUtils.isBlank(djxh)){
+            // 登记序号缺失时按"无试点"处理，行为与改造前完全一致，不抛异常
+            sdMapThread.set(retMap);
+            return retMap;
+        }
+
+        List<YjSdVo> sdList = yjMapper.selectSdYjByDjxh(djxh);
+        if(sdList != null && !sdList.isEmpty()){
+            for(YjSdVo sdVo:sdList){
+                retMap.put(sdVo.getYjcode(),sdVo);
+            }
+            logger.info("登记序号[{}]纳入试点的预警指标：{}", djxh, retMap.keySet());
+        }
+
+        sdMapThread.set(retMap);
+        return retMap;
+    }
+
+    /**
+     * 试点企业放行（严格版）。
+     *
+     * 【三道防护，缺一不可】
+     *   1) dicyxbz='N'：指标在 YJ_DIC_CODE 中不存在或已被置为弃用（YXBZ='N'），
+     *      绝不放行。否则试点表未及时清理时，会把已下线的无效指标重新跑起来并产出预警。
+     *   2) qsbz='Y'：全省适用指标（SWJG_FW 含 133）不走试点通道。
+     *      全省指标默认机关级启用，本就不会走到试点通道；一旦运维显式关闭了某机关的全省指标，
+     *      按需求口径也不允许用企业试点名单把它复活。
+     *   3) 机关已启用则直接跳过：试点表对已启用机关完全不起作用，保证存量地区零回归。
+     *
+     * 【只增不减】本方法只会把未启用的指标改成启用，绝不会把已启用的指标改成未启用，
+     *   因此改造前会预警的场景改造后必然照样预警。
+     *
+     * 【运维配套要求】机关通过界面关闭某指标（写 YJ_DIC_SWJG.QYFLAG=0）后，
+     *   该机关下所有试点表内的企业会被立即放行并恢复预警；
+     *   若不希望它们继续预警，必须同步把 YJ_CS_YJZBSDQY 对应记录的 YXBZ 置为 'N'。
+     *
+     *
+     * @param swjgYjDicCodeMap 机关级预警启用Map（原地补写）
+     * @param sdMap            本企业试点指标Map
+     * @param djxh             企业登记序号，仅用于日志定位
+     */
+    protected void applySdFilter(Map<String,String> swjgYjDicCodeMap, Map<String,YjSdVo> sdMap, String djxh){
+
+        Map<String,YjSdVo> passMap = new HashMap<>();
+        sdPassMapThread.set(passMap);
+
+        if(swjgYjDicCodeMap == null || sdMap == null || sdMap.isEmpty()){
+            return;
+        }
+
+        for(Map.Entry<String,YjSdVo> entry : sdMap.entrySet()){
+
+            String yjcode = entry.getKey();
+            YjSdVo sdVo = entry.getValue();
+
+            // 防护1：指标在字典中不存在或已弃用，不得放行，避免预警无效指标
+            if(!"Y".equals(sdVo.getDicyxbz())){
+                continue;
+            }
+
+            // 防护2（严格版）：全省适用指标不涉及试点企业
+            if("Y".equals(sdVo.getQsbz())){
+                logger.warn("预警指标[{}]({})为全省适用指标，试点企业表对其无效，不放行，请核对录入数据：登记序号={}",
+                        yjcode, sdVo.getDicname(), djxh);
+                continue;
+            }
+
+            // 机关级已启用：按原逻辑处理，试点表完全不参与（存量地区零回归）
+            if(isQyYj(swjgYjDicCodeMap.get(yjcode))){
+                continue;
+            }
+
+            // 非全省 + 机关级未启用 + 命中试点 → 放行
+            swjgYjDicCodeMap.put(yjcode, "1");
+            passMap.put(yjcode, sdVo);
+            logger.info("预警指标[{}]({})机关级未启用，登记序号[{}]命中试点，放行；出口日期下限取试点起始日期={}",
+                    yjcode, sdVo.getDicname(), djxh, sdVo.getSdqsrq());
+        }
+    }
+
+    /**
+     * 取得指标取数使用的出口日期下限（需求3：试点企业统一替换为试点起始日期）
+     * 取值优先级：
+     *   1) 实际经试点通道放行的指标 → YJ_CS_YJZBSDQY.SDQSRQ（SQL 闸与 Java 闸取同一个值，保证两闸一致）
+     *   2) 机关级启用的指标       → YJ_DIC_YJZB.P2VAL（按机关可被 YJ_DIC_YJZBSWJG 覆盖），仅当值为合法 yyyy-MM-dd
+     *   3) 以上均无             → defaultVal，即改造前的硬编码值，保证存量行为不变
+     * @param yjcode     预警大类代码
+     * @param zbcode     预警指标代码（4位），用于取 P2VAL
+     * @param defaultVal 兜底默认值
+     * @return yyyy-MM-dd
+     */
+    protected String getYjCkrqStart(String yjcode, String zbcode, String defaultVal){
+
+        // 1) 试点起始日期：仅对真正走试点通道进来的企业生效
+        Map<String, YjSdVo> passMap = sdPassMapThread.get();
+        if(passMap != null && !passMap.isEmpty()){
+            YjSdVo sdVo = passMap.get(yjcode);
+            if(sdVo != null && StringUtils.isNotBlank(sdVo.getSdqsrq())){
+                return sdVo.getSdqsrq();
+            }
+        }
+
+        // 2) 指标配置的默认出口日期下限（P2VAL），配了则 SQL 闸与 Java 闸自动统一
+//        Map<String, YjzbItemVo> yjzbItemVoMap = yjzbMapThread.get();
+//        if(yjzbItemVoMap != null && zbcode != null){
+//            YjzbItemVo zbItemVo = yjzbItemVoMap.get(zbcode);
+//            if(zbItemVo != null && StringUtils.isNotBlank(zbItemVo.getP4val())
+//                    && zbItemVo.getP4val().trim().matches("\\d{4}-\\d{2}-\\d{2}")){
+//                return zbItemVo.getP4val().trim();
+//            }
+//        }
+
+        // 3) 兜底：保持改造前的硬编码口径
+        logger.error("预警指标[{}]未取到出口日期下限配置，使用默认值{}", zbcode, defaultVal);
+        return defaultVal;
     }
 
 

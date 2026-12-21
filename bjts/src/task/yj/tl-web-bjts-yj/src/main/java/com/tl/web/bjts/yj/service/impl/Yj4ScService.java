@@ -93,6 +93,36 @@ public class Yj4ScService extends IYjService{
 
                 checkCqwsbQrStatus(ysxx,tbpcMap,yjBmdMap,score);
             }
+
+            //11702: 可退税数据超期未确认预警
+            if(isQyYjZb(yjzbItemMap.get(YjzbCodeEnum.Z11702.getCode()))
+                    ||!isClosedYjBreak){
+
+                logger.info("【执行预警指标：{}-{}】",YjzbCodeEnum.Z11702.getCode(),YjzbCodeEnum.Z11702.getMsg());
+
+                ysxx.setYjzbClosedTemp(!isQyYjZb(yjzbItemMap.get(YjzbCodeEnum.Z11702.getCode())));
+
+                YjzbItemVo yjzbItemVo = yjzbItemMap.get(YjzbCodeEnum.Z11702.getCode());
+
+                Integer score=Integer.parseInt(yjzbItemVo.getScore());
+
+                checkCqwsbOverdue11702(ysxx,tbpcMap,yjBmdMap,score);
+            }
+
+            //11703: 免税数据超期未确认预警
+            if(isQyYjZb(yjzbItemMap.get(YjzbCodeEnum.Z11703.getCode()))
+                    ||!isClosedYjBreak){
+
+                logger.info("【执行预警指标：{}-{}】",YjzbCodeEnum.Z11703.getCode(),YjzbCodeEnum.Z11703.getMsg());
+
+                ysxx.setYjzbClosedTemp(!isQyYjZb(yjzbItemMap.get(YjzbCodeEnum.Z11703.getCode())));
+
+                YjzbItemVo yjzbItemVo = yjzbItemMap.get(YjzbCodeEnum.Z11703.getCode());
+
+                Integer score=Integer.parseInt(yjzbItemVo.getScore());
+
+                checkCqwsbOverdue11703(ysxx,tbpcMap,yjBmdMap,score);
+            }
         }
 
         //6,报关行分散
@@ -559,6 +589,79 @@ public class Yj4ScService extends IYjService{
         super.insertYjDataYjxx(list,ysxx,tbpcMap,yjBmdMap,YjzbCodeEnum.Z11701.getCode(),score);
     }
 
+    /**
+     * 11702 - 可退税数据超期未确认预警（生产企业）
+     * 条件：征免税属性 IN (0,W) 且 SYSDATE>20290101 且 SYSDATE>CKRQ+36M
+     *       且 企业确认状态为"0-未确认" 或 税务审核状态为"2-审核不通过"
+     */
+    private void checkCqwsbOverdue11702(TaskVo ysxx, Map<String, Long> tbpcMap, Map yjBmdMap, Integer score) {
+        YjPramDTO pramDTO=new YjPramDTO();
+        pramDTO.setLcslid(ysxx.getLcslid());
+
+        logger.debug("{}-参数：{}",ysxx.getId(),pramDTO.toString());
+
+        super.changeDataSource(MultipleDataSourceHolder.JSXT);
+        List<Map<String,String>>  retlist = yjMapper.selectMdtmxByLcslid(pramDTO);
+        super.clearDBType();
+
+        List<YjxxNewVo> list=new ArrayList<>();
+        for (Map<String, String> map : retlist) {
+            String djxh = map.get("DJXH");
+            String ckbgdh = map.get("CKBGDH");
+
+            int cnt = yjMapper.selectCqwsbKtsOverdueData(djxh,ckbgdh);
+            if(cnt>0){
+                YjxxNewVo newVo = new YjxxNewVo();
+                newVo.setYj_count("1");
+                newVo.setYj_object(ckbgdh);
+                Object mylajObj = map.get("MYLAJ");
+                Object mdtseObj  = map.get("MDTSE");
+                newVo.setYj_amt(mylajObj == null ? "0" : mylajObj.toString());
+                newVo.setYj_tax(mdtseObj  == null ? "0" : mdtseObj.toString());
+                newVo.setYj_record(map.get("SBXH"));
+                list.add(newVo);
+            }
+        }
+        super.insertYjDataYjxx(list,ysxx,tbpcMap,yjBmdMap,YjzbCodeEnum.Z11702.getCode(),score);
+    }
+
+    /**
+     * 11703 - 免税数据超期未确认预警（生产企业）
+     * 条件：征免税属性 IN (2,3,4,5,6) 且
+     *       ((数据来源=SYSTEM 且 SYSDATE>CKRQ+2M) 或 (数据来源<>SYSTEM 且 SYSDATE>RDRQ+2M))
+     *       且 企业确认状态为"0-未确认" 或 税务审核状态为"2-审核不通过"
+     */
+    private void checkCqwsbOverdue11703(TaskVo ysxx, Map<String, Long> tbpcMap, Map yjBmdMap, Integer score) {
+        YjPramDTO pramDTO=new YjPramDTO();
+        pramDTO.setLcslid(ysxx.getLcslid());
+
+        logger.debug("{}-参数：{}",ysxx.getId(),pramDTO.toString());
+
+        super.changeDataSource(MultipleDataSourceHolder.JSXT);
+        List<Map<String,String>>  retlist = yjMapper.selectMdtmxByLcslid(pramDTO);
+        super.clearDBType();
+
+        List<YjxxNewVo> list=new ArrayList<>();
+        for (Map<String, String> map : retlist) {
+            String djxh = map.get("DJXH");
+            String ckbgdh = map.get("CKBGDH");
+
+            int cnt = yjMapper.selectCqwsbMsOverdueData(djxh,ckbgdh);
+            if(cnt>0){
+                YjxxNewVo newVo = new YjxxNewVo();
+                newVo.setYj_count("1");
+                newVo.setYj_object(ckbgdh);
+                Object mylajObj = map.get("MYLAJ");
+                Object mdtseObj  = map.get("MDTSE");
+                newVo.setYj_amt(mylajObj == null ? "0" : mylajObj.toString());
+                newVo.setYj_tax(mdtseObj  == null ? "0" : mdtseObj.toString());
+                newVo.setYj_record(map.get("SBXH"));
+                list.add(newVo);
+            }
+        }
+        super.insertYjDataYjxx(list,ysxx,tbpcMap,yjBmdMap,YjzbCodeEnum.Z11703.getCode(),score);
+    }
+
     private void checkFirstTsck10301(TaskVo ysxx, Map<String, Long> tbpcMap,Map yjBmdMap, Integer score) {
 
         List<YjxxNewVo> list=new ArrayList<>();
@@ -842,9 +945,13 @@ public class Yj4ScService extends IYjService{
      */
     private void checkWsbWaxx12101(TaskVo ysxx, Map<String, Long> tbpcMap, Map yjBmdMap, Map<String, YjzbItemVo> yjzbItemMap) {
 
+        // 注：SQL 闸与 Java 闸历史上取值不一致，SQL 闸是 2026-04-01、Java 闸是 2026-05-01，实际预警生效口径为 05-01
+        String ckrqStart = getYjCkrqStart(IYjService.YjTypeWsbWaxx, YjzbCodeEnum.Z12101.getCode(), IYjService.CkrqStartDefaultJava);
+        logger.info("预警指标：12101，出口日期下限 {}", ckrqStart);
+
         // 1. 查询免抵退申报的报关单信息（SQL14）
         super.changeDataSource(MultipleDataSourceHolder.JSXT);
-        List<MdtBgxx121Vo> bgdList = yjMapper.selectMdtBgxx121(ysxx.getLcslid());
+        List<MdtBgxx121Vo> bgdList = yjMapper.selectMdtBgxx121(ysxx.getLcslid(), ckrqStart);
 
         if(bgdList == null || bgdList.isEmpty()){
             super.clearDBType();
@@ -915,6 +1022,11 @@ public class Yj4ScService extends IYjService{
 
         YjzbItemVo yjzb12101ItemVo = yjzbItemMap.get(YjzbCodeEnum.Z12101.getCode());
         YjzbItemVo yjzb12102ItemVo = yjzbItemMap.get(YjzbCodeEnum.Z12102.getCode());
+        // 试点通道放行后，若指标在 YJ_DIC_YJZB 中未配置(sysw<>1)会取不到配置项，此处先行拦截避免后续取值得NPE
+        if(yjzb12101ItemVo == null || yjzb12102ItemVo == null){
+            logger.warn("预警指标：12101/12102，未在YJ_DIC_YJZB配置或sysw<>'1'，跳过处理");
+            return;
+        }
         String p1val = yjzb12101ItemVo.getP1val();
         if(StringUtils.isEmpty(p1val)){
             logger.warn("预警指标：12101，未设置预警参数值，跳过处理");
@@ -1001,7 +1113,7 @@ public class Yj4ScService extends IYjService{
 
             // 7.5 决定是否生成预警信息
             if ( StringUtils.isEmpty(existWlxxly) && wlxxlyDm == null && params!=null) {
-                processWsbWlxxBgdh(params, yjResult12101List, threshold);
+                processWsbWlxxBgdh(params, yjResult12101List, threshold, ckrqStart);
             }
         }
 
@@ -1041,8 +1153,9 @@ public class Yj4ScService extends IYjService{
      * @param yjObject
      * @param yjResultList
      * @param threshold
+     * @param ckrqStart 出口日期下限(yyyy-MM-dd)：试点企业取试点起始日期，非试点企业取既有默认值
      */
-    private void processWsbWlxxBgdh(Map<String, Object> yjObject,List<YjxxNewVo> yjResultList, BigDecimal threshold) {
+    private void processWsbWlxxBgdh(Map<String, Object> yjObject,List<YjxxNewVo> yjResultList, BigDecimal threshold, String ckrqStart) {
         String wlxxlyDm = (String)yjObject.get("wlxxlyDm");
         BigDecimal mylaj = (BigDecimal)yjObject.get("mylaj");
         Date ckrq = (Date)yjObject.get("ckrq");
@@ -1051,7 +1164,7 @@ public class Yj4ScService extends IYjService{
         boolean a2 = mylaj != null && mylaj.compareTo(threshold) > 0;
 
         String formatCkrq = Tools.format(ckrq, "yyyy-MM-dd");
-        boolean a3 = formatCkrq.compareTo("2026-05-01")>=0;
+        boolean a3 = formatCkrq.compareTo(ckrqStart)>=0;
         if(a1 && a2 && a3){
             YjxxNewVo yjxxVo = new YjxxNewVo();
             yjxxVo.setKprq(formatCkrq);
@@ -1680,6 +1793,10 @@ public class Yj4ScService extends IYjService{
             yjMsg = "出口企业首次申报出口退（免）税，实地核查尚未结束。";
         }else if(YjzbCodeEnum.Z11701.getCode().equals(zbcode)){
             yjMsg = "该报关单（"+yjxxVo.getYj_object()+"）已申报征税或免税，请核实是否给予退税";
+        }else if(YjzbCodeEnum.Z11702.getCode().equals(zbcode)){
+            yjMsg = "该报关单（"+yjxxVo.getYj_object()+"）可退税数据超期未确认，请核实处理";
+        }else if(YjzbCodeEnum.Z11703.getCode().equals(zbcode)){
+            yjMsg = "该报关单（"+yjxxVo.getYj_object()+"）免税数据超期未确认，请核实处理";
         }else if(YjzbCodeEnum.Z16101.getCode().equals(zbcode)){
             yjMsg = "报关单（"+yjxxVo.getBgdno()+"）申报商品（"+yjxxVo.getCmname()+"）对应计税依据单价（"+yjxxVo.getSpdj()+"元）大于等于"+yjxxVo.getPjdj()+"，请加强审核！";
         }else if(YjzbCodeEnum.Z16102.getCode().equals(zbcode)){
@@ -1693,7 +1810,7 @@ public class Yj4ScService extends IYjService{
         }else if(YjzbCodeEnum.Z16403.getCode().equals(zbcode)){
             yjMsg = "该企业近期存在（"+yjxxVo.getYj_count()+"）笔建议转调查评估排除疑点数据未作调查评估！";
         }else if(YjzbCodeEnum.Z16406.getCode().equals(zbcode)){
-            yjMsg = "该企业（"+yjxxVo.getYj_object()+"）正在调查评估未解除，请加强审核！";
+            yjMsg = "该出口企业存在函调尚未收到明确回函，请加强审核！";
         }else if(YjzbCodeEnum.Z16601.getCode().equals(zbcode)){
             yjMsg = "该企业上年度出口销售额合计（"+yjxxVo.getYj_amt()+"）美元，外管局收汇（"+yjxxVo.getCmcode()+"）美元，人民币收汇折美元（"+yjxxVo.getCmname()+"），收汇比例（"+yjxxVo.getOffset()+"）偏低。";
         }else if(YjzbCodeEnum.Z12101.getCode().equals(zbcode)){

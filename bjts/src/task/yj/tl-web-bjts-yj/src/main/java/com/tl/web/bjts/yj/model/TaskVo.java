@@ -159,6 +159,17 @@ public class TaskVo {
     //预警提取次数
     private Integer tqcs;
 
+    private String nsrmc;
+
+    public String getNsrmc() {
+        return this.nsrmc;
+
+    }
+
+    public void setNsrmc(String nsrmc) {
+        this.nsrmc = nsrmc;
+    }
+
     public String getQyhgdm() {
         return this.qyhgdm;
 

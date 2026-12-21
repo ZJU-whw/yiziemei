@@ -103,7 +103,7 @@
 
 			select h.yswcsj,h.tqsj,h.id,h.nsrdzdah,h.sbzt_dm as sbztDm,h.sbywb_dm as lcId,to_char(h.sbpc)as sbpc,h.tqcs, nvl(h.sbtype,'ZSSB') as sbType,
 							sssq as sbym,h.bwzy,h.ysjg,h.lcslid,h.zzsbb,h.sbzl_dm as sbzlDm,h.sbcs,s.sbbw,s.bwgs,s.bwqm,s.mwzy,
-		               c.nsrsbh as nsrdjno,c.qyhgdm,c.swjg_dm as swcode,c.qylx_dm as qylxDm,c.cpcode
+		               c.nsrsbh as nsrdjno,c.qyhgdm,c.swjg_dm as swcode,c.qylx_dm as qylxDm,c.cpcode,c.nsrmc
 		    from  tl_admin.yj_sbxx_hz h left join tl_bjts.sb_sbxx_sbsj s on h.id = s.id left join tl_bjts.gs_dj_cktmsdab c on c.nsrdzdah = h.nsrdzdah
 		    where h.tqbz = #{tqbz,jdbcType=VARCHAR}  and h.id=#{sbid,jdbcType=DECIMAL}
 

@@ -43,6 +43,14 @@ public interface YjMapper {
 
     List<DmYjxxVo> selectSwjgYjcodeDic(String swjgdm);
 
+    /**
+     * （非全省事中）预警指标试点企业 - 按企业登记序号查询其纳入试点的预警指标大类
+     * 同时带出 YJ_DIC_CODE 反查的字典有效性与全省适用标志，供试点通道放行前防护使用
+     * @param djxh 企业登记序号（TaskVo.cpcode）
+     * @return 试点指标列表，无试点数据时返回空列表
+     */
+    List<YjSdVo> selectSdYjByDjxh(@Param("djxh") String djxh);
+
     List<YjzbItemVo> selectYjzbItem(String swjgdm);
 
     List<YjxxNewVo> selectSpdmSc10101(YjPramDTO pramDTO);
@@ -130,6 +138,22 @@ public interface YjMapper {
     List<Map<String, String>> selectMtsmxByLcslid(YjPramDTO pramDTO);
 
     int selectCqwsbConfirmData(@Param("djxh") String djxh, @Param("ckbgdh") String ckbgdh);
+
+    /**
+     * 11702/11703 - 查询可退税/免税超期未确认数据（生产企业）
+     * @return 超期未确认数据列表
+     */
+    int selectCqwsbKtsOverdueData(@Param("djxh") String djxh, @Param("ckbgdh") String ckbgdh);
+
+
+    int selectCqwsbMsOverdueData(@Param("djxh") String djxh, @Param("ckbgdh") String ckbgdh);
+
+    /**
+     * 11702/11703 - 查询可退税/免税超期未确认数据（外贸企业）
+     * @param pramDTO 查询参数
+     * @return 超期未确认数据列表
+     */
+    List<Map<String, String>> selectCqwsbOverdueDataMts(YjPramDTO pramDTO);
 
     List<Map<String, String>> selectMdtmxByLcslid(YjPramDTO pramDTO);
 
@@ -263,16 +287,81 @@ public interface YjMapper {
     /**
      * 未申报物流信息 - 免抵退申报提取报关单信息
      * @param lcslid 流程受理ID
+     * @param ckrqStart 出口日期下限(yyyy-MM-dd)：试点企业取试点起始日期，非试点企业取既有默认值
      * @return 报关单信息列表
      */
-    List<MdtBgxx121Vo> selectMdtBgxx121(@Param("lcslid") String lcslid);
+    List<MdtBgxx121Vo> selectMdtBgxx121(@Param("lcslid") String lcslid, @Param("ckrqStart") String ckrqStart);
 
     /**
      * 未申报物流信息 - 免退税申报提取报关单信息
      * @param lcslid 流程受理ID
+     * @param ckrqStart 出口日期下限(yyyy-MM-dd)：试点企业取试点起始日期，非试点企业取既有默认值
      * @return 报关单信息列表
      */
-    List<MtsBgxx121Vo> selectMtsBgxx121(@Param("lcslid") String lcslid);
+    List<MtsBgxx121Vo> selectMtsBgxx121(@Param("lcslid") String lcslid, @Param("ckrqStart") String ckrqStart);
+
+
+
+    /**
+     * 127 业务员预警 - 批量查询本企业业务员备案信息
+     * @param djxh 企业登记序号
+     * @param zjhmList 证件号码列表
+     * @return 业务员备案信息列表
+     */
+    List<YwyBaVo> selectYwyBaListByZjhmList(@Param("djxh") BigDecimal djxh, @Param("zjhmList") List<String> zjhmList);
+
+    /**
+     * 127 业务员预警 - 批量查询业务员风险名库有效记录
+     * @param zjhmList 证件号码列表
+     * @return 风险名库有效记录列表
+     */
+    List<YwyFxmkVo> selectYwyFxmkListByZjhmList(@Param("zjhmList") List<String> zjhmList);
+
+    /**
+     * 127 业务员预警 - 批量查询业务员档案库（一人一档，全省归并）
+     * @param zjhmList 证件号码列表
+     * @return 业务员档案列表
+     */
+    List<YwyDaVo> selectYwyDaListByZjhmList(@Param("zjhmList") List<String> zjhmList);
+
+    /**
+     * 127 业务员预警 - 新增业务员待备任务
+     * @param params 待备任务信息
+     */
+    void insertYwyBaTask(Map<String, Object> params);
+
+    /**
+     * 127 业务员预警 - 更新业务员待备任务（仅刷新截止时间与提示文案）
+     * @param params 待备任务信息
+     */
+    void updateYwyBaTask(Map<String, Object> params);
+
+    /**
+     * 127 业务员预警 - 新增报关单链路信息（业务员维度，不写物流相关列）
+     * @param params 报关单链路信息
+     */
+    void insertBgdwlYwy(Map<String, Object> params);
+
+    /**
+     * 127 业务员预警 - 更新报关单链路信息（业务员维度，仅 SET 业务员相关列）
+     * @param params 报关单链路信息
+     */
+    void updateBgdwlYwy(Map<String, Object> params);
+
+    /**
+     * 12705 - 查询本企业待备任务超期未完成的业务员备案记录（企业级）
+     * @param djxh 企业登记序号
+     * @return 超期的备案记录列表
+     */
+    List<YwyBaVo> selectYwyBaOverdueList(@Param("djxh") BigDecimal djxh);
+
+    /**
+     * 12706 新增业务员首次申报退税 - 统计该证件号码在本企业已关联的报关单链路记录数
+     * @param djxh 企业登记序号
+     * @param ywzjhm 业务员证件号码
+     * @return 已关联记录数
+     */
+    Integer selectYwyBgdwlCountByZjhm(@Param("djxh") String djxh, @Param("ywzjhm") String ywzjhm);
 
     /**
      * 未申报物流信息 - 查询集装箱号和数量
@@ -551,7 +640,7 @@ public interface YjMapper {
 
     /**
      * 12403 - 查询36个月内出口骗税、虚开发票处罚决定书数量
-     * 数据源：税务稽查/处罚相关表（TODO: 待确认具体数据源）
+     * 数据源：税务稽查/处罚相关表
      * @param djxh 登记序号
      * @return 处罚决定书数量
      */
@@ -564,4 +653,31 @@ public interface YjMapper {
      * @return
      */
     Integer countStzc12403(YjPramDTO pramDTO);
+
+    /**
+     * 12601 - 生产企业：统计本批次免抵退出口明细申报中的鞋类产品笔数（JSXT数据源）
+     * 鞋类产品判定：出口商品编码前4位在6401-6406
+     * 数据源：HX_CKTS.CKTS_SB_MDT_TSSB_GCB
+     * @param pramDTO 包含 lcslid
+     * @return 鞋类产品申报笔数
+     */
+    Integer countXlcpSb12601Sc(YjPramDTO pramDTO);
+
+    /**
+     * 12601 - 外贸企业：统计本批次免退税出口明细申报中的鞋类产品笔数（JSXT数据源）
+     * 鞋类产品判定：出口商品编码前4位在6401-6406
+     * 数据源：HX_CKTS.CKTS_SB_MTS_TSSB_GCB
+     * @param pramDTO 包含 lcslid
+     * @return 鞋类产品申报笔数
+     */
+    Integer countXlcpSb12601Wm(YjPramDTO pramDTO);
+
+    /**
+     * 12601 - 查询企业出口鞋类产品当年度已审核退免税额（TLADMIN数据源）
+     * 提取条件：登记序号=本企业 + 申报年度=本年度 + 年度已审核退免税额>=指标阈值 + 白名单标志=否
+     * 数据源：TL_ADMIN.YJ_DATA_QYXL_TMSE
+     * @param pramDTO 包含 djxh（企业登记序号）、pval1（当年度已审核退免税额阈值）
+     * @return 符合条件的鞋类出口退免税额记录
+     */
+    List<XlTmseVo> selectXlTmse12601(YjPramDTO pramDTO);
 }

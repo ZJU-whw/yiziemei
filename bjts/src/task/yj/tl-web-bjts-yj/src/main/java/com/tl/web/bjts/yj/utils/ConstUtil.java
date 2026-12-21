@@ -61,6 +61,8 @@ public class ConstUtil {
     public static final String YjTypeStzc = "124"; //视同自产货物预警指标
     public static final String YjTypeHkbccb = "125"; //换汇成本超阈值预警指标
     public static final String YjTypeFxbgh = "122"; //总局下发风险报关行预警指标
+    public static final String YjTypeXlcp = "126"; //鞋类产品退税申报预警指标
+    public static final String YjTypeYwy = "127"; //业务员相关预警指标
 
 
     public static final String YjTypeGhqyhd_2 = "130"; //供货企业函调异常

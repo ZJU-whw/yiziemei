@@ -61,7 +61,7 @@ public class ScheduledTask {
             if(fetchTaskVoList.size()==1){
                 return;
             }
-            logger.info("预警定时任务获取到【{}】条,{} ",fetchTaskVoList.size(),sbsj);
+            logger.debug("预警定时任务获取到【{}】条,{} ",fetchTaskVoList.size(),sbsj);
 
             for (FetchTaskVo fetchTaskVo : fetchTaskVoList) {
                 BigDecimal djxh = fetchTaskVo.getDjxh();
