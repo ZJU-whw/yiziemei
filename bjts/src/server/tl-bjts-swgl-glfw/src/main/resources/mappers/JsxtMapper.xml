@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JsxtMapper">
+  <resultMap id="queryFnxxFromJSMap" type="com.tl.bjts.swgl.glfw.model.domain.FgCktsfnHxzg" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="UUID" property="uuid" jdbcType="VARCHAR" />
+    <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR" />
+    <result column="NSRMC" property="nsrmc" jdbcType="VARCHAR" />
+    <result column="YZPZXH_CKTS" property="yzpzxhCkts" jdbcType="VARCHAR" />
+    <result column="ZSXM_DM" property="zsxmDm" jdbcType="VARCHAR" />
+    <result column="SE" property="se" jdbcType="DECIMAL" />
+    <result column="YZPZXH" property="yzpzxh" jdbcType="VARCHAR" />
+    <result column="ZSUUID" property="zsuuid" jdbcType="VARCHAR" />
+    <result column="JKQX" property="jkqx" jdbcType="TIMESTAMP" />
+    <result column="SJYJSE" property="sjyjse" jdbcType="DECIMAL" />
+    <result column="RKRQ" property="rkrq" jdbcType="TIMESTAMP" />
+    <result column="RKSE" property="rkse" jdbcType="DECIMAL" />
+    <result column="OP_DATE" property="opDate" jdbcType="TIMESTAMP" />
+    <result column="SJTB_DATE" property="sjtbDate" jdbcType="TIMESTAMP" />
+    <result column="DZJG" property="dzjg" jdbcType="CHAR" />
+    <result column="SWJG_DM" property="swjgDm" jdbcType="VARCHAR" />
+  </resultMap>
+
+  <select id="queryFnxxFromJS" resultMap="queryFnxxFromJSMap">
+    Select A.UUID,A.NSRSBH,A.SJGSDQ AS SWJG_DM,DJ.NSRMC,A.YZPZXH_CKTS,A.ZSXM_DM,A.SE,A.JKQX,A.YZPZXH,A.ZSUUID,
+    sum(B.YBTSE) AS SJYJSE,
+    max(B.RKRQ) AS RKRQ,
+    sum(case when B.RKRQ IS NULL then 0 else B.YBTSE end) AS RKSE,
+    A.LRRQ as op_date,null as SJTB_DATE,
+    '' as DZJG
+    from
+    HX_ZS.ZS_CKTSYZXXFNB A
+    LEFT JOIN HX_ZS.ZS_YJSF B ON B.ZSUUID=A.ZSUUID and B.TZLX_DM in ('1','4')
+    LEFT JOIN HX_DJ.DJ_NSRXX DJ ON DJ.DJXH=A.DJXH
+    group by A.UUID,A.NSRSBH,A.SJGSDQ,DJ.NSRMC,A.YZPZXH_CKTS,A.ZSXM_DM,A.SE,A.JKQX,A.YZPZXH,A.ZSUUID,A.LRRQ
+  </select>
+
+  <!--  根据纳税人识别号查询登记序号   -->
+  <select id="selectDjxhByNsrsbh" resultType="String" parameterType="String">
+    select to_char(DJXH) as djxh from (
+    select A.djxh from hx_dj.dj_nsrxx A
+    where (A.nsrsbh = #{nsrsbh} or A.shxydm = #{nsrsbh})
+    and nvl(KQCCSZTDJBZ,'N') = 'N' and A.yxbz = 'Y'
+    and exists(select 1 from hx_rd.RD_SFZRDXXB where RD_SFZRDXXB.djxh=A.djxh and RD_SFZRDXXB.yxbz = 'Y')
+    order by SWDJBLBZ desc) TT
+    where rownum=1
+  </select>
+
+  <!--  据根据djxh查询企业状态 -->
+  <select id="getJsxtQyztByDjxh" resultType="String" parameterType="String">
+    select nsrzt_dm
+    from hx_dj.dj_nsrxx
+    where djxh = #{djxh}
+  </select>
+
+  <!--  根据登记序号查询上年度期末净资产 -->
+  <select id="getSndQmjzcByDjxh" resultType="java.math.BigDecimal" parameterType="map">
+    <![CDATA[
+   select main.* from (
+        select
+                decode(B.Bszl_Dm,
+                'ZLA0610211',
+                (select nvl(sum(QMS_QY), 0)
+                from hx_sb.SB_CWBB_QYKJZZ_ZCFZB
+                where ZLBSCJUUID = B.Zlbscjuuid
+                and EWBHXH = 35),
+                'ZLA0610219',
+                (select nvl(sum(QMYE_QY), 0)
+                from hx_sb.SB_CWBB_XQYKJZZ_ZCFZB
+                where ZLBSCJUUID = B.Zlbscjuuid
+                and EWBHXH = 30),
+                'ZLA0610202',
+                (select nvl(sum(QMYE_QY), 0)
+                from hx_sb.SB_CWBB_QYKJZZYBQY_ZCFZB
+                where ZLBSCJUUID = B.Zlbscjuuid
+                and EWBHXH = 30),
+                'ZLA0610008',
+                (
+                   select QMYE_QY
+                     from hx_sb.SB_CWBB_QYKJZZYBQY_ZCFZB
+                     where ZLBSCJUUID = B.Zlbscjuuid and EWBHXH = 30
+                   union
+                   select QMYE_QY
+                     from hx_sb.SB_CWBB_QYKJZZYBQY_ZCFZBZX
+                     where ZLBSCJUUID = B.Zlbscjuuid and EWBHXH = 38
+                ),
+                0) as SYZQY_HJ
+        from hx_sb.SB_ZLBSCJB B
+        where B.djxh = #{djxh}
+        and B.ZFBZ_1 is null
+        and months_between(B.SSQZ, B.SSQQ) < 11
+        and B.SSQZ = to_date(#{ssqz},'yyyy-mm-dd')
+        order by B.xgrq desc
+       ) main
+    where  rownum = 1
+
+     ]]>
+  </select>
+
+  <!--  根据登记序号查询税务登记日期 -->
+  <select id="getSwdjrqByDjxh" parameterType="String" resultType="date">
+    select djrq
+    from hx_dj.dj_nsrxx
+    where djxh = #{djxh}
+  </select>
+
+  <!--  根据登记序号查询近3年稽查案件情况  -->
+  <select id="getJcajByDjxh" parameterType="String" resultType="hashmap">
+    <![CDATA[
+    SELECT A.JCAJBH as "jcajbh",zt.AJZTMC as "ajztmc",lx.AJLXMC as "ajlxmc"
+    FROM HX_JC.JC_AJXX A,
+    HX_DM_QG.DM_JC_AJZT zt,
+    HX_DM_QG.DM_JC_AJLX lx
+    where A.djxh= #{djxh}
+    and A.AJJCZT_DM=zt.AJZT_DM
+    and A.AJLX_DM=lx.AJLX_DM
+    and months_between(
+    to_date(to_char(sysdate,'yyyy')||'0101',
+    'yyyymmdd'),A.lrrq)/12 < 3
+  ]]>
+  </select>
+
+  <!-- 退税指标测算-上个征期增值税报表的期末留抵税额  -->
+  <select id="getSqldse4Tszbcs" parameterType="map" resultType="java.math.BigDecimal">
+    select QMLDSE
+    from hx_sb.sb_zzs_ybnsr
+    where sbuuid IN
+       (SELECT SBUUID
+          FROM (select SBUUID, ROW_NUMBER() OVER(ORDER BY NSSBRQ DESC) AS rn
+                  from sb_sbxx
+                 where djxh = #{djxh}
+                   and zsxm_dm = '10101'
+                   and skssqq = add_months(to_date(#{currentYm,jdbcType=VARCHAR},'yyyy-mm-dd'), -2)
+                   and zfbz_1 = 'N'
+                   and gzlx_dm_1 in ('1', '5'))
+         WHERE RN = 1)
+     and ewblxh = 1
+     AND ROWNUM = 1
+  </select>
+
+</mapper>

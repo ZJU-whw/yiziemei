@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.tseyc.TseYcMapper">
+
+
+    <select id="queryTseYcId" parameterType="com.tl.bjts.swgl.dzba.model.dto.tseyc.SaveTseYcDTO"
+            resultType="long">
+        SELECT ID FROM TL_ADMIN.DCB_TSZBCS_DDBDCKXQ WHERE NSRDZDAH = #{nsrdzdah} AND TJND = #{tjnd} AND TJYF = #{tjyf}
+    </select>
+
+    <insert id="insertTseYc" parameterType="com.tl.bjts.swgl.dzba.model.dto.tseyc.SaveTseYcDTO">
+        INSERT INTO TL_ADMIN.DCB_TSZBCS_DDBDCKXQ(ID,NSRDZDAH, TJND,TJYF,TSE,CRTIME,NOTE,SBBZ,JDTJ_FLAG, MDE)
+        VALUES(#{id},#{nsrdzdah},#{tjnd},#{tjyf},#{ycTse},#{currTime},#{note,jdbcType=VARCHAR},'1','0', #{ycMde, jdbcType=DECIMAL})
+    </insert>
+
+    <update id="updateTseYc" parameterType="com.tl.bjts.swgl.dzba.model.dto.tseyc.SaveTseYcDTO">
+        UPDATE TL_ADMIN.DCB_TSZBCS_DDBDCKXQ
+        SET TSE = #{ycTse},UPTIME = #{currTime},NOTE = #{note,jdbcType=VARCHAR},SBBZ='1',
+        MDE = #{ycMde, jdbcType=DECIMAL}
+        WHERE ID = #{id}
+    </update>
+
+    <select id="queryQyInfo" parameterType="long" resultType="com.tl.bjts.swgl.dzba.model.vo.tseyc.TseYcQyInfoVO">
+        SELECT CPCODE DJXH,TSJSFS_DM TSJSFS
+        FROM TL_BJTS.GS_DJ_CKTMSDAB WHERE NSRDZDAH = #{nsrdzdah,jdbcType=BIGINT}
+    </select>
+
+    <select id="queryQySbSc" parameterType="string" resultType="com.tl.bjts.swgl.dzba.model.vo.tseyc.TseycSbTseAndMdeOfScVO">
+        SELECT NVL(SUM(YTSE_1),0) as sbTse, NVL(SUM(MDSE),0) as sbMde
+        FROM (
+                 SELECT HZ.YTSE_1, HZ.MDSE
+                 FROM HX_CKTS.CKTS_TY_YWBLXX YW, HX_CKTS.CKTS_SB_MDT_SBHZ_JGB HZ
+                 WHERE YW.DJXH = #{djxh}
+                   AND YW.LCSWSX_DM = 'LCSXA081038001'
+                   AND YW.LCSLID = HZ.LCSLID
+                   AND YW.QDSJ BETWEEN TO_DATE(#{firstDay},'YYYY-MM-DD') AND TO_DATE(#{lastDay},'YYYY-MM-DD')
+                   AND YW.ZFBZ_1 IS NULL
+                   AND YW.HTBZ_1 IS NULL
+                 UNION ALL
+                 SELECT HZ.YTSE_1, HZ.MDSE
+                 FROM HX_CKTS.CKTS_TY_YWBLXX YW, HX_CKTS.CKTS_SB_MDT_SBHZ_GCB HZ
+                 WHERE YW.DJXH = #{djxh}
+                   AND YW.LCSWSX_DM = 'LCSXA081038001'
+                   AND YW.LCSLID = HZ.LCSLID
+                   AND YW.QDSJ BETWEEN TO_DATE(#{firstDay},'YYYY-MM-DD') AND TO_DATE(#{lastDay},'YYYY-MM-DD')
+                   AND YW.ZFBZ_1 IS NULL
+                   AND YW.HTBZ_1 IS NULL)
+    </select>
+
+    <select id="queryQySbWm" parameterType="string" resultType="decimal">
+        SELECT NVL(SUM(TSE),0)
+        FROM (SELECT HZ.TSE
+              FROM HX_CKTS.CKTS_TY_YWBLXX YW, HX_CKTS.CKTS_SB_MTS_TSJH_JGB HZ
+              WHERE YW.DJXH = #{djxh,jdbcType=VARCHAR}
+                AND YW.LCSWSX_DM = 'LCSXA081039001'
+                AND YW.LCSLID = HZ.LCSLID
+                AND YW.QDSJ BETWEEN TO_DATE(#{firstDay},'YYYY-MM-DD') AND TO_DATE(#{lastDay},'YYYY-MM-DD')
+                AND YW.ZFBZ_1 IS NULL
+                AND YW.HTBZ_1 IS NULL
+              UNION ALL
+              SELECT HZ.TSE
+              FROM HX_CKTS.CKTS_TY_YWBLXX YW, HX_CKTS.CKTS_SB_MTS_TSJH_GCB HZ
+              WHERE YW.DJXH = #{djxh}
+                AND YW.LCSWSX_DM = 'LCSXA081039001'
+                AND YW.LCSLID = HZ.LCSLID
+                AND YW.QDSJ BETWEEN TO_DATE(#{firstDay},'YYYY-MM-DD') AND TO_DATE(#{lastDay},'YYYY-MM-DD')
+                AND YW.ZFBZ_1 IS NULL
+                AND YW.HTBZ_1 IS NULL)
+    </select>
+</mapper>

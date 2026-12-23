@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.InspectTaskProfileMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.InspectTaskProfile">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="INSPECT_NO" jdbcType="DECIMAL" property="inspectNo" />
+    <result column="NSRSBH" jdbcType="VARCHAR" property="nsrsbh" />
+    <result column="NSRMC" jdbcType="VARCHAR" property="nsrmc" />
+    <result column="CUSTOM_CODE" jdbcType="VARCHAR" property="customCode" />
+    <result column="RELEASE_TIME" jdbcType="TIMESTAMP" property="releaseTime" />
+    <result column="DEADLINE" jdbcType="DATE" property="deadline" />
+    <result column="INSPECT_STATE" jdbcType="VARCHAR" property="inspectState" />
+    <result column="STATUS" jdbcType="CHAR" property="status" />
+    <result column="INSPECT_RESULT" jdbcType="VARCHAR" property="inspectResult" />
+    <result column="INSPECT_TIME" jdbcType="TIMESTAMP" property="inspectTime" />
+    <result column="REPORT_TIME" jdbcType="TIMESTAMP" property="reportTime" />
+    <result column="CREATE_TIME" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="INSPECT_TYPE" jdbcType="CHAR" property="inspectType" />
+    <result column="SELF_CHECK" jdbcType="CHAR" property="selfCheck" />
+    <result column="RANGE" jdbcType="VARCHAR" property="range" />
+    <result column="RELEASER" jdbcType="VARCHAR" property="releaser" />
+    <result column="REMARK" jdbcType="VARCHAR" property="remark" />
+    <result column="WITHDRAW_COUNT" jdbcType="DECIMAL" property="withdrawCount" />
+    <result column="TAX_NOTICE" jdbcType="CLOB" property="taxNotice" />
+  </resultMap>
+</mapper>

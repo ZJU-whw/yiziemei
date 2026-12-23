@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JcfxDmHyProfileMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.shfhfz.JcfxDmHyProfile" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="HY_DM" property="hyDm" jdbcType="VARCHAR" />
+    <result column="HY_MC" property="hyMc" jdbcType="VARCHAR" />
+    <result column="PID" property="pid" jdbcType="VARCHAR" />
+  </resultMap>
+</mapper>

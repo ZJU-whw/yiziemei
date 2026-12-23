@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JkglDataTjZbMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.shfhfz.JkglDataTjZb" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="BGQID" property="bgqid" jdbcType="DECIMAL" />
+    <id column="ZB_ID" property="zbId" jdbcType="VARCHAR" />
+    <result column="ZB_VAL" property="zbVal" jdbcType="DECIMAL" />
+    <result column="BADPOINT" property="badpoint" jdbcType="CHAR" />
+  </resultMap>
+
+  <select id="getZbxx" parameterType="com.tl.bjts.swgl.glfw.model.dto.zbdata.ZbDataResultListDTO"
+          resultType="com.tl.bjts.swgl.glfw.model.vo.zbdata.ZbDataZbxxVO">
+    SELECT b.*,c.ZB_SNAME zbSname FROM
+    (SELECT a.ZB_ID zbId,
+    MAX(DECODE(a.BGQID,#{bgqId},a.ZB_VAL,'')) AS zbVal,
+    MAX(DECODE(a.BGQID,#{bgqIdJq},a.ZB_VAL,'')) AS zbValJq,
+    MAX(DECODE(a.BGQID,#{bgqId},a.BADPOINT,'')) AS badpoint,
+    MAX(DECODE(a.BGQID,#{bgqIdJq},a.BADPOINT,'')) AS badpointJq
+    FROM
+    (SELECT * FROM tl_tssh.JKGL_DATA_TJ_ZB WHERE BGQID IN (#{bgqId},#{bgqIdJq})) a
+    GROUP BY a.ZB_ID
+    ORDER BY a.ZB_ID) b
+    LEFT JOIN JKGL_PZ_ZB c ON b.zbId = c.ZB_ID
+  </select>
+</mapper>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.Notice2YunProfileMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.Notice2YunProfile" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" property="id" jdbcType="DECIMAL" />
+    <result column="TITLE" property="title" jdbcType="VARCHAR" />
+    <result column="CONTENT" property="content" jdbcType="VARCHAR" />
+    <result column="RELEASE_USER" property="releaseUser" jdbcType="VARCHAR" />
+    <result column="RELEASE_SWJG" property="releaseSwjg" jdbcType="VARCHAR" />
+    <result column="RELEASE_TIME" property="releaseTime" jdbcType="DATE" />
+    <result column="VALID_TIME" property="validTime" jdbcType="DATE" />
+    <result column="SWJGDM_SET" property="swjgdmSet" jdbcType="VARCHAR" />
+    <result column="NSRDZDAH_SET" property="nsrdzdahSet" jdbcType="VARCHAR" />
+    <result column="BZ" property="bz" jdbcType="VARCHAR" />
+    <result column="QYBJ" property="qybj" jdbcType="CHAR" />
+  </resultMap>
+</mapper>

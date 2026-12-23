@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.scmdts.SCSbMszlBothHgdmtzsmMapper" >
+    <!--    精细查询过滤条件    -->
+    <sql id="selectFilterPart" >
+        <if test='package_sql!= null  and package_sql !="" '>
+            <![CDATA[
+	            ${package_sql}
+	       ]]>
+        </if>
+    </sql>
+    <!--  免抵退 海关调整表 -->
+    <select id="selectHisMx" resultType="map" parameterType="map">
+        SELECT * from HX_CKTS.CKTS_SB_MDT_HGSPTZ_JGB
+        <where>
+            <if test="useDSS != null and useDSS!='' ">
+                <choose>
+                    <when test='useDSS == "Y" '>
+                        djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+                    </when>
+                    <otherwise>
+                        lcslid=#{lcslid,jdbcType=VARCHAR}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="useDSS == null or useDSS =='' ">
+                lcslid=#{lcslid,jdbcType=VARCHAR}
+            </if>
+        </where>
+        <include refid="selectFilterPart" />
+        ORDER by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        sbxh
+    </select>
+
+    <select id="selectHisMxStat" resultType="map" parameterType="map">
+        SELECT COUNT (*) as reccount__ from HX_CKTS.CKTS_SB_MDT_HGSPTZ_JGB
+        <where>
+            <if test="useDSS != null and useDSS!='' ">
+                <choose>
+                    <when test='useDSS == "Y" '>
+                        djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+                    </when>
+                    <otherwise>
+                        lcslid=#{lcslid,jdbcType=VARCHAR}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="useDSS == null or useDSS =='' ">
+                lcslid=#{lcslid,jdbcType=VARCHAR}
+            </if>
+        </where>
+        <include refid="selectFilterPart" />
+    </select>
+</mapper>

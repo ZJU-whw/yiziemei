@@ -1,0 +1,517 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.TsgzMapper">
+
+    <!--  数字化单证备案-基础信息  -->
+    <select id="szhJcxxDjhs" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.SzhJcxx">
+        select nvl(sum(djhs_wm + djhs_sc),0) as djhs,
+                nvl(sum(ckqyhs),0) as ckqyhs
+        from tsgz_dzba_dj_hs
+        where swjg_dm like #{swjgDm,jdbcType=VARCHAR} || '%'
+    </select>
+
+    <!--  数字化单证备案-基础信息  -->
+    <select id="szhJcxxYbZb" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.SzhJcxx">
+        select
+            nvl(sum(cnt_yb),0) as cntYb,
+            nvl(sum(tse_yb),0) as tseYb,
+            nvl(sum(cnt_zb),0) as cntZb,
+            nvl(sum(tse_zb),0) as tseZb,
+            nvl(sum(tse_bnlj),0) as tseBnlj
+        from tsgz_dzba_ba_dqqkb
+        where  swjg_dm like #{swjgDm,jdbcType=VARCHAR} || '%'
+    </select>
+
+    <!--  数字化单证备案-登记户数 -->
+    <select id="szhDjhs" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.SzhDjhs">
+         select nvl(sum(djhs_wm),0) as djhsWm,
+                 nvl(sum(djhs_sc),0) as djhsSc
+         from tsgz_dzba_dj_hs
+         where swjg_dm like #{swjgDm,jdbcType=VARCHAR} || '%'
+    </select>
+
+    <!--  数字化单证备案-登记户数变动趋势 -->
+    <select id="szhDjBdqs" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.SzhDjBdqs">
+         select xh,
+                 ny,
+                nvl(sum(djhs),0) djhs,
+                nvl(sum(djhs_lj),0) djhsLj
+         from tsgz_dzba_dj_bdqsb
+         where swjg_dm like #{swjgDm,jdbcType=VARCHAR} || '%' and ny >= to_char(add_months(sysdate,-12),'yyyyMM')
+         group by xh,ny order by xh,ny
+    </select>
+
+    <!-- 数字化单证备案-备案按退税方式统计  -->
+    <select id="szhBaTsfstj" resultType="hashmap">
+        select nvl(sum(cnt),0) as cnt,
+                nvl(sum(tse),0) as tse
+        from tsgz_dzba_ba_tsfstjb
+        where swjg_dm like #{swjgDm,jdbcType=VARCHAR} || '%' and tsjsfs_dm = #{tsjsfsDm,jdbcType=CHAR}
+    </select>
+
+    <!--  数字化单证备案-备案变动趋势 -->
+    <select id="szhBaBdqs" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.SzhBaBdqs">
+        select xh,
+                 ny,
+                nvl(sum(cnt_dy),0) as cntDy,
+                nvl(sum(tse_dy),0) as tseDy,
+                nvl(sum(cnt_lj),0) as cntLj,
+                nvl(sum(tse_lj),0) as tseLj
+         from tsgz_dzba_ba_bdqsb
+         where swjg_dm like #{swjgDm,jdbcType=VARCHAR} || '%' and ny >= to_char(add_months(sysdate,-12),'yyyyMM')
+         group by xh,ny order by xh,ny
+    </select>
+
+    <!--  税务端单证核查 -->
+    <select id="hcQktj" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.HcQktj">
+        select nvl(sum(cnt_all),0) as cntAll,
+                nvl(sum(cnt_end),0) as cntEnd,
+                nvl(sum(cnt_warn),0) as cntWarn,
+                nvl(sum(tse_warn),0) as tseWarn,
+                round(avg(hcblv),2) as hcblv
+        from tsgz_dzba_hc_qktjb
+        where swjg_dm like #{swjgDm,jdbcType=VARCHAR} || '%'
+    </select>
+
+    <!--  出口退税-按业务分类退税情况统计(本年累计） -->
+    <select id="cktsYwflqktj" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.CktsYwflqktj">
+        select
+                 nvl(sum(pc_sb),0) as pcSb,
+                 nvl(sum(tse_sb),0) as tseSb,
+                 nvl(sum(pc_sq),0) as pcSq,
+                 nvl(sum(tse_sq),0) as tseSq,
+                 (case when nvl(sum(pc_sq),0) != 0 then  round(((nvl(sum(pc_sb),0) - nvl(sum(pc_sq),0)) /nvl(sum(pc_sq),0))*100,2) else null end) as tblvPc,
+                 (case when nvl(sum(tse_sq),0) != 0 then  round((( nvl(sum(tse_sb),0) - nvl(sum(tse_sq),0))/nvl(sum(tse_sq),0))*100,2) else null end) as tblvTse
+          from tsgz_ckts_ywflqktjb
+          where swjg_dm like #{swjgDm,jdbcType=VARCHAR} || '%'
+        <if test='sbywbDm == "A0301001" '>
+            and sbywb_dm in ('A0301001','A0310001')
+        </if>
+        <if test='sbywbDm == "A0305001" '>
+            and sbywb_dm = #{sbywbDm,jdbcType=VARCHAR}
+        </if>
+    </select>
+
+    <!--  出口退税-变动趋势 -->
+    <select id="cktsBdqs" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.CktsBdqs">
+         select xh,ny,
+                nvl(sum(tse_sb),0) as tseSb,
+                nvl(sum(mde_sb),0) as mdeSb,
+                nvl(sum(tse_sq),0) as tseSq,
+                nvl(sum(mde_sq),0) as mdeSq,
+                (case when nvl(sum(tse_sq),0) != 0 then  round(( (nvl(sum(tse_sb),0) - nvl(sum(tse_sq),0))/nvl(sum(tse_sq),0))*100,2) else null end) as tseTblv,
+                (case when nvl(sum(mde_sq),0) != 0 then  round(( (nvl(sum(mde_sb),0) - nvl(sum(mde_sq),0))/nvl(sum(mde_sq),0))*100,2) else null end) as mdeTblv
+          from tsgz_ckts_bdqsb
+          where swjg_dm like #{swjgDm,jdbcType=VARCHAR} || '%'  and ny >= to_char(add_months(sysdate,-12),'yyyyMM')
+          group by xh,ny
+          order by xh,ny
+    </select>
+
+    <!--  出口退税-按分类管理统计  -->
+    <select id="cktsFlgltj" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.CktsFlgltj">
+         select ckqygllb_dm as gllb,
+                 nvl(sum(tse),0) as tse
+         from tsgz_ckts_flgltjb
+         where swjg_dm like #{swjgDm,jdbcType=VARCHAR} || '%'
+         group by ckqygllb_dm
+         order by ckqygllb_dm
+    </select>
+
+    <!--  出口退税-业务办理情况列表 -->
+    <select id="qtYwblqktj" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.QtYwblqktj">
+         select sbzl_dm as sbzlDm,
+                nvl(sum(cnt_sb_dy),0) as cntSbDy,
+                nvl(sum(cnt_bl_dy),0) as cntBlDy,
+                nvl(sum(cnt_sb_lj),0) as cntSblj,
+                nvl(sum(cnt_bl_lj),0) as cntBllj
+          from tsgz_qt_ywblqktjb
+          where swjg_dm like #{swjgDm,jdbcType=VARCHAR} || '%'
+          group by sbzl_dm
+          order by sbzl_dm
+    </select>
+
+    <!-- 出口退税-近6个月退税变动趋势表  -->
+    <select id="qtBaxzzx" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.QtBaxzzx">
+         select xh,ny,
+                nvl(sum(cnt_add),0) as cntAdd,
+                nvl(sum(cnt_del),0) as cntDel
+          from tsgz_qt_baxzzx
+          where swjg_dm like #{swjgDm,jdbcType=VARCHAR} || '%' and ny >= to_char(add_months(sysdate,-6),'yyyyMM')
+          group by xh,ny
+          order by xh,ny
+    </select>
+
+    <!--  本年累计新增、变更、注销企业信息 -->
+    <select id="qtBaxx" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.QtBaxx">
+          select
+                nvl(sum(cnt_add),0) as cntAdd,
+                nvl(sum(cnt_del),0) as cntDel,
+                nvl(sum(cnt_modify),0) as cntModify
+          from tsgz_qt_baxx
+          where swjg_dm like #{swjgDm,jdbcType=VARCHAR} || '%'
+    </select>
+
+    <!--  获取抽取数据的税务机关代码 -->
+    <select id="tsgzSwjgList" resultType="string">
+        select swjg_dm from tsgz_swjg where qybj = 'Y'
+    </select>
+
+    <!--  抽取抽取登记户数 -->
+    <select id="collectDjhs" resultType="long">
+        select count(1) as cnt
+        from edoc_apply t, ${dbUserBjts}gs_dj_cktmsdab g
+        where t.nsrsbh = g.nsrsbh
+              and g.swjg_dm  = #{swjgDm,jdbcType=VARCHAR}  and g.tsjsfs_dm = #{tsjsfsDm,jdbcType=CHAR} and t.result = '2'
+    </select>
+
+    <!--  抽取登记户数变动趋势 -->
+    <select id="collectDjBdqs" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.SzhDjBdqs">
+       select ny, count(1) as djhs
+       from (select t.nsrsbh,
+               to_char(t.apply_time, 'yyyymm') as ny
+              from edoc_apply t, ${dbUserBjts}gs_dj_cktmsdab g
+              where t.nsrsbh = g.nsrsbh
+               and g.swjg_dm  = #{swjgDm,jdbcType=VARCHAR}
+               and apply_time > add_months(to_date(to_char(sysdate, 'yyyy-mm') || '-01','yyyy-mm-dd'),-12)
+               and result = '2') T
+       group by ny order by ny desc
+    </select>
+
+    <!-- 抽取备案当前情况数据  -->
+    <select id="collectBaDqqk" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.SzhJcxx">
+        select sum(case when t.bazt='1' then 1 else 0 end) as cntZb,
+               sum(case when t.bazt='3' then 1 else 0 end) as cntYb,
+               sum(case when t.bazt='1' then t.se_total else 0 end) as tseZb,
+               sum(case when t.bazt='3' then t.se_total else 0 end) as tseYb
+        from edoc_record_task t,${dbUserBjts}gs_dj_cktmsdab g
+        where t.nsrsbh = g.nsrsbh
+        and g.swjg_dm  = #{swjgDm,jdbcType=VARCHAR}
+    </select>
+
+    <!--  抽取备案变动趋势数据 -->
+    <select id="collectBaBdqs" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.SzhBaBdqs">
+        select ny, count(1) as cnt, sum(se_total) as tse
+        from (select t.nsrsbh,t.se_total,
+                        to_char(t.basj, 'yyyymm') as ny
+                  from edoc_record_task t, ${dbUserBjts}gs_dj_cktmsdab g
+                 where t.nsrsbh = g.nsrsbh
+                   and g.swjg_dm  = #{swjgDm,jdbcType=VARCHAR}
+                   and t.basj >  add_months(to_date(to_char(sysdate, 'yyyy-mm') || '-01','yyyy-mm-dd'),-12)
+                   and t.bazt = '3') T
+         group by ny order by ny desc
+    </select>
+
+    <!--  抽取按退税方式统计数据  -->
+    <select id="collectBaTsfstj" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.SzhBaTsfstj">
+        select g.tsjsfs_dm as tsjsfsDm, count(1) as cnt, sum(t.se_total) as tse
+        from edoc_record_task t, ${dbUserBjts}gs_dj_cktmsdab g
+        where t.nsrsbh = g.nsrsbh
+          and g.swjg_dm  = #{swjgDm,jdbcType=VARCHAR}
+          and t.bazt = '3'
+        group by g.tsjsfs_dm
+    </select>
+
+    <!--  抽取单证核查情况数据 -->
+    <select id="collectHcQktj" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.HcQktj">
+        select sum(1) as cntAll,
+        <![CDATA[
+            sum(case when status<'4' then 0 else 1 end) as cntEnd,]]>
+            sum(case when examine_result='1' then 1 else 0 end) as cntWarn,
+            sum(case when examine_result='1' then se else 0 end) as tseWarn
+        from edoc_examine_business
+        where swjgdm  =  #{swjgDm,jdbcType=VARCHAR}
+        <if test='all == "N" '>
+            <![CDATA[
+                  and status<>'0'
+         ]]>
+        </if>
+    </select>
+
+    <!--  抽取按业务分类退税情况统计数据(本年累计) -->
+    <select id="collectCktsYwflqk4Sb" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.CktsYwflqktj">
+        select
+               count(distinct djxh||sbywb_dm||ssq||sbpc) as pcSb,
+               nvl(sum(t.fs_mdtse),0) as tseSb
+        from ${dbUserTssh}ckts_lc_ywhzxx t
+        where t.tsswjg_dm  = #{swjgDm,jdbcType=VARCHAR}    and t.sbywb_dm = #{sbywbDm,jdbcType=VARCHAR}
+           and to_char(t.ywhzrq, 'yyyy') = to_char(sysdate, 'yyyy')
+    </select>
+    
+
+    <!--  抽取按业务分类退税情况统计数据(上年同期累计) -->
+    <select id="collectCktsYwflqk4Sq" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.CktsYwflqktj">
+        <![CDATA[
+        select
+               count(distinct djxh||sbywb_dm||ssq||sbpc) as pcSq,
+               nvl(sum(t.fs_mdtse),0) as tseSq
+        from  ${dbUserTssh}ckts_lc_ywhzxx t
+        where t.tsswjg_dm  = #{swjgDm,jdbcType=VARCHAR}    and t.sbywb_dm = #{sbywbDm,jdbcType=VARCHAR}
+		        and t.ywhzrq >= to_date(to_char(add_months(sysdate，-12), 'yyyy') || '-01-01','yyyy-mm-dd')
+		        and t.ywhzrq < add_months(sysdate,-12)
+        ]]>
+    </select>
+
+    <!--  抽取近12个月退税变动趋势数据 -->
+    <select id="collectCktsBdqs" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.CktsBdqs">
+        <![CDATA[
+        select ny, sum(tse+mde) as tseSb, sum(mde) as mdeSb
+        from (select to_char(t.ywhzrq, 'yyyymm') as ny,
+            t.fs_zzstse as tse,
+            t.fs_mdse as mde
+            from ${dbUserTssh}ckts_lc_ywhzxx t
+            where t.tsswjg_dm  = #{swjgDm,jdbcType=VARCHAR}
+            and t.ywhzrq >= add_months(to_date(to_char(sysdate, 'yyyy-mm') || '-01','yyyy-mm-dd'),-12)
+            and t.ywhzrq < to_date(to_char(sysdate, 'yyyy-mm') || '-01','yyyy-mm-dd')) T
+        group by ny order by ny desc
+         ]]>
+    </select>
+
+    <!--  抽取近12个月退税变动趋势数据（上期） -->
+    <select id="collectCktsBdqsSq" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.CktsBdqs">
+        <![CDATA[
+         select ny, sum(tse+mde) as tseSq, sum(mde) as mdeSq
+        from (select to_char(add_months(t.ywhzrq,12), 'yyyymm') as ny,
+                   t.fs_zzstse as tse,
+                   t.fs_mdse as mde
+              from ${dbUserTssh}ckts_lc_ywhzxx t
+             where t.tsswjg_dm  = #{swjgDm,jdbcType=VARCHAR}
+               and t.ywhzrq >= add_months(to_date(to_char(sysdate, 'yyyy-mm') || '-01','yyyy-mm-dd'),-24)
+               and t.ywhzrq < add_months(to_date(to_char(sysdate, 'yyyy-mm') || '-01','yyyy-mm-dd'),-12)) T
+         group by ny order by ny desc
+         ]]>
+    </select>
+
+    <!--  抽取按分类管理统计数据 -->
+    <select id="collectFlgltj" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.CktsFlgltj">
+          select ckqygllb_dm as gllb, sum(t.sb_mdtse) as tse
+          from ${dbUserTssh}ckts_lc_sbxx t
+           where t.tsswjg_dm  = #{swjgDm,jdbcType=VARCHAR}
+              and t.sbrq >= to_date(to_char(sysdate, 'yyyy') || '-01-01', 'yyyy-mm-dd')
+         group by t.ckqygllb_dm
+    </select>
+
+    <!-- 抽取业务办理情况统计数据  -->
+    <select id="collectQtYwblqktj" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.QtYwblqktj">
+        select sbzl_dm as sbzlDm,
+               count(1) as cntSb,
+               sum(case
+                 when sbzt_dm in ('30', '39') then 1
+                 else 0 end) as cntBl
+          from ${dbUserBjts}sb_sbxx_hz t,${dbUserBjts}gs_dj_cktmsdab g
+         where t.nsrdzdah = g.nsrdzdah
+        <if test='all == "N" '>
+            <![CDATA[
+                 and to_char(sbrq,'yyyymm')=to_char(sysdate,'yyyymm')
+            ]]>
+        </if>
+           and g.swjg_dm  = #{swjgDm,jdbcType=VARCHAR}
+        and t.sbzt_dm in ('21', '2A', '2B', '30', '39')
+           and t.qybj = 'Y'
+           and t.sbtype = 'ZSSB'
+         group by sbzl_dm
+    </select>
+
+    <!--  抽取近6个月新增注销备案企业数据(从金三中获取) -->
+    <select id="collectQtBaxzzx" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.QtBaxzzx">
+        select ny, count(1) as cnt
+        <if test='op == "add" '>
+        from (select to_char(t.barq, 'yyyymm') as ny
+            from hx_ckts.ckts_ba_baxx_jgb t
+            where t.tsswjg_dm_1 = #{swjgDm,jdbcType=VARCHAR}
+            <![CDATA[
+                 and t.barq >= add_months(to_date(to_char(sysdate, 'yyyy-mm') || '-01','yyyy-mm-dd'),-6)
+                 and t.barq < to_date(to_char(sysdate, 'yyyy-mm') || '-01','yyyy-mm-dd')
+            ]]>
+        </if>
+        <if test='op == "del" '>
+          from (select to_char(t.bachrq, 'yyyymm') as ny
+            from hx_ckts.ckts_ba_baxx_jgb t
+            where t.tsswjg_dm_1 = #{swjgDm,jdbcType=VARCHAR}
+            <![CDATA[
+                 and t.bachrq >= add_months(to_date(to_char(sysdate, 'yyyy-mm') || '-01','yyyy-mm-dd'),-6)
+                 and t.bachrq < to_date(to_char(sysdate, 'yyyy-mm') || '-01','yyyy-mm-dd')
+            ]]>
+        </if>
+          ) T
+        group by ny  order by ny desc
+    </select>
+
+    <!--  从金三获取出口企业户数  -->
+    <select id="countCkqyhsFromJs" resultType="long">
+        select count(*) as count
+        from hx_ckts.ckts_ba_baxx_jgb t
+        where t.tsswjg_dm_1 = #{swjgDm,jdbcType=VARCHAR}
+         <![CDATA[
+        and t.bachbz <> 'Y'
+          ]]>
+        and exists
+        (select 1 from hx_ckts.ckts_ty_ywhzb s
+        where s.djxh = t.djxh
+        and to_char(s.ywhzsj,'yyyy-mm-dd') >= to_char(add_months(sysdate,-12),'yyyy-mm') || '01')
+    </select>
+
+    <!--  从便捷退税获取出口企业户数 -->
+    <select id="countCkqyhsFromBjts" resultType="long">
+        select count(distinct(djxh))
+        from ${dbUserTssh}ckts_lc_sbxx t
+        where tsswjg_dm = #{swjgDm,jdbcType=VARCHAR}
+        and sbywb_dm in ('A0301001','A0305001')
+            and qdsj >= add_months(sysdate,-12)
+    </select>
+
+    <!--  从金三获取本年累计的退(免)税额 -->
+    <select id="getTseBnljFromJs" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.SzhJcxx">
+        select
+            nvl(sum(t.sehzzzstse + t.sehzxfstse),0) as tstkBnlj,
+            nvl(sum(t.sehzmdse),0) as mdtkBnlj
+        from hx_ckts.ckts_ty_ywhzb t
+        where t.tsswjg_dm_1 = #{swjgDm,jdbcType=VARCHAR}
+              and t.ywhzsj >= trunc(sysdate)
+    </select>
+
+    <!--  从获取免抵退税额截止昨天的本年累计数 -->
+    <select id="getMdtselj" resultType="java.math.BigDecimal">
+        <![CDATA[
+        select   nvl(sum(t.fs_mdtse),0) as mdtseLj
+        from ${dbUserTssh}ckts_lc_ywhzxx t
+        where t.tsswjg_dm  = #{swjgDm,jdbcType=VARCHAR}
+            and to_char(t.ywhzrq, 'yyyy') = to_char(sysdate, 'yyyy')
+            and t.ywhzrq<trunc(sysdate)
+        ]]>
+    </select>
+
+    <!--  从金三获取备案信息数据 -->
+    <select id="countBaxxFromJs" resultType="long">
+        select  count(1) as cnt
+        from hx_ckts.ckts_ba_baxx_jgb t
+        where t.tsswjg_dm_1 = #{swjgDm,jdbcType=VARCHAR}
+        <if test='op == "add" '>
+                 and t.barq >= to_date(to_char(sysdate,'yyyy')||'-01-01','yyyy-mm-dd')
+        </if>
+        <if test='op == "del" '>
+                 and t.bachrq >= to_date(to_char(sysdate,'yyyy')||'-01-01','yyyy-mm-dd')
+        </if>
+        <if test='op == "modify" '>
+                 and t.bachrq is null and t.xgrq >= to_date(to_char(sysdate,'yyyy')||'-01-01','yyyy-mm-dd')
+        </if>
+    </select>
+
+    <!--  获取商品分布情况列表 -->
+    <select id="tjbbSpfbqkList" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.TjbbSpfbqk">
+        <![CDATA[
+        select spdl,spmc,cke_year as ckeLj,cke_zb as ckeZb,cke_year_last as ckeLjLast,cke_tb as ckeTb from (
+            select t.spdl,t.spmc,t.cke_year,t.cke_zb,t.cke_year_last,t.cke_tb,
+                 row_number() over(order by cke_year desc) as id
+            from tjbb_dt_b03104 t
+            where swjgdm =  #{swjgDm,jdbcType=VARCHAR}  and ssny = to_char(add_months(sysdate,-1),'yyyymm')
+            and bblc<>'01' and t.cke_year is not null
+            order by cke_year desc
+        ) where id<11
+        union all
+        select '' as spdl,'其他' as spmc,sum(cke_year) as ckeLj,sum(cke_zb)  as ckeZb,sum(cke_year_last) as ckeLjLast,
+              case when sum(cke_year_last)=0 then 0 else round((sum(cke_year)-sum(cke_year_last))/sum(cke_year_last)*100,2) end as ckeTb from (
+            select t.spdl,t.spmc,t.cke_year,t.cke_zb,t.cke_year_last,t.cke_tb,
+            row_number() over(order by cke_year desc) as id
+            from tjbb_dt_b03104 t
+            where swjgdm = #{swjgDm,jdbcType=VARCHAR}  and ssny = to_char(add_months(sysdate,-1),'yyyymm')
+            and bblc<>'01' and t.cke_year is not null
+            order by cke_year desc
+            ) where id>=11
+        union all
+        select t.spdl,t.spmc,t.cke_year as ckeLj,t.cke_zb as ckeZb,t.cke_year_last as ckeLjLast,t.cke_tb as ckeTb
+        from tjbb_dt_b03104 t
+        where swjgdm = #{swjgDm,jdbcType=VARCHAR}  and ssny = to_char(add_months(sysdate,-1),'yyyymm')
+        and bblc='01' and t.cke_year is not null
+      ]]>
+    </select>
+
+    <!--  获取海关分布情况列表 -->
+    <select id="tjbbHgfbqkList" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.TjbbHgfbqk">
+          <![CDATA[
+        select gbdm,hgmc,cke_lj as ckeLj,cke_zb as ckeZb,cke_lj_last as ckeLjLast,cke_tb as ckeTb from (
+            select t.gbdm,t.hgmc,t.cke_lj,t.cke_zb,t.cke_lj_last,t.cke_tb,
+            row_number() over(order by bblc ) as id
+            from tjbb_dt_b03109 t
+            where swjgdm = #{swjgDm,jdbcType=VARCHAR}  and ssny = to_char(add_months(sysdate,-1),'yyyymm')
+            and bblc<>'01' and t.cke_lj is not null
+            order by cke_lj desc
+        ) where id<11
+        union all
+        select '' as gbdm,'其他' as hgmc,sum(cke_lj) as ckeLj,sum(cke_zb)  as ckeZb,sum(cke_lj_last) as ckeLjLast,
+             case when sum(cke_lj_last)=0 then 0 else round((sum(cke_lj)-sum(cke_lj_last))/sum(cke_lj_last)*100,2) end as ckeTb from (
+            select t.gbdm,t.hgmc,t.cke_lj,t.cke_zb,t.cke_lj_last,t.cke_tb,
+            row_number() over(order by bblc) as id
+            from tjbb_dt_b03109 t
+            where swjgdm = #{swjgDm,jdbcType=VARCHAR}  and ssny = to_char(add_months(sysdate,-1),'yyyymm')
+            and bblc<>'01' and t.cke_lj is not null
+            order by cke_lj desc
+        ) where id>=11
+        union all
+        select gbdm,hgmc,cke_lj as ckeLj,cke_zb as ckeZb,cke_lj_last as ckeLjLast,cke_tb as ckeTb
+        from tjbb_dt_b03109 t
+        where swjgdm = #{swjgDm,jdbcType=VARCHAR}  and ssny = to_char(add_months(sysdate,-1),'yyyymm')
+        and bblc='01' and t.cke_lj is not null
+          ]]>
+    </select>
+
+    <!--  获取监管方式情况列表 -->
+    <select id="tjbbJgfsqkList" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.TjbbJgfsqk">
+          <![CDATA[
+        select item.lcmc as tdcode, case when t.bblc= '10' then '其他' else c.tdmc end  as tdmc,
+             cke_year as ckeLj,cke_year_zb as ckeZb,cke_year_last as ckeLjLast,cke_year_tb as ckeTb
+        from tjbb_dt_b03106 t
+        left join tjbb_line_item item on (t.bblc = item.bblc and bbdm = 'B03106')
+        left join dm_tdcode c on (item.lcmc = c.tdcode)
+        where swjgdm = #{swjgDm,jdbcType=VARCHAR}  and ssny = to_char(add_months(sysdate,-1),'yyyymm') and cke_year is not null and t.bblc <> '01'
+        union all
+        select item.lcmc as tdcode,'合计'  as tdmc,
+           cke_year as ckeLj,cke_year_zb as ckeZb,cke_year_last as ckeLjLast,cke_year_tb as ckeTb
+        from tjbb_dt_b03106 t
+        left join tjbb_line_item item on (t.bblc = item.bblc and bbdm = 'B03106')
+        left join dm_tdcode c on (item.lcmc = c.tdcode)
+        where swjgdm = #{swjgDm,jdbcType=VARCHAR}  and ssny = to_char(add_months(sysdate,-1),'yyyymm') and cke_year is not null and t.bblc = '01'
+      ]]>
+    </select>
+
+    <!--  获取贸易国家分布情况列表 -->
+    <select id="tjbbMygjfbqkList" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgz.TjbbMygjfbqk">
+        <![CDATA[
+        select gb_code as code,item as name,cke_usd as ckeLj,cke_zb as ckeZb,cke_usd_last as ckeLjLast,cke_tb as ckeTb
+        from (
+            select d.gb_code ,t.item ,cke_usd ,cke_tb ,cke_zb ,cke_usd_last,
+            row_number() over(order by cke_usd desc) as id
+            from tjbb_dt_b03110 t
+            left join dm_gbcode d on d.gb_name=t.item
+            where swjgdm = #{swjgDm,jdbcType=VARCHAR}  and ssny = to_char(add_months(sysdate,-1),'yyyymm')
+            and t.bblc like '3%' and length(t.bblc)=4 and t.cke_usd is not null
+            order by cke_usd desc
+        ) where id < 11
+
+        union all
+        select '' as code,'其他' as name,sum(cke_usd) as ckeLj,sum(cke_zb) as ckeZb,sum(cke_usd_last) as ckeLjLast,
+            case when sum(cke_usd_last)=0 then 0 else round((sum(cke_usd)-sum(cke_usd_last))/sum(cke_usd_last)*100,2) end as ckeTb
+        from (
+            select d.gb_code ,t.item ,cke_usd ,cke_tb ,cke_zb ,cke_usd_last,
+            row_number() over(order by cke_usd desc) as id
+            from tjbb_dt_b03110 t
+            left join dm_gbcode d on d.gb_name=t.item
+            where swjgdm = #{swjgDm,jdbcType=VARCHAR}  and ssny = to_char(add_months(sysdate,-1),'yyyymm')
+            and t.bblc like '3%' and length(t.bblc)=4 and t.cke_usd is not null
+            order by cke_usd desc
+        ) where id >= 11
+        union all
+        select '' as code,'合计' as name,sum(cke_usd) as ckeLj,100,sum(cke_usd_last) as ckeLjLast,
+            case when sum(cke_usd_last)=0 then 0 else round((sum(cke_usd)-sum(cke_usd_last))/sum(cke_usd_last)*100,2) end as ckeTb
+        from (
+            select d.gb_code ,t.item ,cke_usd ,cke_tb ,cke_zb ,cke_usd_last,
+            row_number() over(order by cke_usd desc) as id
+            from tjbb_dt_b03110 t
+            left join dm_gbcode d on d.gb_name=t.item
+            where swjgdm = #{swjgDm,jdbcType=VARCHAR}  and ssny = to_char(add_months(sysdate,-1),'yyyymm')
+            and t.bblc = '402'
+            order by cke_usd desc
+        ) where id >= 1
+         ]]>
+    </select>
+
+</mapper>

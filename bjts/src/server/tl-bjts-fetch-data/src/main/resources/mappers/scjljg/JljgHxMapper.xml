@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.scjljg.JljgHxMapper" >
+
+    <!--  获取反馈申请和生成核销表、下载历史申报数据的待处理任务 -->
+  <select id="rwtxbList" resultType="com.tl.bjts.fetch.data.model.domain.jljghx.Rwtxb">
+      select id,nsrdzdah,rwlx_dm,ywqx,rwzt_dm,wcrq,clcs,ywlx_dm,ywgjz
+      from rw_rwtxb
+      where rwlx_dm in('5','6','7') and rwzt_dm = #{rwzt_dm} order by cjrq
+  </select>
+
+    <!--  更新任务提醒表 -->
+    <update id="updateRwtxb" parameterType="com.tl.bjts.fetch.data.model.domain.jljghx.Rwtxb">
+       update rw_rwtxb
+       set rwzt_dm=#{rwzt_dm,jdbcType=VARCHAR},
+           wcrq = sysdate,
+           thyy =#{thyy,jdbcType=VARCHAR},
+           clcs = #{clcs}
+           where id=#{id,jdbcType=BIGINT}
+    </update>
+
+    <!-- 获取核销反馈相关表  -->
+    <select id="selectHxFkTbl" resultType="hashmap" >
+        select id, sbywb_dm, sbbdm, tblname, sqlid, gridtag
+        from dm_sjfk_xmltbl pt
+        where qybj='Y' and sbywb_dm = 'A0306001'
+        and pt.sbbdm = '0306001913'
+    </select>
+
+    <!-- 根据表名查询字段信息 -->
+    <select id="selectFieldByTblname" resultType="hashmap" parameterType="string" >
+        select id, tblname, xmltag, fname, issbxx, nullval, datatype, fmt
+        from dm_sjfk_xmlfield
+        where tblname = #{tblname,jdbcType=VARCHAR}
+    </select>
+
+    <!-- 插入sb_his_sjfk表记录 -->
+    <insert id="insertHisSjfk" parameterType="map" >
+        insert into sb_his_sjfk (id, rwid, qyhgdm, clbz, sjbw, bwgs)
+        values (#{id,jdbcType=BIGINT},#{rwid,jdbcType=BIGINT}, #{qyhgdm,jdbcType=VARCHAR},#{clbz,jdbcType=VARCHAR},
+        #{sjbw,jdbcType=BINARY},#{bwgs,jdbcType=VARCHAR} )
+    </insert>
+
+    <!--  根据申报id删除进料加工核销申报表数据 -->
+    <delete id="deleteJljgHxsbbBySbid" parameterType="Long">
+         delete from sb_jljg_hx_sbb
+         where sbid = #{sbid,jdbcType=BIGINT}
+    </delete>
+
+    <!-- 插入数据进料加工核销申报表数据 -->
+    <insert id="insertJljgHxsbb" parameterType="map">
+        insert into sb_jljg_hx_sbb(sbid,xh,sbno,jgmysch,fplv_sj,ssyear,hx_begin,hx_end)
+        values(#{sbid,jdbcType=BIGINT},#{xh},#{sbno,jdbcType=VARCHAR},#{jgmysch,jdbcType=VARCHAR},#{fplv_sj},#{ssyear,jdbcType=VARCHAR},
+        #{hx_begin,jdbcType=DATE},#{hx_end,jdbcType=DATE})
+    </insert>
+
+    <!--  更新进料加工核销表实际分配率（如果大于100，则赋值为100） -->
+    <update id="updateHxsbbFplv" parameterType="Long">
+        BEGIN
+       <!--  如果小于于0，则赋值为0  -->
+        UPDATE sb_jljg_hx_sbb
+        SET FPLV_SJ = 0
+        WHERE SBID = #{sbid,jdbcType=BIGINT} AND FPLV_SJ &lt; 0;
+        <!--  如果大于100，则赋值为100 -->
+        UPDATE sb_jljg_hx_sbb
+        SET FPLV_SJ = 100
+        WHERE SBID = #{sbid,jdbcType=BIGINT}  AND FPLV_SJ &gt; 100;
+        END;
+    </update>
+
+    <!--  更新进料加工核销表所属年 -->
+    <update id="updateHxsbbSsyear">
+        BEGIN
+        UPDATE sb_jljg_hx_sbb
+           SET JGMYSCH =UPPER(JGMYSCH)
+         WHERE SBID = #{sbid,jdbcType=BIGINT};
+
+        UPDATE sb_jljg_hx_sbb
+           SET SSYEAR = ' '
+         WHERE SBID = #{sbid,jdbcType=BIGINT}
+           AND JGMYSCH LIKE 'C%';
+
+        UPDATE sb_jljg_hx_sbb
+           SET SSYEAR = TO_CHAR(HX_END,'YYYY')
+         WHERE SBID = #{sbid,jdbcType=BIGINT}
+           AND JGMYSCH NOT LIKE 'C%';
+         END;
+    </update>
+
+    <!--  更新进料加工核销表中的已申报出口额、应调整免抵退税额、应调整不得免征和抵扣税额 -->
+    <update id="updateHxsbbJe" parameterType="com.tl.bjts.fetch.data.model.domain.jljghx.HxSbbUpdate">
+        update sb_jljg_hx_sbb
+        set LJ_RMB = #{ljRmb,jdbcType=NUMERIC},
+            TZMDTDJE = #{tzmdtdje,jdbcType=NUMERIC},
+            TZBMZDKDJE = #{tzbmzdkdje,jdbcType=NUMERIC}
+        where sbid = #{sbid,jdbcType=BIGINT} and JGMYSCH = #{jgmysch,jdbcType=VARCHAR}
+        <if test='schType != "C" and schType != "c"'>
+            and hx_begin = #{hxBegin,jdbcType=DATE}
+            and hx_end = #{hxEnd,jdbcType=DATE}
+        </if>
+    </update>
+
+    <!--  更新手册的核销起始与截止日期为空 -->
+    <update id="updateBeginEndNull" parameterType="com.tl.bjts.fetch.data.model.domain.jljghx.HxSbbUpdate">
+         update sb_jljg_hx_sbb
+         set hx_begin = null,
+             hx_end = null
+          where sbid = #{sbid,jdbcType=BIGINT} and JGMYSCH = #{jgmysch,jdbcType=VARCHAR}
+    </update>
+
+</mapper>

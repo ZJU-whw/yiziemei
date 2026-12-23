@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.AtfxGlsjDataTzModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.cxfw.model.domain.AtfxGlsjDataTzModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="UUID" property="uuid" jdbcType="VARCHAR" />
+    <result column="CZRY_SWJG_DM" property="czrySwjgDm" jdbcType="VARCHAR" />
+    <result column="QY_SWJG_DM" property="qySwjgDm" jdbcType="VARCHAR" />
+    <result column="DJXH" property="djxh" jdbcType="VARCHAR" />
+    <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR" />
+    <result column="NSRMC" property="nsrmc" jdbcType="VARCHAR" />
+    <result column="CKHWTMSJSFF_DM" property="ckhwtmsjsffDm" jdbcType="CHAR" />
+    <result column="FXQQ" property="fxqq" jdbcType="DATE" />
+    <result column="FXQZ" property="fxqz" jdbcType="DATE" />
+    <result column="SQR_DM" property="sqrDm" jdbcType="VARCHAR" />
+    <result column="SQR_MC" property="sqrMc" jdbcType="VARCHAR" />
+    <result column="SQRQ" property="sqrq" jdbcType="DATE" />
+    <result column="FXR2_DM" property="fxr2Dm" jdbcType="VARCHAR" />
+    <result column="FXR2_MC" property="fxr2Mc" jdbcType="VARCHAR" />
+    <result column="SPJG" property="spjg" jdbcType="CHAR" />
+    <result column="SPYJ" property="spyj" jdbcType="VARCHAR" />
+    <result column="SPR_DM" property="sprDm" jdbcType="VARCHAR" />
+    <result column="SPR_MC" property="sprMc" jdbcType="VARCHAR" />
+    <result column="SPRQ" property="sprq" jdbcType="TIMESTAMP" />
+    <result column="TZZT" property="tzzt" jdbcType="CHAR" />
+    <result column="WCRQ" property="wcrq" jdbcType="DATE" />
+    <result column="CJR_DM" property="cjrDm" jdbcType="VARCHAR" />
+    <result column="CJR_MC" property="cjrMc" jdbcType="VARCHAR" />
+    <result column="NOTE" property="note" jdbcType="VARCHAR" />
+    <result column="CRTIME" property="crtime" jdbcType="TIMESTAMP" />
+    <result column="UPTIME" property="uptime" jdbcType="TIMESTAMP" />
+  </resultMap>
+</mapper>

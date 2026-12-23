@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.FxglSpfxckModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.cxfw.model.domain.FxglSpfxckModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" property="id" jdbcType="DECIMAL" />
+    <result column="TSSWJG_DM" property="tsswjgDm" jdbcType="CHAR" />
+    <result column="TSSWJG_MC" property="tsswjgMc" jdbcType="VARCHAR" />
+    <result column="TBR" property="tbr" jdbcType="VARCHAR" />
+    <result column="TBRQ" property="tbrq" jdbcType="DATE" />
+    <result column="GZ_FW_SWJG" property="gzFwSwjg" jdbcType="VARCHAR" />
+    <result column="GZ_FW_DATA" property="gzFwData" jdbcType="CHAR" />
+    <result column="GZ_MC" property="gzMc" jdbcType="VARCHAR" />
+    <result column="GZ_FXMS" property="gzFxms" jdbcType="VARCHAR" />
+    <result column="GZ_SPDM" property="gzSpdm" jdbcType="VARCHAR" />
+    <result column="GZ_SPMC" property="gzSpmc" jdbcType="VARCHAR" />
+    <result column="GZ_GGXH" property="gzGgxh" jdbcType="VARCHAR" />
+    <result column="GZ_CKKA" property="gzCkka" jdbcType="VARCHAR" />
+    <result column="GZ_CKGB" property="gzCkgb" jdbcType="VARCHAR" />
+    <result column="GZ_HYD" property="gzHyd" jdbcType="VARCHAR" />
+    <result column="GZ_DJQ" property="gzDjq" jdbcType="DECIMAL" />
+    <result column="GZ_DJZ" property="gzDjz" jdbcType="DECIMAL" />
+    <result column="GZ_YXQZ" property="gzYxqz" jdbcType="DATE" />
+    <result column="GZ_DXTXBZ" property="gzDxtxbz" jdbcType="CHAR" />
+    <result column="QYBJ" property="qybj" jdbcType="CHAR" />
+    <result column="GZ_ZJQ" property="gzZjq" jdbcType="DECIMAL" />
+    <result column="GZ_ZJZ" property="gzZjz" jdbcType="DECIMAL" />
+  </resultMap>
+</mapper>

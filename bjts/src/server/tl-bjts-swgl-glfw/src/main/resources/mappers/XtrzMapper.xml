@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.XtrzMapper">
+
+    <!--    系统操作日志查询过滤条件    -->
+    <sql id="XtczrzWhere" >
+        <where>
+            <if test="loglevel != null and loglevel!=''  ">
+                and pt.loglevel = #{loglevel}
+            </if>
+            <if test="funcno != null and funcno!=''  ">
+                and pt.funcno like '%' || #{funcno} || '%'
+            </if>
+            <if test="actno != null and actno!=''  ">
+                and pt.actno like '%' || #{actno} || '%'
+            </if>
+            <if test="loguser != null and loguser!=''  ">
+                and pt.loguser like '%' || #{loguser} || '%'
+            </if>
+            <if test="lognr != null and lognr!=''  ">
+                and pt.lognr like '%' || #{lognr} || '%'
+            </if>
+            <if test="logtimeq != null and logtimeq!=''">
+                and pt.logtime >= to_date(#{logtimeq},'yyyy-MM-dd')
+            </if>
+            <if test="logtimez != null and logtimez!=''">
+                and to_date(#{logtimez},'yyyy-MM-dd') + 1 >=pt.logtime
+            </if>
+        </where>
+    </sql>
+
+    <!--    系统同步日志查询过滤条件    -->
+    <sql id="XttbrzWhere" >
+        <where>
+            <if test="loglevel != null and loglevel!=''  ">
+                and pt.loglevel = #{loglevel}
+            </if>
+            <if test="sync_type != null and sync_type!=''  ">
+                and pt.sync_type like '%' || #{sync_type} || '%'
+            </if>
+            <if test="sync_obj != null and sync_obj!=''  ">
+                and pt.sync_obj like '%' || #{sync_obj} || '%'
+            </if>
+            <if test="loguser != null and loguser!=''  ">
+                and pt.loguser like '%' || #{loguser} || '%'
+            </if>
+            <if test="lognr != null and lognr!=''  ">
+                and pt.lognr like '%' || #{lognr} || '%'
+            </if>
+            <if test="logtimeq != null and logtimeq!=''">
+                and pt.logtime >= to_date(#{logtimeq},'yyyy-MM-dd')
+            </if>
+            <if test="logtimez != null and logtimez!=''">
+                and to_date(#{logtimez},'yyyy-MM-dd') + 1 >=pt.logtime
+            </if>
+        </where>
+    </sql>
+    <!--  系统操作日志查询   -->
+    <select id="queryXtczrz"
+            parameterType="com.tl.bjts.swgl.glfw.model.dto.xtrz.XtczrzDTO"
+            resultType="com.tl.bjts.swgl.glfw.model.vo.xtrz.XtczrzVO">
+        select main.* from(
+            select pt.id,pt.funcno,pt.actno,pt.loguser,pt.lognr,pt.logtime,pt.loglevel,pt.ip,pt.mac
+            from fg_log_operator pt
+            <include refid="XtczrzWhere" />
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql==''  ">
+            order by main.id desc
+        </if>
+    </select>
+
+    <!--   系统操作日志查询(记录路) -->
+    <select id="queryXtczrz_Stat" resultType="long" parameterType="com.tl.bjts.swgl.glfw.model.dto.xtrz.XtczrzDTO">
+        select count(1)
+        from fg_log_operator pt
+        <include refid="XtczrzWhere" />
+    </select>
+
+    <!--  系统同步日志查询 -->
+    <select id="queryXttbrz"
+            parameterType="com.tl.bjts.swgl.glfw.model.dto.xtrz.XttbrzDTO"
+            resultType="com.tl.bjts.swgl.glfw.model.vo.xtrz.XttbrzVO">
+        select main.* from(
+            select pt.id,pt.sync_type,pt.sync_obj,pt.loguser,pt.lognr,pt.logtime,pt.loglevel
+            from fg_log_sync_data pt
+           <include refid="XttbrzWhere" />
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql==''  ">
+            order by main.id desc
+        </if>
+    </select>
+
+    <!--   系统操作日志查询(记录路) -->
+    <select id="queryXttbrz_Stat" resultType="long" parameterType="com.tl.bjts.swgl.glfw.model.dto.xtrz.XttbrzDTO">
+        select count(1)
+        from fg_log_sync_data pt
+        <include refid="XttbrzWhere" />
+    </select>
+
+    <!--  系统操作日志插入记录  -->
+    <insert id="insertXtczrz" parameterType="com.tl.bjts.swgl.glfw.model.domain.xtrz.FgLogOperator">
+        insert into fg_log_operator(id,funcno,actno,loglevel,loguser,lognr,logtime,ip,mac)
+        values(#{id,jdbcType=BIGINT},#{funcno,jdbcType=VARCHAR},#{actno,jdbcType=VARCHAR},
+               #{loglevel,jdbcType=VARCHAR},#{loguser,jdbcType=VARCHAR},#{lognr,jdbcType=VARCHAR},
+               #{logtime,jdbcType=TIMESTAMP},#{ip,jdbcType=VARCHAR},#{mac,jdbcType=VARCHAR})
+    </insert>
+
+    <!--  系统同步日志插入记录  -->
+    <insert id="insertXttbrz" parameterType="com.tl.bjts.swgl.glfw.model.domain.xtrz.FgLogSyncData">
+         insert into fg_log_sync_data(id,sync_type,sync_obj,loglevel,loguser,lognr,logtime)
+         values(#{id,jdbcType=BIGINT},#{syncType,jdbcType=VARCHAR},#{syncObj,jdbcType=VARCHAR},
+               #{loglevel,jdbcType=VARCHAR},#{loguser,jdbcType=VARCHAR},#{lognr,jdbcType=VARCHAR},
+               #{logtime,jdbcType=TIMESTAMP})
+    </insert>
+</mapper>

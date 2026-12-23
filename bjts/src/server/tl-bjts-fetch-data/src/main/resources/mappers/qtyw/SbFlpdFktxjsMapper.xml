@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.qtyw.SbFlpdFktxjsMapper" >
+
+  <!-- 管理评定 风控体系建设 -->
+  <select id="selectHisMx" resultType="map" parameterType="map">
+   select a.* from (
+      SELECT t.ssq as sb_ym,zdjsqk,t.fxglxxxtjsqk as fxxtjsqk,t.fxzpbzjff as fpbzff,t.zzjgszjzzrypbqk as ygqk,t.fszmclqd as fszl
+      from HX_CKTS.CKTS_QT_QYNBFKTXJS_JGB t
+      WHERE  LCSLID=#{lcslid}) a
+   where rownum = 1
+  </select>
+
+</mapper>

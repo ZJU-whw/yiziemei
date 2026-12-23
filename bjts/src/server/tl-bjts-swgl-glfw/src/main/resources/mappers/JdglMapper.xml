@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JdglMapper">
+    <select id="queryfpglView"
+            resultType="com.tl.bjts.swgl.glfw.model.vo.UserInfoVo"
+            parameterType="map">
+        select main.* from(
+            select t.id,t.czry_dm as czryDm,aa.czry_mc as czryMc,t.swjg_dm as swjgDm,
+            t.zgswry_dm_set as zgswryDm,
+            t.qybz,decode(t.qybz,'Y','是','否') as qybzMc,
+            t.limit_sc as limitSc,t.limit_wm as limitWm,t.limit_qt as limitQt,
+            t.cnt_sc as cntSc,t.cnt_wm as cntWm,t.cnt_qt as cntQt,
+            t.zsjg_dm_set as zsjgDm,(select wm_concat(cc.swjg_jc) from dm_swjg cc where instr(t.zsjg_dm_set,cc.swjg_dm) > 0
+            ) as zsjgMc,
+            t.flgl_set as flgl,(select wm_concat(dname) from tl_bjts.sys_dict a where instr(t.flgl_set,a.dcode) > 0 and
+            a.dtype='flglcd') as flglMc,
+            t.jsmode_set as jsMode,(select wm_concat(dname) from tl_bjts.sys_dict b where instr(t.jsmode_set,b.dcode) > 0 and
+            b.dtype='js_mode') as jsModeMc
+            from tl_admin.sys_cfg_czry_fpgl t
+            inner join tl_admin.sys_user aa on ( aa.czry_dm=t.czry_dm
+            <if test="swjgDm != null and swjgDm!=''">
+                and aa.swjg_dm like  #{swjgDm,jdbcType=VARCHAR} || '%'
+            </if>
+            )
+            where 1=1
+            <if test="czryDm != null and czryDm!=''">
+                and t.czry_dm = #{czryDm,jdbcType=VARCHAR}
+            </if>
+            <if test="zsjgDm != null and zsjgDm!=''">
+                and t.zsjg_dm_set like '%' || #{zsjgDm,jdbcType=VARCHAR} || '%'
+            </if>
+            <if test="flgl != null and flgl!=''">
+                and (t.flgl_set = #{flgl,jdbcType=VARCHAR} or t.flgl_set like '%' || #{flgl,jdbcType=VARCHAR} ||'%' or t.flgl_set is null)
+            </if>
+            <if test="jsMode != null and jsMode!=''">
+                and (t.jsmode_set = #{jsMode,jdbcType=VARCHAR} or t.jsmode_set like '%' || #{jsMode,jdbcType=VARCHAR} ||'%' or t.jsmode_set is null)
+            </if>
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+    </select>
+
+    <select id="checkJdMode" resultType="java.lang.Integer">
+        select nvl(s.jd_mode,'0') as jd_mode
+        from tl_admin.sys_cfg_sbdr_filemode s
+        where s.codetype='GS' and s.code=#{swjgDm}
+    </select>
+
+    <select id="getQxswjgVo" parameterType="String" resultType="com.tl.bjts.swgl.glfw.model.vo.QxSwjgVo">
+        SELECT  qx_swjg as qxSwjg ,czry_dm as czryDm,swjg_dm as swjgDm  from tl_admin.sys_user where czry_dm=#{czryDm}
+
+    </select>
+
+    <select id="queryUsersWithFpgl"
+            resultType="com.tl.bjts.swgl.glfw.model.vo.UserInfoVo"
+            parameterType="map">
+        SELECT * FROM
+        (
+        SELECT A.*, ROWNUM RN
+        FROM (
+        select * from
+        (select rownum as id, dc.czry_dm as czryDm,dc.czry_mc as czryMc,dc.swjg_dm as swjgDm,ds.swjg_mc as swjgMc,
+        dc.usrstate AS userState,'' as description,
+        bb.qybz,decode(bb.qybz,'Y','是','否') as qybzMc,decode(fpbz,'1','接单人','') as fpbzMc,fpbz
+        from tl_admin.sys_user dc
+        left join (select distinct qybz,czry_dm,swjg_dm,1 as fpbz from tl_admin.sys_cfg_czry_fpgl sc) bb
+        on dc.czry_dm=bb.czry_dm
+        inner join tl_admin.dm_swjg ds on dc.swjg_dm=ds.swjg_dm
+        where
+        dc.swjg_dm like #{swjgDm} || '%' and
+        dc.usrstate in ('2','3') and
+        dc.qybz='1' ) zz where 1=1
+        <if test="czryDm != null and czryDm!=''">
+            and zz.czryDm like '%'||#{czryDm,jdbcType=VARCHAR}||'%'
+        </if>
+        <if test="czryMc != null and czryMc!=''">
+            and zz.czryMc like '%'||#{czryMc,jdbcType=VARCHAR}||'%'
+        </if>
+
+        order by zz.fpbz ,zz.czryDm
+        ) A where 1=1
+        <if test="end != null and end!=''">
+            and ROWNUM &lt;= #{end}
+        </if>
+        )
+        WHERE 1=1
+        <if test="start != null and start!=''">
+            and RN &gt;= #{start}
+        </if>
+    </select>
+
+    <select id="querySwjgState" resultType="com.tl.bjts.swgl.glfw.model.domain.TlSWJGProfile" parameterType="map">
+        select
+        ds.swjg_dm as swjgDm,ds.swjg_mc as swjgMc ,ds.swjg_jc as swjgJc,
+        ds.swjg_dm_sj as swjgDmSj,ds.swjg_bz as swjgBz,nvl(sc.qybz,'N') qybz
+        from tl_admin.dm_swjg ds
+        left join tl_admin.sys_cfg_sbdr_filemode sc
+        on (ds.swjg_dm = sc.code)
+        where ds.swjg_dm_sj = #{swjgDm,jdbcType=VARCHAR}  and ds.qybz = 'Y' and  ds.tsjg_bz = '1' order by qybz
+    </select>
+
+    <!--  根据清单编号前15位(7位税务机关代码+8位年月日)查询最大的清单编号 -->
+    <select id="selectMaxQdno" resultType="string">
+         select max(qdno) as qdno
+         from tl_admin.fg_srths_qdbh
+         where qdno like  #{qdno,jdbcType=VARCHAR} || '%'
+    </select>
+
+    <!--  更新收入退还书清单表 -->
+    <update id="updateSrthsQd">
+          update tl_admin.fg_srths_qd
+          set qdbz='0',qdno = null
+          where swjg_dm = #{swjgdm,jdbcType=VARCHAR} and no = #{no,jdbcType=VARCHAR}
+    </update>
+
+    <!--  更新收入退还书清单编号表 -->
+    <update id="updateSrthsQdbh">
+        update tl_admin.fg_srths_qdbh
+        set yxbz = 'N'
+        where swjg_dm = #{swjgdm,jdbcType=VARCHAR} and qdno = #{qdno,jdbcType=VARCHAR}
+             and not exists (select 1
+                          from tl_admin.fg_srths_qd
+                          where qdno = #{qdno,jdbcType=VARCHAR})
+    </update>
+
+    <!--  更新调库通知书清单表 -->
+    <update id="updateTktzsQd">
+          update tl_admin.fg_tktzs_qd
+          set qdbz='0',qdno = null
+         where swjg_dm = #{swjgdm,jdbcType=VARCHAR} and no = #{no,jdbcType=VARCHAR}
+    </update>
+
+    <!--  更新调库通知书清单编号表 -->
+    <update id="updateTktzsQdbh">
+        update tl_admin.fg_tktzs_qdbh
+        set yxbz = 'N'
+        where swjg_dm = #{swjgdm,jdbcType=VARCHAR} and qdno = #{qdno,jdbcType=VARCHAR}
+           and not exists (select 1
+                          from tl_admin.fg_tktzs_qd
+                          where qdno = #{qdno,jdbcType=VARCHAR})
+    </update>
+</mapper>

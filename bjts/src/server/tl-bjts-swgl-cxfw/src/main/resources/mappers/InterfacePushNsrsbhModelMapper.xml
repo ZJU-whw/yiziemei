@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.InterfacePushNsrsbhModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.cxfw.model.domain.InterfacePushNsrsbhModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" property="id" jdbcType="DECIMAL" />
+    <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR" />
+    <result column="PUSH_TIME" property="pushTime" jdbcType="DATE" />
+  </resultMap>
+</mapper>

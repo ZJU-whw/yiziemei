@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.ApplyProfileMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.ApplyProfile">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="NSRSBH" jdbcType="VARCHAR" property="nsrsbh" />
+    <result column="RESULT" jdbcType="CHAR" property="result" />
+    <result column="APPLY_TIME" jdbcType="TIMESTAMP" property="applyTime" />
+    <result column="AUDIT_TIME" jdbcType="TIMESTAMP" property="auditTime" />
+    <result column="REMARK" jdbcType="VARCHAR" property="remark" />
+    <result column="FILE_PATH" jdbcType="VARCHAR" property="filePath" />
+    <result column="CONCACTS" jdbcType="VARCHAR" property="concacts" />
+    <result column="TEL" jdbcType="VARCHAR" property="tel" />
+    <result column="ADDRESS" jdbcType="VARCHAR" property="address" />
+  </resultMap>
+
+</mapper>

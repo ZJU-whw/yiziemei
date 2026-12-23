@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.bayw.SbDzbaTyybssqbMapper" >
+
+
+    <!--    精细查询过滤条件    -->
+    <sql id="selectFilterPart" >
+        <if test='package_sql!= null  and package_sql !="" '>
+            <![CDATA[
+	            ${package_sql}
+	       ]]>
+        </if>
+    </sql>
+
+
+    <select id="selectHisMx" resultType="map" parameterType="map">
+        SELECT * from HX_CKTS.CKTS_ZM_TYYBSWTS_JGB
+        WHERE  LCSLID=#{lcslid}
+        <include refid="selectFilterPart" />
+        ORDER by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        sbxh
+    </select>
+
+    <select id="selectHisMxStat" resultType="map" parameterType="map">
+        select count(*) as reccount__, sum(CKSL) as sl, sum(TYSL) as sl_ty, sum(TYJSJE) as je_ty,
+        sum(YSBMDTSE) as sbmdse, sum(YCJMDTSE) as cjmdse, sum(YTZZSE_1) as sbzzse, sum(YTXFSE_1) as sbxfse,
+        sum(YBZZSE_1) as cjzzse, sum(YBXFSE_1) as cjxfse
+        from HX_CKTS.CKTS_ZM_TYYBSWTS_JGB
+        WHERE  LCSLID=#{lcslid}
+        <include refid="selectFilterPart" />
+    </select>
+
+
+    <!-- 出口货物已补税（未退税）证明申请历史查询-->
+    <select id="selectSbmxls" parameterType="java.util.Map" resultType="java.util.Map">
+        select t.ssq,t.sbpc,t.sbbh_1,t.sbxh,t.hggqka_dm,t.ckbgdh,t.dlckhwzmhm,t.sz,t.tyybswtstylx_dm,t.tmsztbz,t.ysbmdtse,t.tysl,t.ywclfs,t.jhpzh,t.jkshm,t.ybjtmsk,t.bz,
+        t.kjbz,t.kjrq,t.cktszmbh,t.zfbz_1,t.zfsj
+        from HX_CKTS.CKTS_ZM_TYYBSWTS_JGB t
+        where  t.DJXH=#{djxh}
+        <include refid="selectFilterPart" />
+        <include refid="selectSpecialFilterPart" />
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.djxh
+    </select>
+
+    <!--  出口货物已补税（未退税）证明申请历史查询合计 -->
+    <select id="selectSbmxlsStat" parameterType="java.util.Map" resultType="java.util.Map">
+        select  count(*) as reccount__,
+            sum(t.ysbmdtse) as ysbmdtse,
+            sum(t.tysl) as tysl,
+            sum(t.ybjtmsk) as ybjtmsk
+        from HX_CKTS.CKTS_ZM_TYYBSWTS_JGB t
+        where  t.DJXH=#{djxh}
+        <include refid="selectFilterPart" />
+        <include refid="selectSpecialFilterPart" />
+    </select>
+
+    <!--    历史特殊过滤条件    -->
+    <sql id="selectSpecialFilterPart" >
+        <if test='query_sssqStart != null and query_sssqStart != ""'>
+            <![CDATA[
+   	    and ssq >= #{query_sssqStart}
+   	  ]]>
+        </if>
+        <if test='query_sssqEnd != null and query_sssqEnd != ""'>
+            <![CDATA[
+   	    and ssq <= #{query_sssqEnd}
+   	  ]]>
+        </if>
+        <if test='query_sbpc != null and query_sbpc != ""'>
+            and SBPC = #{query_sbpc}
+        </if>
+    </sql>
+</mapper>

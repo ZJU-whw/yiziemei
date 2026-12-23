@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.scjljg.SbOtherMdtsJljgJhbgMapper" >
+
+
+
+  <select id="selectHisMx" resultType="map" parameterType="map">
+    SELECT * from HX_CKTS.CKTS_SB_JLJG_JHFPL_JGB
+    WHERE  LCSLID=#{lcslid}
+    <if test='sortname__ != null and sortname__ != ""'>
+      ORDER by
+
+      ${sortname__}
+      <if test='sortorder__ != null and sortorder__ != ""'>
+        ${sortorder__}
+      </if>
+    </if>
+  </select>
+
+  <select id="selectHisMxStat" resultType="map" parameterType="map">
+    select count(*) as reccount__
+    from HX_CKTS.CKTS_SB_JLJG_JHFPL_JGB
+    WHERE  LCSLID=#{lcslid}
+  </select>
+
+
+</mapper>

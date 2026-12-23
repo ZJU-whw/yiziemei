@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.RecordTriggerMapper">
+
+  <!--  获取跟踪查询锁定的数据 -->
+  <select id="recordTriggerList" parameterType="map" resultType="com.tl.bjts.swgl.dzba.model.domain.trigger.RecordTriggerLock">
+       <![CDATA[
+   		select sbid,type,nvl(tqcs,0) as tqcs,tqbz
+        from edoc_record_trigger
+        where  Rowid in (
+                select Rowid
+                from (SELECT Rowid, row_number() over(order by nvl(tqcs,0),tqsj) rn
+                       FROM edoc_record_trigger
+                       WHERE  (tqbz is null  or (tqsj + #{tqsjBefore,jdbcType=INTEGER}/(24*60)) < sysdate ))
+                where rn <= #{rn})
+           ]]>
+  </select>
+
+    <!--  锁定待处理的产生备案任务的触发数据 -->
+    <update id="rerordTriggerLock" parameterType="com.tl.bjts.swgl.dzba.model.domain.trigger.RecordTriggerLock">
+        UPDATE edoc_record_trigger
+        SET tqbz = #{currentTqbz,jdbcType=VARCHAR},
+            tqsj = sysdate
+        WHERE  sbid = #{sbid,jdbcType=BIGINT}
+        and type = #{type,jdbcType=VARCHAR}
+        and (tqbz is null or tqbz = #{tqbz,jdbcType=VARCHAR})
+    </update>
+
+  <!--  根据申报id获取备案任务信息 -->
+  <select id="getRecordTaskInfo" resultType="com.tl.bjts.swgl.dzba.model.domain.trigger.RecordBaseInfo">
+     select hz.id as sbid,hz.nsrdzdah,(hz.sssq || '-' || substr('000'|| hz.sbpc,-3,3)) as sbnypc,hz.sbywb_dm as sbywzl,
+           hz.sbrq,hz.sssq,substr('000'|| hz.sbpc,-3,3) as sbpc, sysdate as slrq,dab.nsrsbh,dab.nsrmc,dab.swjg_dm as swjgDm,to_char(hz.id) as busikey,dab.cpcode as djxh
+    from ${dbUserBjts}sb_sbxx_hz hz , ${dbUserBjts}gs_dj_cktmsdab dab
+    where hz.nsrdzdah = dab.nsrdzdah and hz.id = #{sbid}
+  </select>
+
+  <!--   根据sbid删除备案任务触发表数据 -->
+  <delete id="deleteBySbid" parameterType="long">
+    delete from edoc_record_trigger
+    where sbid = #{sbid,jdbcType=BIGINT}
+  </delete>
+
+  <!--  新增备案任务触发数据 -->
+  <insert id="insertTrigger" parameterType="com.tl.bjts.swgl.dzba.model.domain.trigger.RecordTriggerLock">
+      insert into edoc_record_trigger(sbid,cjsj,type)
+      values(#{sbid,jdbcType = BIGINT},sysdate,#{type,jdbcType=CHAR})
+  </insert>
+
+    <!--  根据申报id获取数据 -->
+    <select id="selectBySbid" parameterType="com.tl.bjts.swgl.dzba.model.domain.trigger.RecordTriggerLock" resultType="long">
+        select sbid
+        from edoc_record_trigger
+        where sbid = #{sbid,jdbcType=BIGINT} and type = #{type,jdbcType=CHAR}
+    </select>
+
+    <!--  根据sbid更新备注和提取次数  -->
+    <update id="updateTriggerBySbid" parameterType="com.tl.bjts.swgl.dzba.model.domain.trigger.RecordTriggerLock">
+        update edoc_record_trigger
+        set tqcs = #{tqcs},
+            bz = #{bz,jdbcType=VARCHAR}
+        where sbid = #{sbid,jdbcType = BIGINT}
+    </update>
+
+</mapper>

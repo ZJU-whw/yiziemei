@@ -1,0 +1,168 @@
+﻿<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.FpMapper" >
+   <!-- 智能配单：根据税号和发票号码查询发票主表数据 -->
+    <select id="selectFpMainDzxxcxb" resultType="hashmap" parameterType="map">
+          select fpdm,
+                fphm,
+                gfsbh as nsrsbh,
+                kprq,
+                xfsbh as dfdwsh,
+                xfmc as dfdwmc,
+                '' as dfdwdz,
+                '0' as rzjg
+          from dzdz.qrpt_fpxx_yrz
+          where  fpdm= #{p_fpdm} and fphm = #{p_fphm} and gfsbh in (#{pv_nsrsbh1},#{pv_nsrsbh2}) 
+  </select>
+
+
+    <select id="selectFpMainDzxxcxb4Sd" resultType="hashmap" parameterType="map">
+        select  decode(ZZFP_DM,NULL,substr(fphm,1,length(fphm)-8),ZZFP_DM) as fpdm,
+                decode(ZZFPHM,NULL,substr(fphm,-8,8),ZZFPHM) as fphm,
+                fphm AS fpdmhm,
+                gfsbh as nsrsbh,
+                to_char(kprq,'YYYY-MM-DD') as kprq,
+                xfsbh as dfdwsh,
+                xsfmc as dfdwmc,
+                '' as dfdwdz,
+                '0' as rzjg
+          from ${sdUser}.dzfp_ypyw_fpxx_yrz
+          where  ((fphm= #{p_fpdm} || #{p_fphm}) or (ZZFP_DM=#{p_fpdm}  and ZZFPHM=#{p_fphm}))
+          and gfsbh in (#{pv_nsrsbh1},#{pv_nsrsbh2})
+    </select>
+  
+  <!-- 根据发票代码和发票号码查询发票明细数据 -->
+    <select id="selectFpMxDzxxcxb" resultType="hashmap" parameterType="map">
+             select fpdm,
+               fphm,
+               mxxh as xh,
+               mc as spmc,
+               jldw,
+               sl,
+               dj,
+               je as je_jh,
+               decode(sign(slv - 1), -1 ,slv*100, slv) as zslv,
+               se as se_jh,
+               0 as sl_sy,
+               0 as je_sy,
+               0 as se_sy,
+               qdbz
+          from dzdz.dzdz_hwxx_zzsfp
+          where fpdm= #{p_fpdm} and fphm = #{p_fphm}
+			union
+             select fpdm,
+               fphm,
+               mxxh as xh,
+               mc as spmc,
+               jldw,
+               sl,
+               dj,
+               je as je_jh,
+               decode(sign(slv - 1), -1 ,slv*100, slv) as zslv,
+               se as se_jh,
+               0 as sl_sy,
+               0 as je_sy,
+               0 as se_sy,
+               qdbz
+          from dzdz.dzdz_hwxx_zzsfp_yd
+          where fpdm= #{p_fpdm} and fphm = #{p_fphm}
+		  union
+             select fpdm,
+               fphm,
+               mxxh as xh,
+               mc as spmc,
+               jldw,
+               sl,
+               dj,
+               je as je_jh,
+               decode(sign(slv - 1), -1 ,slv*100, slv) as zslv,
+               se as se_jh,
+               0 as sl_sy,
+               0 as je_sy,
+               0 as se_sy,
+               '00' as qdbz
+          from dzdz.dzdz_hwxx_dzzp t
+          where fpdm= #{p_fpdm} and fphm = #{p_fphm}
+          union
+             select fpdm,
+               fphm,
+               mxxh as xh,
+               mc as spmc,
+               jldw,
+               sl,
+               dj,
+               je as je_jh,
+               decode(sign(slv - 1), -1 ,slv*100, slv) as zslv,
+               se as se_jh,
+               0 as sl_sy,
+               0 as je_sy,
+               0 as se_sy,
+               '00' as qdbz
+          from dzdz.dzdz_hwxx_dzzp_yd t
+          where fpdm= #{p_fpdm} and fphm = #{p_fphm}
+		  </select>
+
+    <select id="selectFpMxDzxxcxb4Sd" resultType="hashmap" parameterType="map">
+        select fpdm,
+               fphm,
+               mxxh as xh,
+               mc as spmc,
+               jldw,
+               sl,
+               dj,
+               je as je_jh,
+               slv*100 as zslv,
+               se as se_jh,
+               '0' as sl_sy,
+               '0' as je_sy,
+               '0' as se_sy,
+               qdbz
+          from ${sdUser}.dzdz_hwxx_zzsfp
+          where fpdmhm= #{p_fpdm} || #{p_fphm}
+      union
+        select fpdm,
+               fphm,
+               mxxh as xh,
+               mc as spmc,
+               jldw,
+               sl,
+               dj,
+               je as je_jh,
+               slv*100 as zslv,
+               se as se_jh,
+               '0' as sl_sy,
+               '0' as je_sy,
+               '0' as se_sy,
+               '00' as qdbz
+          from ${sdUser}.dzdz_hwxx_dzzp t
+          where fpdmhm= #{p_fpdm} || #{p_fphm}
+      union
+          select substr(fphm,1,length(fphm)-8) as fpdm,
+               substr(fphm,-8,8) as fphm,
+               to_char(t.xh) as xh,
+               t.xmmc as spmc,
+               t.dw as jldw,
+               t.fpspsl as sl,
+               t.fpspdj as dj,
+               je as je_jh,
+               sl_1*100 as zslv,
+               se as se_jh,
+               '0' as sl_sy,
+               '0' as je_sy,
+               '0' as se_sy,
+               '00' as qdbz
+          from ${sdUser}.dzfp_kpyw_fpmxxxb t
+          where  fphm= #{p_fpdm} || #{p_fphm}
+    </select>
+  
+    <!-- 第三方接口：发票认证信息查询服务 -->
+    <!-- 之前脚本  select fpdm,fphm,fplx_dm,rzsj,xfsbh,gfsbh,to_char(kprq,'yyyy-MM-dd') as kprq,je,se,rzdkl_bflx_dm as rzjg
+      from dzdz.dzdz_fpxx_rzdkl
+      where fpdm = #{fpdm} and fphm = #{fphm} and (gfsbh = #{nsrsbh} or gfsbh = #{shxyno}) -->
+    <select id="selectFprzThird" resultType="hashmap" parameterType="map">
+      select fpdm,fphm, gxsj as rzsj,xfsbh,gfsbh,to_char(kprq,'yyyy-MM-dd') as kprq,je,se,'0' as rzjg
+      from dzdz.qrpt_fpxx_yrz
+      where fpdm = #{fpdm} and fphm = #{fphm} and (gfsbh = #{nsrsbh} or gfsbh = #{shxyno})
+    </select>
+  
+</mapper>

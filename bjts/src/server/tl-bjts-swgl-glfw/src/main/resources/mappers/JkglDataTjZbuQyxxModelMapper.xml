@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JkglDataTjZbuQyxxModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.shfhfz.JkglDataTjZbuQyxxModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="BGQID" property="bgqid" jdbcType="DECIMAL" />
+    <result column="FR_XM" property="frXm" jdbcType="VARCHAR" />
+    <result column="FR_ZJHM" property="frZjhm" jdbcType="VARCHAR" />
+    <result column="SKR_XM" property="skrXm" jdbcType="VARCHAR" />
+    <result column="SKR_ZJHM" property="skrZjhm" jdbcType="VARCHAR" />
+    <result column="CWR_XM" property="cwrXm" jdbcType="VARCHAR" />
+    <result column="CWR_ZJHM" property="cwrZjhm" jdbcType="VARCHAR" />
+    <result column="BSR_XM" property="bsrXm" jdbcType="VARCHAR" />
+    <result column="BSR_ZJHM" property="bsrZjhm" jdbcType="VARCHAR" />
+    <result column="FLGLCD" property="flglcd" jdbcType="CHAR" />
+    <result column="JYYFSL" property="jyyfsl" jdbcType="DECIMAL" />
+    <result column="CKYFSL" property="ckyfsl" jdbcType="DECIMAL" />
+    <result column="JYCDMJ" property="jycdmj" jdbcType="DECIMAL" />
+    <result column="ZCDZ" property="zcdz" jdbcType="VARCHAR" />
+    <result column="JYDZ" property="jydz" jdbcType="VARCHAR" />
+  </resultMap>
+</mapper>

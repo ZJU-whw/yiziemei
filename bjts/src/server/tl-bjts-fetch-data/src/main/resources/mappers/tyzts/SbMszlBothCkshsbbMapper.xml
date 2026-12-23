@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.fetch.data.dao.tyzts.WRDSbMszlBothCkshsbbMapper">
+
+    <!--    精细查询过滤条件    -->
+    <sql id="selectFilterPart" >
+        <if test='package_sql!= null  and package_sql !="" '>
+            <![CDATA[
+	            ${package_sql}
+	       ]]>
+        </if>
+    </sql>
+    <!-- 未认定 收汇申报表 -->
+    <select id="selectHisMx" resultType="map" parameterType="map">
+        select distinct *
+        from (
+        select
+        djxh,SBXH,CKBGDH,CKFPH,JCKXSZRQ,CJHBZM_DM,CJZJ,CJHBHL,CKXSERMB,PZHM_2,CKSHRQ,JHFS_DM,YHYWBH,CKSHHBZM_DM,CKSHJE,CKSHHBHL,CKSHJERMB,FHR,FHGJDQ,FJKSFHYY,FJKGJDQFHYY,BZ
+        from HX_CKTS.CKTS_SB_MTS_CKSH_JGB
+        WHERE  LCSLID=#{lcslid}
+        ) aa
+        <include refid="selectFilterPart" />
+        ORDER by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        SBXH
+    </select>
+
+
+    <select id="selectHisMxStat" resultType="map" parameterType="map">
+        SELECT COUNT (*) as reccount__ ,sum(CJZJ) as mdtxse_yb,sum(CKXSERMB) as mdtxse,sum(CKSHJE) as je_sk_yb,sum(CKSHJERMB) as je_sk_rmb
+        from (
+        select distinct *
+        from (
+        select
+        SBXH,CKBGDH,CKFPH,JCKXSZRQ,CJHBZM_DM,CJZJ,CJHBHL,CKXSERMB,PZHM_2,CKSHRQ,JHFS_DM,YHYWBH,CKSHHBZM_DM,CKSHJE,CKSHHBHL,CKSHJERMB,FHR,FHGJDQ,FJKSFHYY,FJKGJDQFHYY,BZ
+        from HX_CKTS.CKTS_SB_MTS_CKSH_JGB
+        WHERE LCSLID=#{lcslid}
+        ) aa
+        ) bb
+        <include refid="selectFilterPart" />
+    </select>
+
+</mapper>

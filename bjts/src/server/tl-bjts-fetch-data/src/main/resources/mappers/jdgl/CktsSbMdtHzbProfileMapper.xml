@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.fetch.data.dao.jdgl.CktsSbMdtHzbProfileMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.fetch.data.model.jdgl.domain.CktsSbMdtHzbProfile">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="UUID" jdbcType="VARCHAR" property="uuid" />
+    <result column="LCSLID" jdbcType="CHAR" property="lcslid" />
+    <result column="DJXH" jdbcType="DECIMAL" property="djxh" />
+    <result column="SSQ" jdbcType="VARCHAR" property="ssq" />
+    <result column="CKXSEMY" jdbcType="DECIMAL" property="ckxsemy" />
+    <result column="CKHWXSEMY" jdbcType="DECIMAL" property="ckhwxsemy" />
+    <result column="YSFWXSEMY" jdbcType="DECIMAL" property="ysfwxsemy" />
+    <result column="CKXSERMB" jdbcType="DECIMAL" property="ckxsermb" />
+    <result column="MDTSBDMZHDKSE" jdbcType="DECIMAL" property="mdtsbdmzhdkse" />
+    <result column="CKHWBDMZHDKSE" jdbcType="DECIMAL" property="ckhwbdmzhdkse" />
+    <result column="YSFWBDMZHDKSE" jdbcType="DECIMAL" property="ysfwbdmzhdkse" />
+    <result column="JLJGHXYTZBDMZHDKSE" jdbcType="DECIMAL" property="jljghxytzbdmzhdkse" />
+    <result column="MDTSBDMZHDKSEHJ" jdbcType="DECIMAL" property="mdtsbdmzhdksehj" />
+    <result column="MDTSE" jdbcType="DECIMAL" property="mdtse" />
+    <result column="CKHWMDTSE" jdbcType="DECIMAL" property="ckhwmdtse" />
+    <result column="YSFWMDTSE" jdbcType="DECIMAL" property="ysfwmdtse" />
+    <result column="SQJZMDTSE" jdbcType="DECIMAL" property="sqjzmdtse" />
+    <result column="JLJGHXYTZMDTSE" jdbcType="DECIMAL" property="jljghxytzmdtse" />
+    <result column="MDTSEHJ" jdbcType="DECIMAL" property="mdtsehj" />
+    <result column="JZXQMDTSE" jdbcType="DECIMAL" property="jzxqmdtse" />
+    <result column="ZZSNSSBBQMLDSE" jdbcType="DECIMAL" property="zzsnssbbqmldse" />
+    <result column="YTSE_1" jdbcType="DECIMAL" property="ytse1" />
+    <result column="MDSE" jdbcType="DECIMAL" property="mdse" />
+    <result column="BNLJMDTCKXSEMY" jdbcType="DECIMAL" property="bnljmdtckxsemy" />
+    <result column="BNLJCKHWXSEMY" jdbcType="DECIMAL" property="bnljckhwxsemy" />
+    <result column="BNLJYSFWXSEMY" jdbcType="DECIMAL" property="bnljysfwxsemy" />
+    <result column="BNLJMDTCKXSERMB" jdbcType="DECIMAL" property="bnljmdtckxsermb" />
+    <result column="BNLJMDTSBDMZHDKSE" jdbcType="DECIMAL" property="bnljmdtsbdmzhdkse" />
+    <result column="BNLJCKHWBDMZHDKSE" jdbcType="DECIMAL" property="bnljckhwbdmzhdkse" />
+    <result column="BNLJYSFWBDMZHDKSE" jdbcType="DECIMAL" property="bnljysfwbdmzhdkse" />
+    <result column="BNLJJLJGHXYTZBDMZHDKSE" jdbcType="DECIMAL" property="bnljjljghxytzbdmzhdkse" />
+    <result column="BNLJMDTSBDMZHDKSEHJ" jdbcType="DECIMAL" property="bnljmdtsbdmzhdksehj" />
+    <result column="BNLJMDTSE" jdbcType="DECIMAL" property="bnljmdtse" />
+    <result column="BNLJCKHWMDTSE" jdbcType="DECIMAL" property="bnljckhwmdtse" />
+    <result column="BNLJYSFWMDTSE" jdbcType="DECIMAL" property="bnljysfwmdtse" />
+    <result column="BNLJJLJGHXYTZMDTSE" jdbcType="DECIMAL" property="bnljjljghxytzmdtse" />
+    <result column="BNLJMDTSEHJ" jdbcType="DECIMAL" property="bnljmdtsehj" />
+    <result column="BNLJYTSE" jdbcType="DECIMAL" property="bnljytse" />
+    <result column="BNLJMDSE" jdbcType="DECIMAL" property="bnljmdse" />
+    <result column="SQRMC" jdbcType="VARCHAR" property="sqrmc" />
+    <result column="SMRXM" jdbcType="VARCHAR" property="smrxm" />
+    <result column="LRRQ" jdbcType="DATE" property="lrrq" />
+    <result column="XGRQ" jdbcType="DATE" property="xgrq" />
+    <result column="TSSWJG_DM_1" jdbcType="CHAR" property="tsswjgDm1" />
+    <result column="SJGSDQ" jdbcType="CHAR" property="sjgsdq" />
+    <result column="SJTB_SJ" jdbcType="TIMESTAMP" property="sjtbSj" />
+    <result column="BDMZDKSEYNSBCE" jdbcType="DECIMAL" property="bdmzdkseynsbce" />
+    <result column="JBR" jdbcType="VARCHAR" property="jbr" />
+    <result column="JBRZJHM" jdbcType="VARCHAR" property="jbrzjhm" />
+    <result column="DLJGTYSHXYDM" jdbcType="VARCHAR" property="dljgtyshxydm" />
+    <result column="JZXQMDTSBDMZHDKSEDJE" jdbcType="DECIMAL" property="jzxqmdtsbdmzhdksedje" />
+    <result column="YTZBDMZHDKSEYZZSNSSBBCE" jdbcType="DECIMAL" property="ytzbdmzhdkseyzzsnssbbce" />
+    <result column="BQJSDGZDJE" jdbcType="DECIMAL" property="bqjsdgzdje" />
+    <result column="BQDDZHDGZDJE" jdbcType="DECIMAL" property="bqddzhdgzdje" />
+    <result column="hzlx" jdbcType="VARCHAR" property="hzlx" />
+  </resultMap>
+
+  <sql id="column_list" >
+        UUID,LCSLID,DJXH,SSQ,CKXSEMY,CKHWXSEMY,YSFWXSEMY,CKXSERMB,MDTSBDMZHDKSE,CKHWBDMZHDKSE,
+        YSFWBDMZHDKSE,JLJGHXYTZBDMZHDKSE,MDTSBDMZHDKSEHJ,MDTSE,CKHWMDTSE,YSFWMDTSE,SQJZMDTSE,
+        JLJGHXYTZMDTSE,MDTSEHJ,JZXQMDTSE,ZZSNSSBBQMLDSE,YTSE_1,MDSE,BNLJMDTCKXSEMY,BNLJCKHWXSEMY,
+        BNLJYSFWXSEMY,BNLJMDTCKXSERMB,BNLJMDTSBDMZHDKSE,BNLJCKHWBDMZHDKSE,BNLJYSFWBDMZHDKSE,
+        BNLJJLJGHXYTZBDMZHDKSE,BNLJMDTSBDMZHDKSEHJ,BNLJMDTSE,BNLJCKHWMDTSE,BNLJYSFWMDTSE,
+        BNLJJLJGHXYTZMDTSE,BNLJMDTSEHJ,BNLJYTSE,BNLJMDSE,BDMZDKSEYNSBCE,LRRQ,XGRQ,TSSWJG_DM_1,
+        SJTB_SJ,BDMZDKSEYNSBCE,JZXQMDTSBDMZHDKSEDJE,YTZBDMZHDKSEYZZSNSSBBCE
+  </sql>
+
+  <select id="selectList" parameterType="com.tl.bjts.fetch.data.model.dto.HisDataDownloadDTO"
+          resultMap="BaseResultMap">
+    select
+    <include refid="column_list" /> ,'1' as hzlx
+    from HX_CKTS.CKTS_SB_MDT_SBHZ_JGB
+    where djxh = #{djxh} and ssq = #{sssq,jdbcType=VARCHAR}
+    union
+    select
+    <include refid="column_list" /> ,'2' as hzlx
+    from HX_CKTS.CKTS_SB_MDT_SBDSHZ_JGB
+    where djxh = #{djxh} and ssq = #{sssq,jdbcType=VARCHAR}
+  </select>
+
+  <!-- 获取上期数据（包含申报汇总和对审汇总） -->
+  <select id="selectListForSq" resultMap="BaseResultMap">
+    select  <include refid="column_list" /> ,'1' as hzlx from (
+                    select *
+                    from HX_CKTS.CKTS_SB_MDT_SBHZ_JGB
+                    <![CDATA[
+                    where djxh = #{djxh} and ssq < #{sssq,jdbcType=VARCHAR}
+                          order by ssq desc
+                    ]]>
+                  )
+    where rownum = 1
+    union
+    select <include refid="column_list" /> ,'2' as hzlx from (
+                    select *
+                    from HX_CKTS.CKTS_SB_MDT_SBDSHZ_JGB
+                    <![CDATA[
+                    where djxh = #{djxh} and ssq < #{sssq,jdbcType=VARCHAR}
+                         order by ssq desc
+                    ]]>
+                  )
+    where rownum = 1
+  </select>
+</mapper>

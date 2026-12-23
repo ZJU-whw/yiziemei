@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.YwryBaModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.cxfw.model.domain.YwryBaModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="BAID" property="baid" jdbcType="DECIMAL" />
+    <result column="DJXH" property="djxh" jdbcType="VARCHAR" />
+    <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR" />
+    <result column="QYMC" property="qymc" jdbcType="VARCHAR" />
+    <result column="SWJGDM" property="swjgdm" jdbcType="VARCHAR" />
+    <result column="YWYXM" property="ywyxm" jdbcType="VARCHAR" />
+    <result column="ZJLX" property="zjlx" jdbcType="VARCHAR" />
+    <result column="ZJHM" property="zjhm" jdbcType="VARCHAR" />
+    <result column="SJHM" property="sjhm" jdbcType="VARCHAR" />
+    <result column="GZRQKS" property="gzrqKs" jdbcType="DATE" />
+    <result column="GZRQJZ" property="gzrqJz" jdbcType="DATE" />
+    <result column="YWYZT" property="ywyzt" jdbcType="VARCHAR" />
+    <result column="ZYCKCP" property="zyckcp" jdbcType="VARCHAR" />
+    <result column="HTQTBZ" property="htqtbz" jdbcType="VARCHAR" />
+    <result column="SJJFBZ" property="sjjfbz" jdbcType="VARCHAR" />
+    <result column="GZZFBZ" property="gzzfbz" jdbcType="VARCHAR" />
+    <result column="YWYLY" property="ywyly" jdbcType="VARCHAR" />
+    <result column="QTLYSM" property="qtlysm" jdbcType="VARCHAR" />
+    <result column="BAZT" property="bazt" jdbcType="VARCHAR" />
+    <result column="BACS" property="bacs" jdbcType="DECIMAL" />
+    <result column="CJQD" property="cjqd" jdbcType="VARCHAR" />
+    <result column="BASJ" property="basj" jdbcType="DATE" />
+    <result column="RWJZSJ" property="rwjzsj" jdbcType="DATE" />
+    <result column="DBTS" property="dbts" jdbcType="VARCHAR" />
+    <result column="QYGLLX" property="qygllx" jdbcType="VARCHAR" />
+    <result column="TJR" property="tjr" jdbcType="VARCHAR" />
+    <result column="TJ_SJ" property="tjSj" jdbcType="DATE" />
+    <result column="QRR" property="qrr" jdbcType="VARCHAR" />
+    <result column="QR_SJ" property="qrSj" jdbcType="DATE" />
+    <result column="HTR" property="htr" jdbcType="VARCHAR" />
+    <result column="HT_SJ" property="htSj" jdbcType="DATE" />
+    <result column="HTYY" property="htyy" jdbcType="VARCHAR" />
+    <result column="BZ" property="bz" jdbcType="VARCHAR" />
+    <result column="VERSION" property="version" jdbcType="DECIMAL" />
+    <result column="CJSJ" property="cjsj" jdbcType="DATE" />
+    <result column="GXSJ" property="gxsj" jdbcType="DATE" />
+  </resultMap>
+</mapper>

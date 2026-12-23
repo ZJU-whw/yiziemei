@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.DocFileinfoProfileMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.DocFileinfoProfile" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" property="id" jdbcType="DECIMAL" />
+    <result column="FILENAME" property="filename" jdbcType="VARCHAR" />
+    <result column="FMCODE" property="fmcode" jdbcType="VARCHAR" />
+    <result column="TITLE" property="title" jdbcType="VARCHAR" />
+    <result column="FILESIZE" property="filesize" jdbcType="DECIMAL" />
+    <result column="ROOTPATH" property="rootpath" jdbcType="VARCHAR" />
+    <result column="FILEPATH" property="filepath" jdbcType="VARCHAR" />
+    <result column="BUSITYPE" property="busitype" jdbcType="VARCHAR" />
+    <result column="BUSIKEY" property="busikey" jdbcType="DECIMAL" />
+    <result column="NSRDZDAH" property="nsrdzdah" jdbcType="DECIMAL" />
+    <result column="FILETYPE" property="filetype" jdbcType="CHAR" />
+    <result column="NOTE" property="note" jdbcType="VARCHAR" />
+    <result column="ISSIGN" property="issign" jdbcType="CHAR" />
+    <result column="CRID" property="crid" jdbcType="DECIMAL" />
+    <result column="CRTIME" property="crtime" jdbcType="TIMESTAMP" />
+    <result column="UPID" property="upid" jdbcType="DECIMAL" />
+    <result column="UPTIME" property="uptime" jdbcType="TIMESTAMP" />
+    <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR" />
+    <result column="ZMBH" property="zmbh" jdbcType="VARCHAR" />
+    <result column="FJLX" property="fjlx" jdbcType="VARCHAR" />
+  </resultMap>
+
+  <select id="selectFileNum" resultType="java.lang.Integer">
+    select count(1) from ${dbUserBjts}doc_fileinfo
+    where nsrsbh = #{nsrsbh}  and busitype = #{fileType} and zmbh=#{zmbh}
+  </select>
+</mapper>

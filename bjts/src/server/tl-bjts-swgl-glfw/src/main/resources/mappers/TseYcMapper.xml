@@ -1,0 +1,472 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.TseYcMapper">
+
+  <delete id="deleteZdqy">
+    delete from TL_ADMIN.DCB_NSR_YSBQC where nsrdzdah = #{nsrdzdah}
+  </delete>
+
+  <delete id="deleteZdqyBySwjgdm">
+    delete from tl_admin.DCB_NSR_YSBQC a
+        where exists
+      (select 1 from TL_BJTS.GS_DJ_CKTMSDAB  b
+          where a.nsrdzdah=b.nsrdzdah and b.swjg_dm = #{swjgDm}
+        <if test="null != nsrsbhList">
+            and b.NSRSBH in
+          <foreach collection="nsrsbhList" item="item" open="(" close=")" separator=",">
+            #{item}
+          </foreach>
+        </if>
+      )
+  </delete>
+
+
+  <select id="queryLog" parameterType="com.tl.bjts.swgl.glfw.model.dto.tseyc.TseYcQueryLogDTO"
+          resultType="com.tl.bjts.swgl.glfw.model.vo.tseyc.TseYcQueryLogVO">
+    SELECT D.SWJG_DM swjgDm,S.SWJG_JC swjgMc,D.NSRSBH ,D.NSRMC,
+    DECODE(D.TSJSFS_DM,'1','生产','2','外贸','') tsjsfs,
+    L.NY tjny,L.YCTSE ,L.SBNYPC ,L.SBTSE ,
+    DECODE(L.CLDZ ,'0','放行','1','取消','2','退回','') cldz,
+    L.YYSM,TO_CHAR(L.CRTIME,'YYYY-MM-DD HH24:MI:SS') AS crtime
+    FROM TL_ADMIN.DCB_TSYCBFSLQK_LOG L
+    LEFT JOIN TL_BJTS.GS_DJ_CKTMSDAB D ON L.NSRDZDAH = D.NSRDZDAH
+    LEFT JOIN TL_ADMIN.DM_SWJG S ON D.SWJG_DM = S.SWJG_DM
+    WHERE
+    D.SWJG_DM LIKE CONCAT(#{swjgDm},'%')
+    <if test="null != nsrsbh and nsrsbh != ''">
+      AND D.NSRSBH LIKE CONCAT('%',CONCAT(#{nsrsbh},'%'))
+    </if>
+    <if test="null != nsrmc and nsrmc != ''">
+      AND D.NSRMC LIKE CONCAT('%',CONCAT(#{nsrmc},'%'))
+    </if>
+    <if test="null != tjny and tjny != ''">
+      AND L.NY = #{tjny}
+    </if>
+    <if test="null != tsjsfs and tsjsfs != ''">
+      AND D.TSJSFS_DM = #{tsjsfs}
+    </if>
+    <if test="null != cldz and cldz != ''">
+      AND L.CLDZ = #{cldz}
+    </if>
+  </select>
+
+  <select id="qyBsztQuery" parameterType="com.tl.bjts.swgl.glfw.model.dto.tseyc.TseYcQyBsztQueryDTO"
+          resultType="com.tl.bjts.swgl.glfw.model.vo.tseyc.TseYcQyBsztQueryVO">
+    SELECT G.SWJG_DM swjgDm,S.SWJG_JC swjgMc,
+    <choose>
+      <when test="null != tjny and tjny != ''">
+        #{tjny} AS tjny,
+      </when>
+      <otherwise>
+        CONCAT(D.TJND,D.TJYF) AS tjny,
+      </otherwise>
+    </choose>
+    DECODE(D.SBBZ,'0','未上报','1','已上报','未上报') sbbz,
+    G.NSRSBH ,G.NSRMC ,
+    DECODE(G.TSJSFS_DM ,'1','生产','2','外贸','') tsjsfs,
+    DECODE(Y.ZDHBZ ,'Y','是','N','否','否') zdbz,
+    G.BSY1_MC bsrMc,G.BSY1_DH bsrDh,G.NSRDH
+    FROM TL_BJTS.GS_DJ_CKTMSDAB G
+    LEFT JOIN TL_ADMIN.DCB_TSZBCS_DDBDCKXQ D
+    ON G.NSRDZDAH = D.NSRDZDAH AND D.SBBZ = '1'
+    <if test="null != tjny and tjny != ''">
+      AND CONCAT(D.TJND,D.TJYF) = #{tjny}
+    </if>
+    LEFT JOIN TL_ADMIN.DCB_NSR_YSBQC Y ON G.NSRDZDAH = Y.NSRDZDAH
+    AND Y.QXLX = '01' AND Y.QYBJ = 'Y' AND ZDHBZ = 'Y'
+    LEFT JOIN TL_ADMIN.DM_SWJG S ON G.SWJG_DM = S.SWJG_DM
+    WHERE G.SWJG_DM LIKE CONCAT(#{swjgDm},'%')
+    <if test="null != nsrsbh and nsrsbh != ''">
+      AND G.NSRSBH LIKE CONCAT('%',CONCAT(#{nsrsbh},'%'))
+    </if>
+    <if test="null != nsrmc and nsrmc != ''">
+      AND G.NSRMC LIKE CONCAT('%',CONCAT(#{nsrmc},'%'))
+    </if>
+    <if test="null != tsjsfs and tsjsfs != ''">
+      AND G.TSJSFS_DM = #{tsjsfs}
+    </if>
+    <choose>
+      <when test='bsly =="1".toString()'>
+        and d.ckxse is null
+      </when>
+      <otherwise>
+        and d.ckxse is not null
+      </otherwise>
+    </choose>
+    <if test="null != sbbz and sbbz != ''">
+      <choose>
+        <when test='sbbz == "1"'>
+          AND D.SBBZ = '1'
+        </when>
+        <otherwise>
+          AND D.SBBZ IS NULL
+        </otherwise>
+      </choose>
+    </if>
+    <if test="null != zdbz and zdbz != ''">
+      <choose>
+        <when test='zdbz == "Y"'>
+          AND Y.ZDHBZ = 'Y'
+        </when>
+        <otherwise>
+          AND Y.ZDHBZ IS NULL
+        </otherwise>
+      </choose>
+    </if>
+  </select>
+
+  <select id="qyBsjgQuery" parameterType="com.tl.bjts.swgl.glfw.model.dto.tseyc.TseYcQyBsjgQueryDTO"
+          resultType="com.tl.bjts.swgl.glfw.model.vo.tseyc.TseYcQyBsjgQueryVO">
+    SELECT G.SWJG_DM swjgDm,S.SWJG_JC swjgMc,
+    CONCAT(D.TJND,D.TJYF) AS tjny,
+    G.NSRSBH ,G.NSRMC ,
+    DECODE(G.TSJSFS_DM ,'1','生产','2','外贸','') tsjsfs,
+    DECODE(Y.ZDHBZ ,'Y','是','N','否','否') zdbz,
+    D.CKXSE ycCke,D.MDE ycMde,
+    <choose>
+      <when test='bsly =="1".toString()'>
+        D.TSE ycTse,D.JDTJ_TSE sjTse,D.WCE tsWce,
+      </when>
+      <otherwise>
+        D.TSE*10000 ycTse,D.JDTJ_TSE*10000 sjTse,D.WCE*10000 tsWce,
+      </otherwise>
+    </choose>
+    D.JDTJ_MDE sjMde,
+    D.WCLV tsWclv,
+    TO_CHAR(D.JDTJ_TIME,'YYYY-MM-DD HH24:MI:SS') AS tjsj,
+    DECODE(D.JDTJ_FLAG ,'0','待统计','1','统计完成','2','统计失败','待统计') tjbz
+    FROM TL_ADMIN.DCB_TSZBCS_DDBDCKXQ D
+    LEFT JOIN TL_BJTS.GS_DJ_CKTMSDAB G ON D.NSRDZDAH = G.NSRDZDAH
+    LEFT JOIN TL_ADMIN.DCB_NSR_YSBQC Y ON D.NSRDZDAH = Y.NSRDZDAH
+    AND Y.QXLX = '01' AND Y.QYBJ = 'Y' AND ZDHBZ = 'Y'
+    LEFT JOIN TL_ADMIN.DM_SWJG S ON G.SWJG_DM = S.SWJG_DM
+    WHERE G.SWJG_DM LIKE CONCAT(#{swjgDm},'%')
+    <if test="null != nsrsbh and nsrsbh != ''">
+      AND G.NSRSBH LIKE CONCAT('%',CONCAT(#{nsrsbh},'%'))
+    </if>
+    <if test="null != nsrmc and nsrmc != ''">
+      AND G.NSRMC LIKE CONCAT('%',CONCAT(#{nsrmc},'%'))
+    </if>
+    <if test="null != tjny and tjny != ''">
+      AND CONCAT(D.TJND,D.TJYF) = #{tjny}
+    </if>
+    <if test="null != tsjsfs and tsjsfs != ''">
+      AND G.TSJSFS_DM = #{tsjsfs}
+    </if>
+    <if test="null != wceS">
+      AND D.WCE &gt;= #{wceS}
+    </if>
+    <if test="null != wceE">
+      AND D.WCE &gt;= #{wceE}
+    </if>
+    <if test="null != wclvS">
+      AND D.WCLV &gt;= #{wclvS}
+    </if>
+    <if test="null != wclvE">
+      AND D.WCLV &gt;= #{wclvE}
+    </if>
+    <choose>
+      <when test='bsly =="1".toString()'>
+        and d.ckxse is null
+      </when>
+      <otherwise>
+        and d.ckxse is not null
+      </otherwise>
+    </choose>
+    <if test="null != zdbz and zdbz != ''">
+      <choose>
+        <when test='zdbz == "Y"'>
+          AND Y.ZDHBZ = 'Y'
+        </when>
+        <otherwise>
+          AND Y.ZDHBZ IS NULL
+        </otherwise>
+      </choose>
+    </if>
+  </select>
+
+  <select id="qyBsjgStat" parameterType="com.tl.bjts.swgl.glfw.model.dto.tseyc.TseYcQyBsjgQueryDTO"
+          resultType="com.tl.bjts.swgl.glfw.model.vo.tseyc.TseYcQyBsjgQueryVO">
+    SELECT
+    sum(D.CKXSE) ycCke,
+    <choose>
+      <when test='bsly =="1".toString()'>
+        sum(D.TSE) ycTse,sum(D.JDTJ_TSE) sjTse,sum(D.WCE) tsWce,
+      </when>
+      <otherwise>
+        sum(D.TSE*10000) ycTse,sum(D.JDTJ_TSE*10000) sjTse,sum(D.WCE*10000) tsWce,
+      </otherwise>
+    </choose>
+    sum(D.MDE) ycMde,
+    sum(D.JDTJ_MDE) sjMde
+    FROM TL_ADMIN.DCB_TSZBCS_DDBDCKXQ D
+    LEFT JOIN TL_BJTS.GS_DJ_CKTMSDAB G ON D.NSRDZDAH = G.NSRDZDAH
+    LEFT JOIN TL_ADMIN.DCB_NSR_YSBQC Y ON D.NSRDZDAH = Y.NSRDZDAH
+    AND Y.QXLX = '01' AND Y.QYBJ = 'Y' AND ZDHBZ = 'Y'
+    LEFT JOIN TL_ADMIN.DM_SWJG S ON G.SWJG_DM = S.SWJG_DM
+    WHERE D.SBBZ = '1' AND G.SWJG_DM LIKE CONCAT(#{swjgDm},'%')
+    <if test="null != nsrsbh and nsrsbh != ''">
+      AND G.NSRSBH LIKE CONCAT('%',CONCAT(#{nsrsbh},'%'))
+    </if>
+    <if test="null != nsrmc and nsrmc != ''">
+      AND G.NSRMC LIKE CONCAT('%',CONCAT(#{nsrmc},'%'))
+    </if>
+    <if test="null != tjny and tjny != ''">
+      AND CONCAT(D.TJND,D.TJYF) = #{tjny}
+    </if>
+    <if test="null != tsjsfs and tsjsfs != ''">
+      AND G.TSJSFS_DM = #{tsjsfs}
+    </if>
+    <if test="null != wceS">
+      AND D.WCE &gt;= #{wceS}
+    </if>
+    <if test="null != wceE">
+      AND D.WCE &gt;= #{wceE}
+    </if>
+    <if test="null != wclvS">
+      AND D.WCLV &gt;= #{wclvS}
+    </if>
+    <if test="null != wclvE">
+      AND D.WCLV &gt;= #{wclvE}
+    </if>
+    <choose>
+      <when test='bsly =="1".toString()'>
+        and d.ckxse is null
+      </when>
+      <otherwise>
+        and d.ckxse is not null
+      </otherwise>
+    </choose>
+    <if test="null != zdbz and zdbz != ''">
+      <choose>
+        <when test='zdbz == "Y"'>
+          AND Y.ZDHBZ = 'Y'
+        </when>
+        <otherwise>
+          AND Y.ZDHBZ IS NULL
+        </otherwise>
+      </choose>
+    </if>
+  </select>
+
+  <select id="queryStatQy" parameterType="com.tl.bjts.swgl.glfw.model.dto.tseyc.TseYcQyBsjgExecuteDTO"
+          resultType="com.tl.bjts.swgl.glfw.model.vo.tseyc.TseYcQyQueryVO">
+    SELECT G.CPCODE,G.NSRDZDAH,G.TSJSFS_DM tsjsfs,D.ID,D.TSE,D.JDTJ_FLAG AS jdtjFlag FROM TL_BJTS.GS_DJ_CKTMSDAB G
+    LEFT JOIN TL_ADMIN.DCB_TSZBCS_DDBDCKXQ D
+    ON G.NSRDZDAH = D.NSRDZDAH AND CONCAT(D.TJND,D.TJYF) = #{tjny}
+    LEFT JOIN TL_ADMIN.DCB_NSR_YSBQC Y
+    ON G.NSRDZDAH = Y.NSRDZDAH AND Y.ZDHBZ = 'Y' AND QYBJ = 'Y' AND QXLX = '01'
+    WHERE G.SWJG_DM = #{swjgDm}
+    AND (
+    (Y.NSRDZDAH IS NOT NULL AND D.ID IS NULL)
+    OR
+    (D.JDTJ_FLAG IN ('0','1','2'))
+    )
+  </select>
+
+  <select id="queryQyTjSc" parameterType="string"
+          resultType="com.tl.bjts.swgl.glfw.model.vo.tseyc.TseYcQyTjVO">
+    SELECT SUM(YTSE_1) AS tse, SUM(MDSE) AS mde
+    FROM (
+           SELECT HZ.YTSE_1, HZ.MDSE
+           FROM HX_CKTS.CKTS_TY_YWBLXX YW, HX_CKTS.CKTS_SB_MDT_SBHZ_JGB HZ
+           WHERE YW.DJXH = #{djxh}
+             AND YW.LCSWSX_DM = 'LCSXA081038001'
+             AND YW.LCSLID = HZ.LCSLID
+             AND YW.QDSJ BETWEEN TO_DATE(#{firstDay},'YYYY-MM-DD') AND TO_DATE(#{lastDay},'YYYY-MM-DD')
+             AND YW.ZFBZ_1 IS NULL
+             AND YW.HTBZ_1 IS NULL
+           UNION ALL
+           SELECT HZ.YTSE_1, HZ.MDSE
+           FROM HX_CKTS.CKTS_TY_YWBLXX YW, HX_CKTS.CKTS_SB_MDT_SBHZ_GCB HZ
+           WHERE YW.DJXH = #{djxh}
+             AND YW.LCSWSX_DM = 'LCSXA081038001'
+             AND YW.LCSLID = HZ.LCSLID
+             AND YW.QDSJ BETWEEN TO_DATE(#{firstDay},'YYYY-MM-DD') AND TO_DATE(#{lastDay},'YYYY-MM-DD')
+             AND YW.ZFBZ_1 IS NULL
+             AND YW.HTBZ_1 IS NULL)
+  </select>
+
+  <select id="queryQyTjWm" parameterType="string"
+          resultType="com.tl.bjts.swgl.glfw.model.vo.tseyc.TseYcQyTjVO">
+    SELECT SUM(TSE) AS tse
+    FROM (SELECT HZ.TSE
+          FROM HX_CKTS.CKTS_TY_YWBLXX YW, HX_CKTS.CKTS_SB_MTS_TSJH_JGB HZ
+          WHERE YW.DJXH = #{djxh}
+            AND YW.LCSWSX_DM = 'LCSXA081039001'
+            AND YW.LCSLID = HZ.LCSLID
+            AND YW.QDSJ BETWEEN TO_DATE(#{firstDay},'YYYY-MM-DD') AND TO_DATE(#{lastDay},'YYYY-MM-DD')
+            AND YW.ZFBZ_1 IS NULL
+            AND YW.HTBZ_1 IS NULL
+          UNION ALL
+          SELECT HZ.TSE
+          FROM HX_CKTS.CKTS_TY_YWBLXX YW, HX_CKTS.CKTS_SB_MTS_TSJH_GCB HZ
+          WHERE YW.DJXH = #{djxh}
+            AND YW.LCSWSX_DM = 'LCSXA081039001'
+            AND YW.LCSLID = HZ.LCSLID
+            AND YW.QDSJ BETWEEN TO_DATE(#{firstDay},'YYYY-MM-DD') AND TO_DATE(#{lastDay},'YYYY-MM-DD')
+            AND YW.ZFBZ_1 IS NULL
+            AND YW.HTBZ_1 IS NULL)
+  </select>
+
+  <select id="queryZdqy" resultType="com.tl.bjts.swgl.glfw.model.vo.tseyc.TseYcZdqyVO"
+          parameterType="com.tl.bjts.swgl.glfw.model.dto.tseyc.TseYcZdqyPageDTO">
+    SELECT gdc.SWJG_DM as swjgDm,
+    ds.SWJG_JC as swjgJc,
+    gdc.NSRSBH,
+    gdc.NSRMC,
+    gdc.TSJSFS_DM as tsjsfsDm,
+    dny.ZDHBZ ,
+    dny.QYBJ
+    FROM TL_ADMIN.DCB_NSR_YSBQC dny
+    JOIN TL_BJTS.GS_DJ_CKTMSDAB gdc ON gdc.NSRDZDAH = DNY.NSRDZDAH
+    JOIN TL_ADMIN.DM_SWJG ds ON gdc.SWJG_DM = ds.SWJG_DM
+    WHERE dny.QXLX = '01'
+    AND gdc.SWJG_DM LIKE CONCAT(#{swjgDm},'%')
+    <if test="null != nsrsbh and nsrsbh != ''">
+      AND gdc.NSRSBH LIKE CONCAT('%',CONCAT(#{nsrsbh},'%'))
+    </if>
+    <if test="null != nsrmc and nsrmc != ''">
+      AND gdc.NSRMC LIKE CONCAT('%',CONCAT(#{nsrmc},'%'))
+    </if>
+    <if test="null != tsjsfs and tsjsfs != ''">
+      AND gdc.TSJSFS_DM = #{tsjsfs}
+    </if>
+    <if test="null != qybz and qybz != ''">
+      AND dny.qybj = #{qybz}
+    </if>
+    <if test="null != zdbz and zdbz != ''">
+      AND dny.zdhbz = #{zdbz}
+    </if>
+  </select>
+
+  <select id="queryQyFromDab" resultType="com.tl.bjts.swgl.glfw.model.vo.tseyc.TseYcZdqyVO">
+    SELECT gdc.SWJG_DM as swjgDm,
+    gdc.NSRSBH,
+    gdc.NSRMC,
+    gdc.TSJSFS_DM as tsjsfsDm
+    from TL_BJTS.GS_DJ_CKTMSDAB gdc
+    where NSRDZDAH = #{nsrdzdah}
+    <if test="null != nsrmc and nsrmc != ''">
+      and NSRMC = #{nsrmc}
+    </if>
+  </select>
+
+  <select id="queryZdqyByNsrdzdah" resultType="com.tl.bjts.swgl.glfw.model.domain.DcbNsrYsbqcProfile">
+    select NSRDZDAH, QXLX, QYBJ, TSJSFS_DM as tsjsfsDm, ZDHBZ
+    from TL_ADMIN.DCB_NSR_YSBQC dny
+    where NSRDZDAH = #{nsrdzdah}
+      and QXLX = '01'
+  </select>
+
+  <select id="queryDabQy" resultType="com.tl.bjts.swgl.glfw.model.vo.tseyc.TseYcZdqyVO">
+    SELECT gdc.SWJG_DM as swjgDm,
+           gdc.NSRSBH,
+           gdc.NSRMC,
+           gdc.TSJSFS_DM as tsjsfsDm,
+           gdc.NSRDZDAH
+    from TL_BJTS.GS_DJ_CKTMSDAB gdc
+    where NSRSBH in 
+    <foreach collection="nsrsbhList" item="item" open="(" close=")" separator=",">
+        #{item}
+    </foreach>
+  </select>
+
+  <select id="queryZdqyByNsrdzdahList" resultType="com.tl.bjts.swgl.glfw.model.domain.DcbNsrYsbqcProfile">
+    select NSRDZDAH, QXLX, QYBJ, TSJSFS_DM as tsjsfsDm, ZDHBZ
+    from TL_ADMIN.DCB_NSR_YSBQC dny
+    where QXLX = '01'
+      and NSRDZDAH in
+    <foreach collection="nsrdzdahList" item="item" open="(" close=")" separator=",">
+      #{item}
+    </foreach>
+  </select>
+
+  <select id="queryQy" resultType="com.tl.bjts.swgl.glfw.model.vo.tseyc.TseYcZdqyVO">
+    SELECT
+    TMP_PAGE.*,
+    ROWNUM ROW_ID
+    FROM
+    (
+    SELECT gdc.SWJG_DM as swjgDm,
+    gdc.NSRSBH,
+    gdc.NSRMC,
+    gdc.TSJSFS_DM as tsjsfsDm
+    FROM TL_BJTS.GS_DJ_CKTMSDAB gdc
+    WHERE gdc.SWJG_DM LIKE CONCAT(#{swjgDm},'%')
+    <if test="null != nsrsbh and nsrsbh != ''">
+      AND gdc.NSRSBH LIKE CONCAT('%',CONCAT(#{nsrsbh},'%'))
+    </if>
+    <if test="null != nsrmc and nsrmc != ''">
+      AND gdc.NSRMC LIKE CONCAT('%',CONCAT(#{nsrmc},'%'))
+    </if>
+    ) TMP_PAGE
+    WHERE ROWNUM &lt;= #{rowNum}
+  </select>
+
+  <select id="queryNsrdzdahByNsrsbh" resultType="java.math.BigDecimal">
+    select NSRDZDAH
+    from TL_BJTS.GS_DJ_CKTMSDAB
+    where NSRSBH = #{nsrsbh}
+  </select>
+
+  <insert id="insertTseYc" parameterType="com.tl.bjts.swgl.glfw.model.dto.tseyc.TseYcQyTjDTO">
+    INSERT INTO TL_ADMIN.DCB_TSZBCS_DDBDCKXQ
+    (ID,NSRDZDAH ,TJND ,TJYF ,SBBZ ,JDTJ_TSE ,
+     JDTJ_MDE ,JDTJ_FLAG ,JDTJ_TIME ,WCE ,WCLV )
+    VALUES
+    (#{id,jdbcType=BIGINT},#{nsrdzdah,jdbcType=BIGINT},
+     #{tjnd,jdbcType=VARCHAR},#{tjyf,jdbcType=VARCHAR},
+     '0',#{tjTse,jdbcType=DECIMAL},
+     #{tjMde,jdbcType=DECIMAL},#{tjFlag,jdbcType=VARCHAR},
+     #{tjTime,jdbcType=TIMESTAMP},#{wce,jdbcType=DECIMAL},
+     #{wclv,jdbcType=DECIMAL}
+    )
+  </insert>
+  <insert id="insertZdqy">
+    insert into TL_ADMIN.DCB_NSR_YSBQC (NSRDZDAH,QXLX,QYBJ,TSJSFS_DM,ZDHBZ,CRTIME)
+    values (
+             #{nsrdzdah,jdbcType=BIGINT},
+            '01',
+            'Y',
+            #{tsjsfsDm,jdbcType=CHAR},
+            'Y',
+            SYSDATE
+           )
+  </insert>
+  
+  <insert id="batchInsertZdqy">
+    INSERT ALL
+    <foreach item="item" index="index" collection="dataList" separator=" ">
+       INTO TL_ADMIN.DCB_NSR_YSBQC (NSRDZDAH, QXLX, QYBJ, TSJSFS_DM, ZDHBZ, CRTIME)
+      VALUES (
+      #{item.nsrdzdah,jdbcType=BIGINT},
+      '01',
+      'Y',
+      #{item.tsjsfsDm,jdbcType=CHAR},
+      'Y',
+      SYSDATE
+      )
+    </foreach>
+    SELECT * FROM dual
+  </insert>
+
+  <update id="updateTseYc" parameterType="com.tl.bjts.swgl.glfw.model.dto.tseyc.TseYcQyTjDTO">
+    UPDATE TL_ADMIN.DCB_TSZBCS_DDBDCKXQ
+    SET JDTJ_TSE = #{tjTse,jdbcType=DECIMAL},
+        JDTJ_MDE = #{tjMde,jdbcType=DECIMAL},
+        JDTJ_FLAG = #{tjFlag,jdbcType=VARCHAR},
+        JDTJ_TIME = #{tjTime,jdbcType=TIMESTAMP},
+        WCE = #{wce,jdbcType=DECIMAL},
+        WCLV = #{wclv,jdbcType=DECIMAL}
+    WHERE ID = #{id,jdbcType=BIGINT}
+  </update>
+
+  <update id="updateZdqy" parameterType="com.tl.bjts.swgl.glfw.model.dto.tseyc.TseYcZdqyUpdateDTO">
+    UPDATE TL_ADMIN.DCB_NSR_YSBQC
+    set qybj = #{qybj},zdhbz = #{zdhbz}
+    where nsrdzdah = #{nsrdzdah}
+  </update>
+
+
+</mapper>

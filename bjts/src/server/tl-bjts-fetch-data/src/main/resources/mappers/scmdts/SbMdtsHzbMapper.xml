@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.scmdts.SbMdtsHzbMapper" >
+
+	<!-- 免抵退汇总表  后期考虑是否需要排序-->
+	<select id="selectHisMx" resultType="map" parameterType="map">
+		    select * from hx_ckts.ckts_sb_mdt_sbhz_jgb
+			<where>
+			  <if test="useDSS != null and useDSS!='' ">
+				<choose>
+				  <when test='useDSS == "Y" '>
+					 djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+				  </when>
+				  <otherwise>
+					 lcslid=#{lcslid,jdbcType=VARCHAR}
+				  </otherwise>
+				</choose>
+			  </if>
+			  <if test="useDSS == null or useDSS =='' ">
+				  lcslid=#{lcslid,jdbcType=VARCHAR}
+			  </if>
+			</where>
+	</select>
+
+	<select id="selectHisMxStat" resultType="map" parameterType="map">
+		select count(*) as reccount__
+		from  hx_ckts.ckts_sb_mdt_sbhz_jgb
+		<where>
+			<if test="useDSS != null and useDSS!='' ">
+				<choose>
+					<when test='useDSS == "Y" '>
+						djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+					</when>
+					<otherwise>
+						lcslid=#{lcslid,jdbcType=VARCHAR}
+					</otherwise>
+				</choose>
+			</if>
+			<if test="useDSS == null or useDSS =='' ">
+				lcslid=#{lcslid,jdbcType=VARCHAR}
+			</if>
+		</where>
+	</select>
+
+	<!--     通过属期查询数据。主要用于查询上期数据的情况。(上年末)         -->
+	<select id="selectBySssq4Snm" resultType="hashmap" parameterType="map" >
+		<![CDATA[
+		 select ssq as sssq, 0 as mdtjse_zzs, BDMZDKSEYNSBCE as bdmdse_zzs
+			from (select *
+					from hx_ckts.ckts_sb_mdt_sbdshz_jgb t
+				   where t.djxh = (select djxh from hx_ckts.ckts_ba_baxx_jgb s where s.hgqy_dm = #{qyhgdm} )
+					 and t.ssq < #{sssq}
+				   order by ssq desc) snmHzb
+			 where rownum = 1
+	    ]]>
+	</select>
+
+	<!--     通过属期查询数据。主要用于查询上期数据的情况。(上期)         -->
+	<select id="selectBySssq4Sq" resultType="hashmap" parameterType="map" >
+		<![CDATA[
+		  select ssq as sssq, YTZBDMZHDKSEYZZSNSSBBCE as bddje_xq, JZXQMDTSE as mdtdje_xq
+			from (select *
+			  from hx_ckts.ckts_sb_mdt_sbdshz_jgb t
+			 where t.djxh = (select djxh from hx_ckts.ckts_ba_baxx_jgb s where s.hgqy_dm = #{qyhgdm} )
+			   and t.ssq < #{sssq}
+			 order by ssq desc) sqHzb
+			where rownum = 1
+	    ]]>
+	</select>
+
+	<!--     通过属期范围统计产生上期累计数据。         -->
+	<select id="selectBySssqFw" resultType="hashmap" parameterType="map" >
+		<![CDATA[
+		with Tlj as
+		(select max(s.ssq) as ssq,
+		nvl(sum(s.ckxsemy),0)		as bnljmdtckxsemy,
+		nvl(sum(s.ckhwxsemy),0)		as bnljckhwxsemy,
+		nvl(sum(s.ysfwxsemy),0)		as bnljysfwxsemy,
+		nvl(sum(s.ckxsermb),0)		as bnljmdtckxsermb,
+		nvl(sum(s.mdtsbdmzhdkse),0)	as bnljmdtsbdmzhdkse,
+		nvl(sum(s.ckhwbdmzhdkse),0)	as bnljckhwbdmzhdkse,
+		nvl(sum(s.ysfwbdmzhdkse),0)	as bnljysfwbdmzhdkse,
+		nvl(sum(s.jljghxytzbdmzhdkse),0) as bnljjljghxytzbdmzhdkse,
+		nvl(sum(s.mdtsbdmzhdksehj),0)    as bnljmdtsbdmzhdksehj,
+		nvl(sum(s.mdtse),0)              as bnljmdtse,
+		nvl(sum(s.ckhwmdtse),0)		as bnljckhwmdtse,
+		nvl(sum(s.ysfwmdtse),0) 		as bnljysfwmdtse,
+		nvl(sum(s.jljghxytzmdtse),0)	as bnljjljghxytzmdtse,
+		nvl(sum(s.mdtsehj),0)			as bnljmdtsehj,
+		nvl(sum(s.ytse_1),0)				as bnljytse,
+		nvl(sum(s.mdse),0)				as bnljmdse
+		from  hx_ckts.ckts_sb_mdt_sbdshz_jgb s
+		where s.djxh = (select djxh
+		from hx_ckts.ckts_ba_baxx_jgb baxx
+		where baxx.hgqy_dm = #{qyhgdm} and rownum=1)
+		and s.ssq like #{sssq} || '%')
+		select Tlj.ssq                    as sssq,
+		Tlj.bnljmdtckxsemy         as mdtxse_usd,
+		Tlj.bnljckhwxsemy          as mdtxse_hw_usd,
+		Tlj.bnljysfwxsemy          as mdtxse_lw_usd,
+		Tlj.bnljmdtckxsermb        as mdtxse,
+		Tlj.bnljmdtsbdmzhdkse      as ztsce,
+		Tlj.bnljckhwbdmzhdkse      as ztsce_hw,
+		Tlj.bnljysfwbdmzhdkse      as ztsce_lw,
+		Tlj.bnljjljghxytzbdmzhdkse as tzbmzdkse,
+		Tlj.bnljmdtsbdmzhdksehj    as bdmdse,
+		Tlj.bnljmdtse              as mdtse_tsl,
+		Tlj.bnljckhwmdtse      as mdtse_hw,
+		Tlj.bnljysfwmdtse      as mdtse_lw,
+		Tlj.bnljjljghxytzmdtse     as tzmdtse,
+		Tlj.bnljmdtsehj            as mdtse,
+		Tlj.bnljytse               as dqytse,
+		Tlj.bnljmdse               as dqmdse
+		from Tlj
+		where rownum = 1
+    ]]>
+	</select>
+</mapper>

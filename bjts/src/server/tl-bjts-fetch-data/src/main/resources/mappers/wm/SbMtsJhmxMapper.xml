@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.wm.SbMtsJhmxMapper" >
+
+    <!--    精细查询过滤条件    -->
+    <sql id="selectFilterPart" >
+        <if test='package_sql!= null  and package_sql !="" '>
+            <![CDATA[
+	            ${package_sql}
+	       ]]>
+        </if>
+    </sql>
+    <!-- 进货明细 -->
+    <select id="selectHisMx" resultType="map" parameterType="map">
+        select * from
+        (select t.ssq,t.sbpc,t.sbxh,t.glh,t.sz,'' as
+        cktmspzlx_dm,t.jhpzh,t.kprq,t.cksp_dm,t.sbhgspmc,t.hgjldwmc,t.sl,t.jsje,t.zssl,t.tsl,t.tse,t.ghfnsrsbh_1,t.cktmsywlxmcjh,t.bz,
+        t.byblbz,t.bytsbz,'' as chbz,'Y' as shjsbz
+        from HX_CKTS.CKTS_SB_MTS_TSJH_LB t
+        <where>
+            <if test="useDSS != null and useDSS!='' ">
+                <choose>
+                    <when test='useDSS == "Y" '>
+                        djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+                        and (case when substr(sbpc,1,1) between 'A' and 'Z' then
+                        (ascii(substr(sbpc,1,1))-ascii('A')+10)*10+ to_number(substr(sbpc,2)) else to_number(sbpc) end)
+                        =#{sbpc}
+                    </when>
+                    <otherwise>
+                        lcslid=#{lcslid,jdbcType=VARCHAR}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="useDSS == null or useDSS =='' ">
+                lcslid=#{lcslid,jdbcType=VARCHAR}
+            </if>
+        </where>
+        <include refid="selectFilterPart"/>
+        union all
+        select
+        t.ssq,t.sbpc,t.sbxh,t.glh,t.sz,t.cktmspzlx_dm,t.jhpzh,t.kprq,t.cksp_dm,t.sbhgspmc,t.hgjldwmc,t.sl,t.jsje,t.zssl,t.tsl,t.tse,t.ghfnsrsbh_1,t.cktmsywlxmcjh,t.bz,
+        t.byblbz,t.bytsbz,t.chbz,'Y' as shjsbz
+        from HX_CKTS.CKTS_SB_MTS_TSJH_JGB t
+        <where>
+            <if test="useDSS != null and useDSS!='' ">
+                <choose>
+                    <when test='useDSS == "Y" '>
+                        djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+                        and (case when substr(sbpc,1,1) between 'A' and 'Z' then
+                        (ascii(substr(sbpc,1,1))-ascii('A')+10)*10+ to_number(substr(sbpc,2)) else to_number(sbpc) end)
+                        =#{sbpc}
+                    </when>
+                    <otherwise>
+                        lcslid=#{lcslid,jdbcType=VARCHAR}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="useDSS == null or useDSS =='' ">
+                lcslid=#{lcslid,jdbcType=VARCHAR}
+            </if>
+        </where>
+        <include refid="selectFilterPart"/>
+
+        union all
+
+        select
+        t.ssq,t.sbpc,t.sbxh,t.glh,t.sz,t.cktmspzlx_dm,t.jhpzh,t.kprq,t.cksp_dm,t.sbhgspmc,t.hgjldwmc,t.sl,t.jsje,t.zssl,t.tsl,t.tse,t.ghfnsrsbh_1,t.cktmsywlxmcjh,t.bz,
+        t.byblbz,t.bytsbz,t.chbz,'N' as shjsbz
+        from HX_CKTS.CKTS_SB_MTS_TSJH_GCB t
+        <where>
+            <if test="useDSS != null and useDSS!='' ">
+                <choose>
+                    <when test='useDSS == "Y" '>
+                        djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+                        and (case when
+                        substr(sbpc,1,1) between 'A' and 'Z' then (ascii(substr(sbpc,1,1))-ascii('A')+10)*10+ to_number(
+                        substr(sbpc,2)) else to_number(sbpc) end) =#{sbpc}
+                    </when>
+                    <otherwise>
+                        lcslid=#{lcslid,jdbcType=VARCHAR}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="useDSS == null or useDSS =='' ">
+                lcslid=#{lcslid,jdbcType=VARCHAR}
+            </if>
+        </where>
+        <include refid="selectFilterPart" />)
+        ORDER by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        ssq,sbpc,sbxh
+    </select>
+
+    <!-- 查询进货明细历史数据条数 -->
+    <select id="selectHisMxStat" parameterType="java.util.Map" resultType="java.util.Map">
+        select  count(*) as reccount__,
+            sum(case when pt.sz = 'V' then pt.sl else 0 end) as sl,
+            sum(pt.je_jh) as je_jh,
+            sum(case when pt.sz = 'V' then pt.dqytse else 0 end) as dqytse_zzs,
+            sum(case when pt.sz = 'C' then pt.dqytse else 0 end) as dqytse_xfs,
+            sum(pt.se_jh) as se_jh,
+            sum(pt.dqytse) as dqytse,
+            sum(pt.dqytse) as dqytse_yt
+        from (
+            select
+            SL,
+            JSJE as je_jh,
+            SZ,
+            ZSSE as se_jh,
+            TSE as dqytse
+        from HX_CKTS.CKTS_SB_MTS_TSJH_LB t
+        <where>
+            <if test="useDSS != null and useDSS!='' ">
+                <choose>
+                    <when test='useDSS == "Y" '>
+                        djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+                        and (case when substr(sbpc,1,1) between 'A' and 'Z' then (ascii(substr(sbpc,1,1))-ascii('A')+10)*10+ to_number(substr(sbpc,2)) else to_number(sbpc) end) =#{sbpc}
+                    </when>
+                    <otherwise>
+                        lcslid=#{lcslid,jdbcType=VARCHAR}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="useDSS == null or useDSS =='' ">
+                lcslid=#{lcslid,jdbcType=VARCHAR}
+            </if>
+        </where>
+        <include refid="selectFilterPart" />
+        union all
+        select
+            SL,
+            JSJE as je_jh,
+            SZ,
+            ZSSE as se_jh,
+            TSE as dqytse
+        from HX_CKTS.CKTS_SB_MTS_TSJH_JGB t
+        <where>
+            <if test="useDSS != null and useDSS!='' ">
+                <choose>
+                    <when test='useDSS == "Y" '>
+                        djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+                        and (case when substr(sbpc,1,1) between 'A' and 'Z' then (ascii(substr(sbpc,1,1))-ascii('A')+10)*10+ to_number(substr(sbpc,2)) else to_number(sbpc) end) =#{sbpc}
+                    </when>
+                    <otherwise>
+                        lcslid=#{lcslid,jdbcType=VARCHAR}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="useDSS == null or useDSS =='' ">
+                lcslid=#{lcslid,jdbcType=VARCHAR}
+            </if>
+        </where>
+        <include refid="selectFilterPart" />
+        union all
+        select
+        SL,
+        JSJE as je_jh,
+        SZ,
+        ZSSE as se_jh,
+        TSE as dqytse
+        from HX_CKTS.CKTS_SB_MTS_TSJH_GCB t
+        <where>
+            <if test="useDSS != null and useDSS!='' ">
+                <choose>
+                    <when test='useDSS == "Y" '>
+                        djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+                        and (case when substr(sbpc,1,1) between 'A' and 'Z' then (ascii(substr(sbpc,1,1))-ascii('A')+10)*10+ to_number(substr(sbpc,2)) else to_number(sbpc) end) =#{sbpc}
+                    </when>
+                    <otherwise>
+                        lcslid=#{lcslid,jdbcType=VARCHAR}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="useDSS == null or useDSS =='' ">
+                lcslid=#{lcslid,jdbcType=VARCHAR}
+            </if>
+        </where>
+        <include refid="selectFilterPart" />
+        ) pt
+    </select>
+
+    <!--    历史特殊过滤条件    -->
+    <sql id="selectSpecialFilterPart" >
+        <if test='query_sssqStart != null and query_sssqStart != ""'>
+            <![CDATA[
+   	    and SSQ >= #{query_sssqStart}
+   	  ]]>
+        </if>
+        <if test='query_sssqEnd != null and query_sssqEnd != ""'>
+            <![CDATA[
+   	    and SSQ <= #{query_sssqEnd}
+   	  ]]>
+        </if>
+        <if test='query_sbpc != null and query_sbpc != ""'>
+            and SBPC = #{query_sbpc}
+        </if>
+        <if test='query_rqStart != null'>
+           and KPRQ  &gt;= #{query_rqStart}
+        </if>
+        <if test='query_rqEnd != null'>
+           and KPRQ  &lt; #{query_rqEnd}
+        </if>
+    </sql>
+
+
+
+    <!-- 查询进货明细历史数据 -->
+    <select id="selectSbmxls" parameterType="java.util.Map" resultType="java.util.Map">
+      select * from (
+      select t.ssq,t.sbpc,t.sbxh,t.glh,t.sz,'' as cktmspzlx_dm,t.jhpzh,t.kprq,t.cksp_dm,t.sbhgspmc,t.hgjldwmc,t.sl,t.jsje,t.zssl,t.tsl,t.tse,t.ghfnsrsbh_1,t.cktmsywlxmcjh,t.bz,
+       t.byblbz,t.bytsbz,'' as chbz,'Y' as shjsbz
+               from HX_CKTS.CKTS_SB_MTS_TSJH_LB t
+        where  djxh=#{djxh}
+        <include refid="selectFilterPart" />
+        <include refid="selectSpecialFilterPart" />
+        union all
+      select t.ssq,t.sbpc,t.sbxh,t.glh,t.sz,t.cktmspzlx_dm,t.jhpzh,t.kprq,t.cksp_dm,t.sbhgspmc,t.hgjldwmc,t.sl,t.jsje,t.zssl,t.tsl,t.tse,t.ghfnsrsbh_1,t.cktmsywlxmcjh,t.bz,
+       t.byblbz,t.bytsbz,t.chbz ,'Y' as shjsbz
+        from HX_CKTS.CKTS_SB_MTS_TSJH_JGB t
+        where  djxh=#{djxh}
+        <include refid="selectFilterPart" />
+        <include refid="selectSpecialFilterPart" />
+        union all
+      select t.ssq,t.sbpc,t.sbxh,t.glh,t.sz,t.cktmspzlx_dm,t.jhpzh,t.kprq,t.cksp_dm,t.sbhgspmc,t.hgjldwmc,t.sl,t.jsje,t.zssl,t.tsl,t.tse,t.ghfnsrsbh_1,t.cktmsywlxmcjh,t.bz,
+        t.byblbz,t.bytsbz,t.chbz ,'N' as shjsbz
+        from HX_CKTS.CKTS_SB_MTS_TSJH_GCB t
+        where  djxh=#{djxh}
+        <include refid="selectFilterPart" />
+        <include refid="selectSpecialFilterPart" />
+        ) pt
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+      ssq,sbpc,sbxh
+    </select>
+
+
+    <!-- 查询进货明细历史数据条数 -->
+    <select id="selectSbmxlsStat" parameterType="java.util.Map" resultType="java.util.Map">
+        select  count(*) as reccount__,
+        sum(sl) as sl,
+        sum(je_jh) as JSJE,
+        sum(TSE) as TSE
+        from (
+		select case when SZ = 'V' then SL else 0 end as sl ,
+               case when SZ = 'V' then JSJE else 0 end  as je_jh,
+               TSE
+               from HX_CKTS.CKTS_SB_MTS_TSJH_LB t
+        where    djxh=#{djxh}
+        <include refid="selectFilterPart" />
+        <include refid="selectSpecialFilterPart" />
+        union all
+		select case when SZ = 'V' then SL else 0 end as sl ,
+               case when SZ = 'V' then JSJE else 0 end  as je_jh,
+               TSE
+        from HX_CKTS.CKTS_SB_MTS_TSJH_JGB t
+        where    djxh=#{djxh}
+        <include refid="selectFilterPart" />
+        <include refid="selectSpecialFilterPart" />
+        )
+    </select>
+</mapper>

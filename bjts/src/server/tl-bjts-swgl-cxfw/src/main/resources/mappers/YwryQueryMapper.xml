@@ -1,0 +1,412 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.YwryQueryMapper">
+
+    <!--
+        说明：备案情况查询（税务端第二个菜单）Mapper
+        说明：企业视角采用「行级标志位 -> 企业聚合 -> 外层过滤」三层结构，
+              行级层预计算 ISBHS / ISHTSQ 等标志位，避免聚合时引用非分组列导致 ORA-00979
+        说明：本文件同时承载菜单一的「按企业筛选」弹框（queryEntPick）聚合 SQL，
+              因 MyBatis 跨 namespace include 存在解析顺序风险，共用片段全部内聚在本文件内
+    -->
+
+    <!-- ==================== 公共映射 ==================== -->
+
+    <resultMap id="entListResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryQueryEntVO">
+        <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR"/>
+        <result column="QYMC" property="qymc" jdbcType="VARCHAR"/>
+        <result column="SWJGMC" property="swjgmc" jdbcType="VARCHAR"/>
+        <result column="FLGLDJ" property="flgldj" jdbcType="VARCHAR"/>
+        <result column="QYLX" property="qylx" jdbcType="VARCHAR"/>
+        <result column="DJXH" property="djxh" jdbcType="VARCHAR"/>
+        <result column="LRS" property="lrs" jdbcType="INTEGER"/>
+        <result column="YBS" property="ybs" jdbcType="INTEGER"/>
+        <result column="DQR" property="dqr" jdbcType="INTEGER"/>
+        <result column="WBS" property="wbs" jdbcType="INTEGER"/>
+        <result column="LZS" property="lzs" jdbcType="INTEGER"/>
+        <result column="BHS" property="bhs" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <resultMap id="baListResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryQueryBaVO">
+        <id column="BAID" property="baId" jdbcType="DECIMAL"/>
+        <result column="QYMC" property="qymc" jdbcType="VARCHAR"/>
+        <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR"/>
+        <result column="SWJGMC" property="swjgmc" jdbcType="VARCHAR"/>
+        <result column="YWYXM" property="ywyxm" jdbcType="VARCHAR"/>
+        <result column="ZJLX" property="zjlx" jdbcType="VARCHAR"/>
+        <result column="ZJHM" property="zjhm" jdbcType="VARCHAR"/>
+        <result column="BAZT" property="bazt" jdbcType="VARCHAR"/>
+        <result column="BASJ" property="basj" jdbcType="VARCHAR"/>
+        <result column="GZRQKS" property="gzrqKs" jdbcType="VARCHAR"/>
+        <result column="GZRQJZ" property="gzrqJz" jdbcType="VARCHAR"/>
+        <result column="YWYZT" property="ywyzt" jdbcType="VARCHAR"/>
+        <result column="DJXH" property="djxh" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="entPickResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryBadrEntPickVO">
+        <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR"/>
+        <result column="QYMC" property="qymc" jdbcType="VARCHAR"/>
+        <result column="DQR" property="dqr" jdbcType="INTEGER"/>
+        <result column="HTSQ" property="htsq" jdbcType="INTEGER"/>
+        <result column="DBRW" property="dbrw" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <resultMap id="historyEntResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryQueryBaVO">
+        <result column="DJXH" property="djxh" jdbcType="VARCHAR"/>
+        <result column="QYMC" property="qymc" jdbcType="VARCHAR"/>
+        <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR"/>
+        <result column="SWJGMC" property="swjgmc" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="historyResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryQueryHistoryVO">
+        <id column="BGLSID" property="bglsId" jdbcType="DECIMAL"/>
+        <result column="DJXH" property="djxh" jdbcType="VARCHAR"/>
+        <result column="QYMC" property="qymc" jdbcType="VARCHAR"/>
+        <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR"/>
+        <result column="SWJGMC" property="swjgmc" jdbcType="VARCHAR"/>
+        <result column="BGLX" property="bglx" jdbcType="VARCHAR"/>
+        <result column="SJSJ" property="sjsj" jdbcType="VARCHAR"/>
+        <result column="GJJY_JSON" property="gjjyJson" jdbcType="CLOB"/>
+    </resultMap>
+
+    <!-- ==================== 公共查询片段 ==================== -->
+
+    <!-- 行级标志位：被回退（ISBHS）/ 待回退（ISHTSQ）
+         被回退口径：取该备案记录下最新一条回退类记录（BGLX in 02/03/04/05，「税务确认」06 不属回退），
+                     仅当其为「受理回退(03)」或「税务主动回退(05)」才算被回退；
+                     「企业申请回退(02)」待受理不算被回退；「驳回(04)」主表状态不变，也不算被回退 -->
+    <sql id="entRowFlags">
+        (CASE WHEN EXISTS (
+            SELECT 1 FROM TL_TSSH.YWRY_BA_BGLS b
+            WHERE b.BAID = m.BAID
+              AND b.BGLX IN ('03','05')
+              AND b.BGLSID = (SELECT MAX(b2.BGLSID)
+                                FROM TL_TSSH.YWRY_BA_BGLS b2
+                               WHERE b2.BAID = m.BAID AND b2.BGLX IN ('01','02','03','04','05'))
+         ) THEN 1 ELSE 0 END) AS ISBHS,
+        (CASE WHEN EXISTS (
+            SELECT 1 FROM TL_TSSH.YWRY_BA_BGLS b
+            WHERE b.BAID = m.BAID AND b.BGLX = '02' AND b.SQZT = '1'
+         ) THEN 1 ELSE 0 END) AS ISHTSQ
+    </sql>
+
+    <!-- 企业分组过滤：按 tl_bjts.gs_dj_cktmsdab 中分组代码(zs_swjg_dm)对应的企业登记序号(cpcode)，
+         关联到备案主表的登记序号(DJXH)，两侧统一 TO_CHAR 后比较，避免 NUMBER/VARCHAR 隐式转换报错 -->
+    <sql id="qyfzFilter">
+        <if test="null != qyfzdm and '' != qyfzdm">
+            AND EXISTS (
+                SELECT 1 FROM tl_bjts.gs_dj_cktmsdab qf
+                WHERE qf.zs_swjg_dm = #{qyfzdm, jdbcType=VARCHAR}
+                  AND qf.cpcode = TO_CHAR(${alias}.DJXH)
+            )
+        </if>
+    </sql>
+
+    <!-- 企业视角：行级明细层（一行一条备案记录，预计算标志位）
+         注意：企业标识（entKey）、主管退税机关（swjgdm）、企业分组（qyfzdm）属于企业维度条件，
+               必须放在行级层过滤，避免聚合后再过滤导致企业维度统计不完整 -->
+    <sql id="entRowLayer">
+        SELECT m.DJXH AS DJXH,
+               m.NSRSBH AS NSRSBH,
+               m.QYMC AS QYMC,
+               m.SWJGDM AS SWJGDM,
+               swjg.SWJG_MC AS SWJGMC,
+               djxx.FLGLCD AS FLGLDJ,
+               djxx.QYLX AS QYLX,
+               (CASE WHEN m.BAZT = '2' THEN 1 ELSE 0 END) AS ISYBS,
+               (CASE WHEN m.BAZT = '1' THEN 1 ELSE 0 END) AS ISDQR,
+               (CASE WHEN m.BAZT = '0' THEN 1 ELSE 0 END) AS ISWBS,
+               (CASE WHEN m.YWYZT = '3' THEN 1 ELSE 0 END) AS ISLZS,
+               (CASE WHEN m.BAZT = '0' AND m.CJQD = '2' THEN 1 ELSE 0 END) AS ISDBRW,
+               <include refid="entRowFlags"/>
+        FROM TL_TSSH.YWRY_BA m
+        LEFT JOIN TL_TSSH.GLXT_BB_SHXT_DJXX djxx
+               ON djxx.DJXH_JS = m.DJXH
+              AND NVL(djxx.ZX_FLAG, 'N') = 'N'
+              <if test="null != flgldj and '' != flgldj">
+              AND djxx.FLGLCD = #{flgldj, jdbcType=VARCHAR}
+              </if>
+        LEFT JOIN TL_ADMIN.DM_SWJG swjg ON swjg.SWJG_DM = m.SWJGDM
+        WHERE m.SWJGDM LIKE CONCAT(#{qxdm}, '%')
+        <include refid="qyfzFilter"><property name="alias" value="m"/></include>
+    </sql>
+
+    <!-- 企业视角：企业聚合层（按 DJXH 汇总，一次算出 8 个指标） -->
+    <sql id="entAggLayer">
+        SELECT pt.DJXH AS DJXH,
+               MAX(pt.NSRSBH) AS NSRSBH,
+               MAX(pt.QYMC) AS QYMC,
+               MAX(pt.SWJGDM) AS SWJGDM,
+               MAX(pt.SWJGMC) AS SWJGMC,
+               MAX(pt.FLGLDJ) AS FLGLDJ,
+               MAX(pt.QYLX) AS QYLX,
+               COUNT(1) AS LRS,
+               SUM(pt.ISYBS) AS YBS,
+               SUM(pt.ISDQR) AS DQR,
+               SUM(pt.ISWBS) AS WBS,
+               SUM(pt.ISLZS) AS LZS,
+               SUM(pt.ISBHS) AS BHS,
+               SUM(pt.ISHTSQ) AS HTSQ,
+               SUM(pt.ISDBRW) AS DBRW
+        FROM (<include refid="entRowLayer"/>) pt
+        GROUP BY pt.DJXH
+    </sql>
+
+    <!-- 企业视角：外层企业维度过滤（企业标识 / 主管退税机关 / 分类管理等级 / 有无备案） -->
+    <sql id="entOuterFilter">
+        <if test="null != entKey and '' != entKey">
+            AND (pt.NSRSBH LIKE CONCAT(CONCAT('%', #{entKey, jdbcType=VARCHAR}), '%')
+                 OR pt.QYMC LIKE CONCAT(CONCAT('%', #{entKey, jdbcType=VARCHAR}), '%'))
+        </if>
+        <if test="null != swjgdm and '' != swjgdm">
+            AND pt.SWJGDM LIKE CONCAT(#{swjgdm, jdbcType=VARCHAR}, '%')
+        </if>
+        <if test="null != flgldj and '' != flgldj">
+            AND pt.FLGLDJ = #{flgldj, jdbcType=VARCHAR}
+        </if>
+        <if test="hasBa == '1'.toString()">
+            AND pt.YBS &gt; 0
+        </if>
+        <if test="hasBa == '0'.toString()">
+            AND pt.YBS = 0
+        </if>
+    </sql>
+
+    <!-- 业务员视角：明细层（一行一条备案记录） -->
+    <sql id="baRowLayer">
+        SELECT m.BAID AS BAID,
+               m.QYMC AS QYMC,
+               m.NSRSBH AS NSRSBH,
+               swjg.SWJG_MC AS SWJGMC,
+               m.YWYXM AS YWYXM,
+               m.ZJLX AS ZJLX,
+               m.ZJHM AS ZJHM,
+               m.BAZT AS BAZT,
+               TO_CHAR(m.BASJ, 'YYYY-MM-DD HH24:MI:SS') AS BASJ,
+               TO_CHAR(m.GZRQKS, 'YYYY-MM-DD') AS GZRQKS,
+               TO_CHAR(m.GZRQJZ, 'YYYY-MM-DD') AS GZRQJZ,
+               m.YWYZT AS YWYZT,
+               m.DJXH AS DJXH
+        FROM TL_TSSH.YWRY_BA m
+        LEFT JOIN TL_ADMIN.DM_SWJG swjg ON swjg.SWJG_DM = m.SWJGDM
+        WHERE m.SWJGDM LIKE CONCAT(#{qxdm}, '%')
+        <if test="null != swjgdm and '' != swjgdm">
+            AND m.SWJGDM LIKE CONCAT(#{swjgdm, jdbcType=VARCHAR}, '%')
+        </if>
+        <include refid="qyfzFilter"><property name="alias" value="m"/></include>
+        <if test="null != entKey and '' != entKey">
+            AND (m.NSRSBH LIKE CONCAT(CONCAT('%', #{entKey, jdbcType=VARCHAR}), '%')
+                 OR m.QYMC LIKE CONCAT(CONCAT('%', #{entKey, jdbcType=VARCHAR}), '%'))
+        </if>
+        <if test="null != djxh and '' != djxh">
+            AND m.DJXH = TO_NUMBER(#{djxh, jdbcType=VARCHAR})
+        </if>
+        <if test="null != zjlx and '' != zjlx">
+            AND m.ZJLX = #{zjlx, jdbcType=VARCHAR}
+        </if>
+        <if test="null != zjhm and '' != zjhm">
+            AND UPPER(m.ZJHM) LIKE CONCAT(CONCAT('%', UPPER(#{zjhm, jdbcType=VARCHAR})), '%')
+        </if>
+        <if test="null != ywyxm and '' != ywyxm">
+            AND m.YWYXM LIKE CONCAT(CONCAT('%', #{ywyxm, jdbcType=VARCHAR}), '%')
+        </if>
+        <if test="null != bazt and '' != bazt">
+            AND m.BAZT = #{bazt, jdbcType=VARCHAR}
+        </if>
+        <choose>
+            <when test="null != ywyztList and ywyztList.size() > 0">
+                AND m.YWYZT IN
+                <foreach collection="ywyztList" item="item" open="(" close=")" separator=",">
+                    #{item, jdbcType=VARCHAR}
+                </foreach>
+            </when>
+            <otherwise>
+                <if test="null != ywyzt and '' != ywyzt">
+                    AND m.YWYZT = #{ywyzt, jdbcType=VARCHAR}
+                </if>
+            </otherwise>
+        </choose>
+        <if test="null != basjQ and '' != basjQ">
+            AND m.BASJ &gt;= TO_DATE(#{basjQ, jdbcType=VARCHAR}, 'YYYY-MM-DD')
+        </if>
+        <if test="null != basjZ and '' != basjZ">
+            AND m.BASJ &lt; TO_DATE(#{basjZ, jdbcType=VARCHAR}, 'YYYY-MM-DD') + 1
+        </if>
+    </sql>
+
+    <!-- 变更历史：版本行明细层（要素值来自 GJJY_JSON 快照，此处只取版本与关联企业信息） -->
+    <sql id="historyRowLayer">
+        SELECT b.BGLSID AS BGLSID,
+               b.DJXH AS DJXH,
+               m.QYMC AS QYMC,
+               m.NSRSBH AS NSRSBH,
+               swjg.SWJG_MC AS SWJGMC,
+               b.BGLX AS BGLX,
+               TO_CHAR(b.SJSJ, 'YYYY-MM-DD HH24:MI:SS') AS SJSJ,
+               b.GJJY_JSON AS GJJY_JSON
+        FROM TL_TSSH.YWRY_BA_BGLS b
+        JOIN TL_TSSH.YWRY_BA m ON m.BAID = b.BAID
+        LEFT JOIN TL_ADMIN.DM_SWJG swjg ON swjg.SWJG_DM = m.SWJGDM
+        WHERE m.ZJHM = #{zjhm, jdbcType=VARCHAR}
+          AND m.SWJGDM LIKE CONCAT(#{qxdm}, '%')
+        <if test="null != djxh and '' != djxh">
+            AND b.DJXH = TO_NUMBER(#{djxh, jdbcType=VARCHAR})
+        </if>
+    </sql>
+
+    <!-- ==================== 企业视角 ==================== -->
+
+    <select id="queryEntList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ywry.YwryQueryDTO"
+            resultMap="entListResultMap">
+        SELECT TO_CHAR(pt.DJXH) AS DJXH,
+               pt.NSRSBH AS NSRSBH,
+               pt.QYMC AS QYMC,
+               pt.SWJGMC AS SWJGMC,
+               pt.FLGLDJ AS FLGLDJ,
+               pt.QYLX AS QYLX,
+               pt.LRS AS LRS,
+               pt.YBS AS YBS,
+               pt.DQR AS DQR,
+               pt.WBS AS WBS,
+               pt.LZS AS LZS,
+               pt.BHS AS BHS
+        FROM (<include refid="entAggLayer"/>) pt
+        WHERE 1 = 1
+        <include refid="entOuterFilter"/>
+        <choose>
+            <when test="null != orderSql and '' != orderSql">
+                ORDER BY pt.${orderSql}
+            </when>
+            <otherwise>
+                ORDER BY pt.NSRSBH ASC
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="countEntList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ywry.YwryQueryDTO"
+            resultType="int">
+        SELECT COUNT(1)
+        FROM (<include refid="entAggLayer"/>) pt
+        WHERE 1 = 1
+        <include refid="entOuterFilter"/>
+    </select>
+
+    <!-- ==================== 业务员视角 ==================== -->
+
+    <select id="queryBaList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ywry.YwryQueryDTO"
+            resultMap="baListResultMap">
+        SELECT pt.BAID AS BAID,
+               pt.QYMC AS QYMC,
+               pt.NSRSBH AS NSRSBH,
+               pt.SWJGMC AS SWJGMC,
+               pt.YWYXM AS YWYXM,
+               pt.ZJLX AS ZJLX,
+               pt.ZJHM AS ZJHM,
+               pt.BAZT AS BAZT,
+               pt.BASJ AS BASJ,
+               pt.GZRQKS AS GZRQKS,
+               pt.GZRQJZ AS GZRQJZ,
+               pt.YWYZT AS YWYZT,
+               TO_CHAR(pt.DJXH) AS DJXH
+        FROM (<include refid="baRowLayer"/>) pt
+        <choose>
+            <when test="null != orderSql and '' != orderSql">
+                ORDER BY pt.${orderSql}
+            </when>
+            <otherwise>
+                ORDER BY pt.BASJ DESC NULLS LAST
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="countBaList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ywry.YwryQueryDTO"
+            resultType="int">
+        SELECT COUNT(1)
+        FROM (<include refid="baRowLayer"/>) pt
+    </select>
+
+    <!-- ==================== 变更历史 ==================== -->
+
+    <select id="queryHistoryList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ywry.YwryQueryHistoryDTO"
+            resultMap="historyResultMap">
+        SELECT pt.BGLSID AS BGLSID,
+               TO_CHAR(pt.DJXH) AS DJXH,
+               pt.QYMC AS QYMC,
+               pt.NSRSBH AS NSRSBH,
+               pt.SWJGMC AS SWJGMC,
+               pt.BGLX AS BGLX,
+               pt.SJSJ AS SJSJ,
+               pt.GJJY_JSON AS GJJY_JSON
+        FROM (<include refid="historyRowLayer"/>) pt
+        ORDER BY pt.SJSJ DESC, pt.BGLSID DESC
+    </select>
+
+    <!-- 变更总次数：该业务员在本辖区的全部版本数（不受备案企业筛选影响） -->
+    <select id="countHistoryVersion" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ywry.YwryQueryHistoryDTO"
+            resultType="int">
+        SELECT COUNT(1)
+        FROM TL_TSSH.YWRY_BA_BGLS b
+        JOIN TL_TSSH.YWRY_BA m ON m.BAID = b.BAID
+        WHERE m.ZJHM = #{zjhm, jdbcType=VARCHAR}
+          AND m.SWJGDM LIKE CONCAT(#{qxdm}, '%')
+    </select>
+
+    <!-- 关联企业数：该业务员在本辖区备案过的企业户数 -->
+    <select id="countHistoryEnt" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ywry.YwryQueryHistoryDTO"
+            resultType="int">
+        SELECT COUNT(DISTINCT m.DJXH)
+        FROM TL_TSSH.YWRY_BA m
+        WHERE m.ZJHM = #{zjhm, jdbcType=VARCHAR}
+          AND m.SWJGDM LIKE CONCAT(#{qxdm}, '%')
+    </select>
+
+    <!-- 变更历史页「备案企业」下拉 -->
+    <select id="queryHistoryEntList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ywry.YwryQueryHistoryDTO"
+            resultMap="historyEntResultMap">
+        SELECT TO_CHAR(m.DJXH) AS DJXH,
+               m.QYMC AS QYMC,
+               m.NSRSBH AS NSRSBH,
+               swjg.SWJG_MC AS SWJGMC
+        FROM TL_TSSH.YWRY_BA m
+        LEFT JOIN TL_ADMIN.DM_SWJG swjg ON swjg.SWJG_DM = m.SWJGDM
+        WHERE m.ZJHM = #{zjhm, jdbcType=VARCHAR}
+          AND m.SWJGDM LIKE CONCAT(#{qxdm}, '%')
+        ORDER BY m.DJXH
+    </select>
+
+    <!-- ==================== 下拉字典 ==================== -->
+
+    <!-- 分类管理等级：复用系统既有字典 flglcd（与备案确认管理的「管理类别」同一套）
+         说明：SYS_DICT 属管理库，不带 schema 前缀，走默认数据源访问 -->
+    <select id="queryFlgldjDict" resultType="com.tl.bjts.swgl.cxfw.model.domain.SysDict">
+        SELECT DTYPE AS DTYPE,
+               DCODE AS DCODE,
+               DNAME AS DNAME
+        FROM SYS_DICT
+        WHERE DTYPE = 'flglcd'
+        ORDER BY SHOWORDER
+    </select>
+
+    <!-- ==================== 菜单一的「按企业筛选」弹框 ==================== -->
+
+    <select id="queryEntPick" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ywry.YwryQueryDTO"
+            resultMap="entPickResultMap">
+        SELECT pt.NSRSBH AS NSRSBH,
+               pt.QYMC AS QYMC,
+               pt.DQR AS DQR,
+               pt.HTSQ AS HTSQ,
+               pt.DBRW AS DBRW
+        FROM (<include refid="entAggLayer"/>) pt
+        WHERE 1 = 1
+        <if test="null != entKey and '' != entKey">
+            AND (pt.NSRSBH LIKE CONCAT(CONCAT('%', #{entKey, jdbcType=VARCHAR}), '%')
+                 OR pt.QYMC LIKE CONCAT(CONCAT('%', #{entKey, jdbcType=VARCHAR}), '%'))
+        </if>
+        <if test="null != swjgdm and '' != swjgdm">
+            AND pt.SWJGDM LIKE CONCAT(#{swjgdm, jdbcType=VARCHAR}, '%')
+        </if>
+        AND (pt.DQR + pt.HTSQ + pt.DBRW) &gt; 0
+        ORDER BY pt.QYMC ASC
+    </select>
+
+</mapper>

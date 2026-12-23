@@ -1,0 +1,520 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.YwryBadrMapper">
+
+    <!-- ==================== 公共映射 ==================== -->
+
+    <resultMap id="badrListResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryBadrListVO">
+        <id column="BAID" property="baId" jdbcType="DECIMAL"/>
+        <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR"/>
+        <result column="QYMC" property="qymc" jdbcType="VARCHAR"/>
+        <result column="BASJ" property="basj" jdbcType="VARCHAR"/>
+        <result column="QYLX" property="qylx" jdbcType="VARCHAR"/>
+        <result column="GLLB" property="gllb" jdbcType="VARCHAR"/>
+        <result column="SWJGMC" property="swjgmc" jdbcType="VARCHAR"/>
+        <result column="YWYXM" property="ywyxm" jdbcType="VARCHAR"/>
+        <result column="ZJLX" property="zjlx" jdbcType="VARCHAR"/>
+        <result column="ZJHM" property="zjhm" jdbcType="VARCHAR"/>
+        <result column="SJHM" property="sjhm" jdbcType="VARCHAR"/>
+        <result column="GZRQKS" property="gzrqKs" jdbcType="VARCHAR"/>
+        <result column="GZRQJZ" property="gzrqJz" jdbcType="VARCHAR"/>
+        <result column="ZYCKCP" property="zyckcp" jdbcType="VARCHAR"/>
+        <result column="HTQTBZ" property="htqtbz" jdbcType="VARCHAR"/>
+        <result column="SJJFBZ" property="sjjfbz" jdbcType="VARCHAR"/>
+        <result column="GZZFBZ" property="gzzfbz" jdbcType="VARCHAR"/>
+        <result column="YWYZT" property="ywyzt" jdbcType="VARCHAR"/>
+        <result column="YWYLY" property="ywyly" jdbcType="VARCHAR"/>
+        <result column="QTLYSM" property="qtlysm" jdbcType="VARCHAR"/>
+        <result column="SFYDY" property="sfydy" jdbcType="VARCHAR"/>
+        <result column="SFZJ" property="sfzj" jdbcType="VARCHAR"/>
+        <result column="BZ" property="bz" jdbcType="VARCHAR"/>
+        <result column="BAZT" property="bazt" jdbcType="VARCHAR"/>
+        <result column="BACS" property="bacs" jdbcType="DECIMAL"/>
+        <result column="TJR" property="tjr" jdbcType="VARCHAR"/>
+        <result column="tjsj" property="tjSj" jdbcType="VARCHAR"/>
+        <result column="QRR" property="qrr" jdbcType="VARCHAR"/>
+        <result column="QR_SJ" property="qrSj" jdbcType="VARCHAR"/>
+        <result column="SQZT" property="sqzt" jdbcType="VARCHAR"/>
+        <result column="SQ_HTYY" property="sqHtyy" jdbcType="VARCHAR"/>
+        <result column="SP_HTYY" property="spHtyy" jdbcType="VARCHAR"/>
+        <result column="BHYY" property="bhyy" jdbcType="VARCHAR"/>
+        <result column="APPLY_SJ" property="applySj" jdbcType="VARCHAR"/>
+        <result column="CL_SJ" property="clSj" jdbcType="VARCHAR"/>
+        <result column="CLR" property="clr" jdbcType="VARCHAR"/>
+        <result column="CLZT" property="clzt" jdbcType="VARCHAR"/>
+        <result column="BGLY" property="bgly" jdbcType="VARCHAR"/>
+        <result column="HTYY" property="htyy" jdbcType="VARCHAR"/>
+        <result column="HT_SJ" property="htSj" jdbcType="VARCHAR"/>
+        <result column="HTR" property="htr" jdbcType="VARCHAR"/>
+        <result column="GLQYSL" property="glqysl" jdbcType="DECIMAL"/>
+        <result column="SYGSL" property="sygsl" jdbcType="DECIMAL"/>
+        <result column="YBGLSL" property="ybgsl" jdbcType="DECIMAL"/>
+        <result column="FXMKSL" property="fxmksl" jdbcType="DECIMAL"/>
+        <result column="FXDJ" property="fxdj" jdbcType="VARCHAR"/>
+        <result column="CJQD" property="cjqd" jdbcType="VARCHAR"/>
+        <result column="CJSJ" property="cjsj" jdbcType="VARCHAR"/>
+        <result column="RWJZSJ" property="rwjzsj" jdbcType="VARCHAR"/>
+        <result column="SFCQ" property="sfcq" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="badrCountResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryBadrCountVO">
+        <result column="DQR" property="dqr" jdbcType="DECIMAL"/>
+        <result column="HTSQ" property="htsq" jdbcType="DECIMAL"/>
+        <result column="DBRW" property="dbrw" jdbcType="DECIMAL"/>
+        <result column="ALLCNT" property="allcnt" jdbcType="DECIMAL"/>
+    </resultMap>
+
+    <resultMap id="badrEntResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryBadrEntVO">
+        <id column="BAID" property="baId" jdbcType="DECIMAL"/>
+        <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR"/>
+        <result column="QYMC" property="qymc" jdbcType="VARCHAR"/>
+        <result column="DJXH" property="djxh" jdbcType="VARCHAR"/>
+        <result column="QYGLLX" property="qygllx" jdbcType="VARCHAR"/>
+        <result column="SYGSL" property="sygsl" jdbcType="DECIMAL"/>
+        <result column="YBGLSL" property="ybgsl" jdbcType="DECIMAL"/>
+    </resultMap>
+
+    <resultMap id="ywryDaStatResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryDaStatVO">
+        <result column="ZJHM" property="zjhm" jdbcType="VARCHAR"/>
+        <result column="YWYXM" property="ywyxm" jdbcType="VARCHAR"/>
+        <result column="ZJLX" property="zjlx" jdbcType="VARCHAR"/>
+        <result column="GLQYSL" property="glqysl" jdbcType="DECIMAL"/>
+        <result column="SYGSL" property="sygsl" jdbcType="DECIMAL"/>
+        <result column="FXMKSL" property="fxmksl" jdbcType="DECIMAL"/>
+        <result column="ZUGZKSJ" property="zugzksj" jdbcType="DATE"/>
+        <result column="SFBASJ" property="sfbasj" jdbcType="TIMESTAMP"/>
+        <result column="ZJBG_SJ" property="zjbgsj" jdbcType="TIMESTAMP"/>
+        <result column="SBYWSJ" property="sbywsj" jdbcType="DATE"/>
+        <result column="ZJYWSJ" property="zjywsj" jdbcType="DATE"/>
+        <result column="SFCDS" property="sfcds" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="baPhotoResultMap" type="com.tl.bjts.swgl.cxfw.model.domain.YwryBaZjdxModel">
+        <id column="ZJDXID" property="zjdxid" jdbcType="DECIMAL"/>
+        <result column="OSS_PATH" property="ossPath" jdbcType="VARCHAR"/>
+        <result column="WJGS" property="wjgs" jdbcType="VARCHAR"/>
+        <result column="WJDX" property="wjdx" jdbcType="DECIMAL"/>
+        <result column="SXRQ" property="sxrq" jdbcType="DATE"/>
+        <result column="SCR" property="scr" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!-- ==================== 公共查询条件 ==================== -->
+
+    <!-- 待回退申请判定条件：存在一条待受理的企业回退申请 -->
+    <sql id="pendingReturnCondition">
+        EXISTS (
+            SELECT 1 FROM TL_TSSH.YWRY_BA_BGLS b
+            WHERE b.BAID = m.BAID AND b.BGLX = '02' AND b.SQZT = '1'
+        )
+    </sql>
+
+    <!-- 三员关联判定（单向口径）：本企业存在关联企业，且该关联企业也在同一业务员的备案集合内 -->
+    <sql id="sanyuanCondition">
+        EXISTS (
+            SELECT 1 FROM TL_TSSH.ATFX_JC_JG_GLQYXX g
+            WHERE g.DJXH = m.DJXH
+              AND EXISTS (
+                  SELECT 1 FROM TL_TSSH.YWRY_BA m2
+                  WHERE m2.ZJHM = m.ZJHM AND m2.BAID &lt;&gt; m.BAID
+                    AND m2.NSRSBH = g.GLQY_NSRSBH
+              )
+        )
+    </sql>
+
+    <!-- 辖区与通用筛选条件（不含分组条件），列表查询与分组计数共用同一份 -->
+    <sql id="whereBadrCommon">
+        AND m.SWJGDM LIKE CONCAT(#{qxdm}, '%')
+        <if test="null != nsrsbh and '' != nsrsbh">
+            AND m.NSRSBH LIKE CONCAT(CONCAT('%', #{nsrsbh, jdbcType=VARCHAR}), '%')
+        </if>
+        <if test="null != qymc and '' != qymc">
+            AND ( m.QYMC LIKE CONCAT(CONCAT('%', #{qymc, jdbcType=VARCHAR}), '%')
+                OR m.NSRSBH LIKE CONCAT(CONCAT('%', #{qymc, jdbcType=VARCHAR}), '%'))
+        </if>
+        <if test="null != qylx and '' != qylx">
+            AND djxx.QYLX = #{qylx, jdbcType=VARCHAR}
+        </if>
+        <if test="null != gllb and '' != gllb">
+            AND djxx.FLGLCD = #{gllb, jdbcType=VARCHAR}
+        </if>
+        <if test="null != swjgdm and '' != swjgdm">
+            AND m.SWJGDM LIKE CONCAT(#{swjgdm, jdbcType=VARCHAR}, '%')
+        </if>
+        <!-- 企业分组：按 tl_bjts.gs_dj_cktmsdab 中分组代码(zs_swjg_dm)对应的企业登记序号(cpcode)，
+             关联到备案主表的登记序号(DJXH)，与备案情况查询、档案信息查询、风险名库查询口径保持一致；
+             不传或传空串时不过滤 -->
+        <if test="null != qyfzdm and '' != qyfzdm">
+            AND EXISTS (
+                SELECT 1 FROM tl_bjts.gs_dj_cktmsdab qf
+                WHERE qf.zs_swjg_dm = #{qyfzdm, jdbcType=VARCHAR}
+                  AND qf.cpcode = TO_CHAR(m.DJXH)
+            )
+        </if>
+        <if test="null != ywyxm and '' != ywyxm">
+            AND m.YWYXM LIKE CONCAT(CONCAT('%', #{ywyxm, jdbcType=VARCHAR}), '%')
+        </if>
+        <if test="null != zjlx and '' != zjlx">
+            AND m.ZJLX = #{zjlx, jdbcType=VARCHAR}
+        </if>
+        <if test="null != zjhm and '' != zjhm">
+            AND m.ZJHM LIKE CONCAT(CONCAT('%', #{zjhm, jdbcType=VARCHAR}), '%')
+        </if>
+        <choose>
+            <when test="null != ywyztList and ywyztList.size() > 0">
+                AND m.YWYZT IN
+                <foreach collection="ywyztList" item="item" open="(" close=")" separator=",">
+                    #{item, jdbcType=VARCHAR}
+                </foreach>
+            </when>
+            <otherwise>
+                <if test="null != ywyzt and '' != ywyzt">
+                    AND m.YWYZT = #{ywyzt, jdbcType=VARCHAR}
+                </if>
+            </otherwise>
+        </choose>
+        <if test="null != bazt and '' != bazt">
+            AND m.BAZT = #{bazt, jdbcType=VARCHAR}
+        </if>
+        <if test="yjz == 'Y'.toString()">
+            AND m.RWJZSJ IS NOT NULL AND m.RWJZSJ &lt; TRUNC(SYSDATE)
+        </if>
+        <if test="yjz == 'N'.toString()">
+            AND (m.RWJZSJ IS NULL OR m.RWJZSJ &gt;= TRUNC(SYSDATE))
+        </if>
+        <if test="null != tjSjQ and '' != tjSjQ">
+            AND m.TJ_SJ &gt;= TO_DATE(#{tjSjQ, jdbcType=VARCHAR}, 'YYYY-MM-DD')
+        </if>
+        <if test="null != tjSjZ and '' != tjSjZ">
+            AND m.TJ_SJ &lt; TO_DATE(#{tjSjZ, jdbcType=VARCHAR}, 'YYYY-MM-DD') + 1
+        </if>
+        <!-- 备案次数：等值筛选 -->
+        <if test="null != bacs">
+            AND m.BACS = #{bacs, jdbcType=INTEGER}
+        </if>
+        <!-- 回退申请状态：取最新一条「企业申请回退」的申请状态 -->
+        <if test="null != sqzt and '' != sqzt">
+            AND bgl.SQZT = #{sqzt, jdbcType=VARCHAR}
+        </if>
+        <!-- 风险标识：以业务员档案表 FXDJ 是否有值判定命中 -->
+        <if test="fxdjHit == 'Y'.toString()">
+            AND da.FXMKSL>0
+        </if>
+        <if test="fxdjHit == 'N'.toString()">
+            AND da.FXMKSL=0
+        </if>
+    </sql>
+
+    <!-- 分组条件：1 待确认 / 2 待回退申请（仅存在待受理的企业回退申请） / 3 待备任务 -->
+    <sql id="whereBadrGroup">
+        <choose>
+            <when test="group == '1'.toString()">
+                AND m.BAZT = '1'
+            </when>
+            <when test="group == '2'.toString()">
+                AND <include refid="pendingReturnCondition"/>
+            </when>
+            <when test="group == '3'.toString()">
+                AND m.BAZT = '0' AND m.CJQD = '2'
+            </when>
+        </choose>
+    </sql>
+
+    <!-- 列表与计数共用的主体连接 -->
+    <sql id="fromBadrBase">
+        FROM TL_TSSH.YWRY_BA m
+        LEFT JOIN TL_TSSH.GLXT_BB_SHXT_DJXX djxx ON djxx.DJXH_JS = m.DJXH
+        LEFT JOIN TL_ADMIN.DM_SWJG swjg ON swjg.SWJG_DM = m.SWJGDM
+        LEFT JOIN TL_TSSH.YWRY_DA da ON da.ZJHM = m.ZJHM
+        LEFT JOIN (
+            SELECT b.BAID, b.SQZT, b.HTYY, b.BHYY, b.CL_SJ, b.CLR,
+                   TO_CHAR(b.SJSJ, 'YYYY-MM-DD HH24:MI:SS') AS APPLY_SJ
+            FROM TL_TSSH.YWRY_BA_BGLS b
+            WHERE b.BGLX = '02'
+              AND b.BGLSID = (SELECT MAX(b2.BGLSID)
+                                FROM TL_TSSH.YWRY_BA_BGLS b2
+                               WHERE b2.BAID = b.BAID AND b2.BGLX in ('02','01'))
+        ) bgl ON bgl.BAID = m.BAID
+        LEFT JOIN (
+            SELECT b.BAID, b.BGLX AS CLZT, b.BGLY,b.HTYY
+            FROM TL_TSSH.YWRY_BA_BGLS b
+            WHERE b.BGLX IN ('03','05')
+              AND b.BGLSID = (SELECT MAX(b2.BGLSID)
+                                FROM TL_TSSH.YWRY_BA_BGLS b2
+                               WHERE b2.BAID = b.BAID AND b2.BGLX IN ('03','05'))
+        ) bglz ON bglz.BAID = m.BAID
+    </sql>
+
+    <!-- 列表出参公共字段 -->
+    <sql id="badrListColumns">
+        m.BAID AS BAID,
+        m.NSRSBH AS NSRSBH,
+        m.QYMC AS QYMC,
+        TO_CHAR(m.BASJ, 'YYYY-MM-DD') AS BASJ,
+        djxx.QYLX AS QYLX,
+        djxx.FLGLCD AS GLLB,
+        swjg.SWJG_MC AS SWJGMC,
+        m.YWYXM AS YWYXM,
+        m.ZJLX AS ZJLX,
+        m.ZJHM AS ZJHM,
+        m.SJHM AS SJHM,
+        TO_CHAR(m.GZRQKS, 'YYYY-MM-DD') AS GZRQKS,
+        TO_CHAR(m.GZRQJZ, 'YYYY-MM-DD') AS GZRQJZ,
+        m.ZYCKCP AS ZYCKCP,
+        m.HTQTBZ AS HTQTBZ,
+        m.SJJFBZ AS SJJFBZ,
+        m.GZZFBZ AS GZZFBZ,
+        m.YWYZT AS YWYZT,
+        m.YWYLY AS YWYLY,
+        m.QTLYSM AS QTLYSM,
+        (CASE WHEN EXISTS (SELECT 1 FROM TL_TSSH.YWRY_BA_GDY g WHERE g.BAID = m.BAID)
+              THEN '是' ELSE '否' END) AS SFYDY,
+        (CASE WHEN EXISTS (SELECT 1 FROM TL_TSSH.YWRY_BA_ZJDX z WHERE z.BAID = m.BAID AND z.YXBZ = '1')
+              THEN '是' ELSE '否' END) AS SFZJ,
+        m.BZ AS BZ,
+        m.BAZT AS BAZT,
+        m.BACS AS BACS,
+        m.TJR AS TJR,
+        TO_CHAR(m.TJ_SJ, 'YYYY-MM-DD HH24:MI:SS') AS tjsj,
+        m.QRR AS QRR,
+        TO_CHAR(m.QR_SJ, 'YYYY-MM-DD HH24:MI:SS') AS QR_SJ,
+        bgl.SQZT AS SQZT,
+        bgl.HTYY AS SQ_HTYY,
+        bglz.HTYY AS SP_HTYY,
+        bgl.BHYY AS BHYY,
+        bgl.APPLY_SJ AS APPLY_SJ,
+        TO_CHAR(bgl.CL_SJ, 'YYYY-MM-DD HH24:MI:SS') AS CL_SJ,
+        bgl.CLR AS CLR,
+        bglz.CLZT AS CLZT,
+        bglz.BGLY AS BGLY,
+        m.HTYY AS HTYY,
+        TO_CHAR(m.HT_SJ, 'YYYY-MM-DD') AS HT_SJ,
+        m.HTR AS HTR,
+        NVL(da.GLQYSL,0) AS GLQYSL,
+        NVL(da.SYGLSL,0) AS SYGSL,
+        nvl(da.YBGLSL,0) AS YBGLSL,
+        NVL(da.FXMKSL,0) AS FXMKSL,
+        da.FXDJ AS FXDJ,
+        m.CJQD AS CJQD,
+        TO_CHAR(m.CJSJ, 'YYYY-MM-DD HH24:MI:SS') AS CJSJ,
+        TO_CHAR(m.RWJZSJ, 'YYYY-MM-DD') AS RWJZSJ,
+        (CASE WHEN m.RWJZSJ IS NOT NULL AND m.RWJZSJ &lt;  TRUNC(SYSDATE) THEN '已超期'||(TRUNC(SYSDATE) - TRUNC(m.RWJZSJ))||'天' ELSE '否' END) AS SFCQ
+    </sql>
+
+    <!-- ==================== 查询 ==================== -->
+
+    <select id="queryBadrList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ywry.YwryBadrDTO"
+            resultMap="badrListResultMap">
+        SELECT pt.* FROM (
+            SELECT
+            <include refid="badrListColumns"/>
+            <include refid="fromBadrBase"/>
+            WHERE 1 = 1
+            <include refid="whereBadrCommon"/>
+            <include refid="whereBadrGroup"/>
+        ) pt
+        <choose>
+            <when test="null != orderSql and '' != orderSql">
+                ORDER BY pt.${orderSql}
+            </when>
+            <otherwise>
+                <choose>
+                    <when test="group == '3'.toString()">
+                        ORDER BY pt.cjsj
+                    </when>
+                    <otherwise>
+                        ORDER BY pt.tjsj
+                    </otherwise>
+                </choose>
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="countBadrList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ywry.YwryBadrDTO"
+            resultType="int">
+        SELECT COUNT(1)
+        <include refid="fromBadrBase"/>
+        WHERE 1 = 1
+        <include refid="whereBadrCommon"/>
+        <include refid="whereBadrGroup"/>
+    </select>
+
+    <!-- 分组计数：按各组条件分别统计，忽略分组本身 -->
+    <select id="queryGroupCount" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ywry.YwryBadrDTO"
+            resultMap="badrCountResultMap">
+        SELECT COUNT(CASE WHEN m.BAZT = '1' THEN 1 END) AS DQR,
+               COUNT(CASE WHEN <include refid="pendingReturnCondition"/> THEN 1 END) AS HTSQ,
+               COUNT(CASE WHEN m.BAZT = '0' AND m.CJQD = '2' THEN 1 END) AS DBRW,
+               COUNT(1) AS ALLCNT
+        <include refid="fromBadrBase"/>
+        WHERE 1 = 1
+        <include refid="whereBadrCommon"/>
+    </select>
+
+    <!-- 确认弹窗详情：与列表出参保持同口径 -->
+    <select id="queryBadrDetail" resultMap="badrListResultMap">
+        SELECT
+        <include refid="badrListColumns"/>
+        <include refid="fromBadrBase"/>
+        WHERE m.BAID = #{baId, jdbcType=DECIMAL}
+          AND m.SWJGDM LIKE CONCAT(#{qxdm}, '%')
+    </select>
+
+    <!-- 关联企业清单：按业务员证件号码归集，标注企业关联类型 -->
+    <select id="queryEntList" resultMap="badrEntResultMap">
+        SELECT m.BAID AS BAID,
+               m.NSRSBH AS NSRSBH,
+               m.QYMC AS QYMC,
+               TO_CHAR(m.DJXH) AS DJXH,
+               (CASE WHEN <include refid="sanyuanCondition"/> THEN '1' ELSE '2' END) AS QYGLLX,
+               da.SYGLSL AS SYGSL,
+               da.YBGLSL AS YBGLSL
+        FROM TL_TSSH.YWRY_BA m
+        LEFT JOIN TL_TSSH.YWRY_DA da ON da.ZJHM = m.ZJHM
+        WHERE m.ZJHM = #{zjhm, jdbcType=VARCHAR}
+          AND m.SWJGDM LIKE CONCAT(#{qxdm}, '%')
+        ORDER BY m.BAID
+    </select>
+
+    <!-- 证件照片：按备案ID取最新一条有效记录，OSS 路径供服务端读取图片 -->
+    <select id="queryBaPhotoByBaid" resultMap="baPhotoResultMap">
+        SELECT ZJDXID, OSS_PATH, WJGS, WJDX, SXRQ, SCR
+        FROM TL_TSSH.YWRY_BA_ZJDX
+        WHERE BAID = #{baId, jdbcType=DECIMAL}
+          AND YXBZ = '1'
+          AND ZJDXID = (SELECT MAX(ZJDXID)
+                          FROM TL_TSSH.YWRY_BA_ZJDX
+                         WHERE BAID = #{baId, jdbcType=DECIMAL}
+                           AND YXBZ = '1')
+    </select>
+
+    <!-- ==================== 办理动作 ==================== -->
+
+    <!-- 确认备案：SQL 层限定“待确认(BAZT=1)”，已确认过的记录不得重复确认 -->
+    <update id="updateBaConfirm">
+        UPDATE TL_TSSH.YWRY_BA
+        SET BAZT = '2',
+            QRR = #{qrr, jdbcType=VARCHAR},
+            QR_SJ = SYSDATE,
+            GXSJ = SYSDATE,
+            VERSION = VERSION + 1
+        WHERE BAID = #{baId, jdbcType=DECIMAL}
+          AND VERSION = #{version, jdbcType=DECIMAL}
+          AND BAZT = '1'
+    </update>
+
+    <!-- 税务主动回退：SQL 层限定“待确认/已备案”，回退后回到未备案由企业重新提交 -->
+    <update id="updateBaReturn">
+        UPDATE TL_TSSH.YWRY_BA
+        SET BAZT = '0',BASJ=null,
+            HTR = #{htr, jdbcType=VARCHAR},
+            HT_SJ = SYSDATE,
+            HTYY = #{htyy, jdbcType=VARCHAR},
+            GXSJ = SYSDATE,
+            VERSION = VERSION + 1
+        WHERE BAID = #{baId, jdbcType=DECIMAL}
+          AND VERSION = #{version, jdbcType=DECIMAL}
+          AND BAZT IN ('1', '2')
+    </update>
+
+    <!-- 受理回退申请：SQL 层限定“待受理(SQZT=1)” -->
+    <update id="updateBglsAccept">
+        UPDATE TL_TSSH.YWRY_BA_BGLS
+        SET SQZT = '2',
+            CL_SJ = SYSDATE,
+            CLR = #{clr, jdbcType=VARCHAR}
+        WHERE BGLSID = #{bglsId, jdbcType=DECIMAL}
+          AND BGLX = '02'
+          AND SQZT = '1'
+    </update>
+
+    <!-- 驳回回退申请：SQL 层限定“待受理(SQZT=1)” -->
+    <update id="updateBglsReject">
+        UPDATE TL_TSSH.YWRY_BA_BGLS
+        SET SQZT = '3',
+            CL_SJ = SYSDATE,
+            CLR = #{clr, jdbcType=VARCHAR},
+            BHYY = #{bhyy, jdbcType=VARCHAR}
+        WHERE BGLSID = #{bglsId, jdbcType=DECIMAL}
+          AND BGLX = '02'
+          AND SQZT = '1'
+    </update>
+
+    <!-- ==================== 档案统计 ==================== -->
+
+    <!-- 统计指定证件号码的业务员档案数据，一般关联户数在 Java 层按总数减三员关联得出 -->
+    <select id="queryYwryDaStat" resultMap="ywryDaStatResultMap">
+        SELECT (SELECT MAX(a.YWYXM) FROM TL_TSSH.YWRY_BA a WHERE a.ZJHM = #{zjhm, jdbcType=VARCHAR}) AS YWYXM,
+               (SELECT MAX(a.ZJLX) FROM TL_TSSH.YWRY_BA a WHERE a.ZJHM = #{zjhm, jdbcType=VARCHAR}) AS ZJLX,
+               (SELECT COUNT(1) FROM TL_TSSH.YWRY_BA a WHERE a.ZJHM = #{zjhm, jdbcType=VARCHAR}) AS GLQYSL,
+               (SELECT COUNT(1) FROM TL_TSSH.YWRY_BA m WHERE m.ZJHM = #{zjhm, jdbcType=VARCHAR}
+                 AND <include refid="sanyuanCondition"/>) AS SYGSL,
+               (SELECT COUNT(1) FROM TL_TSSH.YWRY_FXMK f
+                WHERE f.ZJHM = #{zjhm, jdbcType=VARCHAR} AND f.FXZT = '1'
+                   AND (f.FXJSRQ IS NULL OR f.FXJSRQ &gt;= TRUNC(SYSDATE))) AS FXMKSL,
+               (SELECT MIN(a.GZRQKS) FROM TL_TSSH.YWRY_BA a WHERE a.ZJHM = #{zjhm, jdbcType=VARCHAR}) AS ZUGZKSJ,
+               (SELECT MIN(a.BASJ) FROM TL_TSSH.YWRY_BA a WHERE a.ZJHM = #{zjhm, jdbcType=VARCHAR}) AS SFBASJ,
+               (SELECT MAX(a.BASJ) FROM TL_TSSH.YWRY_BA a WHERE a.ZJHM = #{zjhm, jdbcType=VARCHAR}) AS ZJBG_SJ,
+               <!-- 是否跨地市：备案企业主管机关代码前5位（地市维度）出现多个即判为“是” -->
+               (SELECT CASE WHEN COUNT(DISTINCT SUBSTR(a.SWJGDM, 1, 5)) &gt; 1 THEN '1' ELSE '0' END
+                  FROM TL_TSSH.YWRY_BA a WHERE a.ZJHM = #{zjhm, jdbcType=VARCHAR}) AS SFCDS,bgd.SBYWSJ,bgd.ZJYWSJ
+        FROM DUAL
+        <!-- 首笔/最近业务日期：该证件号码关联备案企业的出口报关单“出口日期 CKRQ_1”的最小/最大值 -->
+        <!-- 说明：DJXH 两侧同为 NUMBER(20)，可直接等值比较，避免隐式转换导致索引失效 -->
+        LEFT JOIN (
+            SELECT MIN(b.CKRQ_1) AS SBYWSJ,
+                   MAX(b.CKRQ_1) AS ZJYWSJ
+            FROM TL_TSSH.CKLLFX_DATA_BGDWL b
+            WHERE b.YWZJHM = #{zjhm, jdbcType=VARCHAR}
+              AND b.DJXH IN (SELECT a.DJXH FROM TL_TSSH.YWRY_BA a WHERE a.ZJHM = #{zjhm, jdbcType=VARCHAR})
+        ) bgd ON 1 = 1
+    </select>
+
+    <!-- 游标分页取待统计的证件号码集合 -->
+    <select id="queryDistinctZjhmPage" resultType="java.lang.String">
+        SELECT ZJHM FROM (
+            SELECT DISTINCT ZJHM FROM TL_TSSH.YWRY_BA WHERE ZJHM IS NOT NULL ORDER BY ZJHM
+        )
+        <choose>
+            <when test="null == lastZjhm or '' == lastZjhm">
+                WHERE ROWNUM &lt;= #{limit, jdbcType=NUMERIC}
+            </when>
+            <otherwise>
+                WHERE ZJHM &gt; #{lastZjhm, jdbcType=VARCHAR} AND ROWNUM &lt;= #{limit, jdbcType=NUMERIC}
+            </otherwise>
+        </choose>
+    </select>
+    <select id="selectSygls" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM TL_TSSH.YWRY_BA m
+        WHERE m.ZJHM = #{zjhm, jdbcType=VARCHAR} and m.djxh=#{djxh}
+        AND <include refid="sanyuanCondition"/>
+    </select>
+
+    <!-- 插入或更新业务员档案统计 -->
+    <insert id="upsertYwryDa">
+        MERGE INTO TL_TSSH.YWRY_DA d
+        USING (SELECT #{zjhm, jdbcType=VARCHAR} AS ZJHM FROM DUAL) s
+        ON (d.ZJHM = s.ZJHM)
+        WHEN MATCHED THEN UPDATE SET d.YWYXM = #{ywyxm, jdbcType=VARCHAR},
+                                     d.ZJLX = #{zjlx, jdbcType=VARCHAR},
+                                     d.GLQYSL = #{glqysl, jdbcType=DECIMAL},
+                                     d.SYGLSL = #{sygsl, jdbcType=DECIMAL},
+                                     d.YBGLSL = #{ybgsl, jdbcType=DECIMAL},
+                                     d.FXMKSL = #{fxmksl, jdbcType=DECIMAL},
+                                     d.ZUGZKSJ = #{zugzksj, jdbcType=DATE},
+                                     d.SFBASJ = #{sfbasj, jdbcType=TIMESTAMP},
+                                     d.ZJBG_SJ = #{zjbgsj, jdbcType=TIMESTAMP},
+                                     d.SBYWSJ = #{sbywsj, jdbcType=DATE},
+                                     d.ZJYWSJ = #{zjywsj, jdbcType=DATE},
+                                     d.SFCDS = #{sfcds, jdbcType=VARCHAR},
+                                     d.TJGXSJ = SYSDATE,
+                                     d.GXSJ = SYSDATE
+        WHEN NOT MATCHED THEN INSERT (ZJHM, YWYXM, ZJLX, GLQYSL, SYGLSL, YBGLSL, FXMKSL,
+                                      ZUGZKSJ, SFBASJ, ZJBG_SJ, SBYWSJ, ZJYWSJ, SFCDS, TJGXSJ, CJSJ, GXSJ)
+        VALUES (#{zjhm, jdbcType=VARCHAR}, #{ywyxm, jdbcType=VARCHAR}, #{zjlx, jdbcType=VARCHAR},
+                #{glqysl, jdbcType=DECIMAL}, #{sygsl, jdbcType=DECIMAL}, #{ybgsl, jdbcType=DECIMAL},
+                #{fxmksl, jdbcType=DECIMAL}, #{zugzksj, jdbcType=DATE}, #{sfbasj, jdbcType=DATE},
+                #{zjbgsj, jdbcType=DATE}, #{sbywsj, jdbcType=DATE}, #{zjywsj, jdbcType=DATE},
+                #{sfcds, jdbcType=VARCHAR}, SYSDATE, SYSDATE, SYSDATE)
+    </insert>
+
+</mapper>

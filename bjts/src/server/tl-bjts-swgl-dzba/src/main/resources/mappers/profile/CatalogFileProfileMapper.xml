@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.CatalogFileProfileMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.CatalogFileProfile">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="EDOC_ID" jdbcType="DECIMAL" property="edocId" />
+    <result column="EDOC_NAME" jdbcType="VARCHAR" property="edocName" />
+    <result column="EDOC_TYPE" jdbcType="VARCHAR" property="edocType" />
+    <result column="MD5" jdbcType="VARCHAR" property="md5" />
+    <result column="EDOC_NO" jdbcType="VARCHAR" property="edocNo" />
+    <result column="EDOC_SIZE" jdbcType="VARCHAR" property="edocSize" />
+    <result column="EDOC_PATH" jdbcType="VARCHAR" property="edocPath" />
+    <result column="EDOC_LOCAL_PATH" jdbcType="VARCHAR" property="edocLocalPath" />
+    <result column="CRTIME" jdbcType="TIMESTAMP" property="crtime" />
+    <result column="UPTIME" jdbcType="TIMESTAMP" property="uptime" />
+    <result column="SIGN_STATUS" jdbcType="CHAR" property="signStatus" />
+    <result column="USE_NUMBER" jdbcType="DECIMAL" property="useNumber" />
+    <result column="REMARK" jdbcType="VARCHAR" property="remark" />
+    <result column="FILL_DATE" jdbcType="DATE" property="fillDate" />
+  </resultMap>
+
+</mapper>

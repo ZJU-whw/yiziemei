@@ -1,0 +1,323 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.NkglMapper">
+
+    <select id="zbConfig" parameterType="com.tl.bjts.swgl.cxfw.model.dto.nkgl.NkglZbConfigDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.nkgl.NkglZbConfigVO">
+        SELECT NKZBBH ,NKZBLB ,NKZBMC ,NKFXDJ ,
+               NKYWLY ,NKYWMS ,NKSJLY ,NKKJMS ,
+               DECODE(SQTXLX ,'0','否','1','是','') sqtxlx,
+               DECODE(SZYJLX ,'0','否','1','是','') szyjlx,
+               DECODE(SHJDLX ,'0','否','1','是','') shjdlx,
+               KSTXGZR ,KSJDGZR
+        FROM TL_TSSH.FXNK_DM_NKZB
+        WHERE WCBZ IS NOT NULL
+            <if test="nkzbbh != null and nkzbbh != ''">
+                AND NKZBBH LIKE CONCAT('%',CONCAT(#{nkzbbh},'%'))
+            </if>
+            <if test="nkzblb != null and nkzblb != ''">
+                AND NKZBLB = #{nkzblb}
+            </if>
+            <if test="nkzbmc != null and nkzbmc != ''">
+                AND NKZBMC LIKE CONCAT('%',CONCAT(#{nkzbmc},'%'))
+            </if>
+            <if test="nkfxdj != null and nkfxdj != ''">
+                AND NKFXDJ = #{nkfxdj}
+            </if>
+            <if test="nkywly != null and nkywly != ''">
+                AND NKYWLY = #{nkywly}
+            </if>
+            <if test="sqtxlx != null and sqtxlx != ''">
+                AND SQTXLX = #{sqtxlx}
+            </if>
+            <if test="szyjlx != null and szyjlx != ''">
+                AND SZYJLX = #{szyjlx}
+            </if>
+            <if test="shjdlx != null and shjdlx != ''">
+                AND SHJDLX = #{shjdlx}
+            </if>
+        ORDER BY NKZBBH
+    </select>
+
+    <select id="sqQuery" parameterType="com.tl.bjts.swgl.cxfw.model.dto.nkgl.NkglSqQueryDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.nkgl.NkglSqQueryVO">
+        SELECT DECODE(SWJGDM ,'13300910000','省三分局',SWJG.DISPSX) AREA ,
+        DM.NKZBLB,DM.NKZBMC ,MX.NSRMC ,MX.LCSWSX_DM lcswsxDm,
+        MX.LCSLID,TO_CHAR(MX.CJSJ ,'YYYY-MM-DD') CJSJ,
+        TO_CHAR(MX.GXSJ ,'YYYY-MM-DD') GXSJ,MX.NKJE ,
+        MX.NKSE ,MX.NKYWMS,MX.QXZT,MX.NKZBBH,
+        DECODE(MX.QXZT ,'0','未取消','1','已取消','') qxztStr,
+        TO_CHAR(MX.QXSJ,'YYYY-MM-DD HH24:MI:SS') qxsj,
+        MX.QXRY,MX.QXYYSM,MX.UUID,MX.NSRSBH
+        FROM TL_TSSH.FXNK_NBFXDMX_SQ MX
+        LEFT JOIN TL_TSSH.FXNK_DM_NKZB DM
+        ON MX.NKZBBH = DM.NKZBBH
+        LEFT JOIN TL_ADMIN.DM_SWJG SWJG
+        <choose>
+            <when test='swjgDm == "13300000000"'>
+                ON SUBSTR(MX.SWJGDM,1,5) = SUBSTR(SWJG.SWJG_DM,1,YXWS)
+            </when>
+            <otherwise>
+                ON SUBSTR(MX.SWJGDM,1,7) = SUBSTR(SWJG.SWJG_DM,1,YXWS)
+            </otherwise>
+        </choose>
+        WHERE MX.SWJGDM LIKE
+        (SELECT SUBSTR(SWJG.SWJG_DM,1,SWJG.YXWS)
+        FROM TL_ADMIN.DM_SWJG SWJG
+        WHERE SWJG_DM = #{swjgDm}) || '%' and qybz='Y'
+        <if test="null != dataDate and dataDate != ''">
+            AND TO_CHAR(MX.CJSJ,'YYYY') = #{dataDate}
+        </if>
+        <if test="null != cjsjQ and cjsjQ != ''">
+            AND TO_CHAR(MX.CJSJ,'YYYY-MM-DD') &gt;= #{cjsjQ}
+        </if>
+        <if test="null != cjsjZ and cjsjZ != ''">
+            AND TO_CHAR(MX.CJSJ,'YYYY-MM-DD') &lt;= #{cjsjZ}
+        </if>
+        <if test="null != qxzt and qxzt != ''">
+            AND MX.QXZT = #{qxzt}
+        </if>
+        <if test="nkzblb != null and nkzblb != ''">
+            AND DM.NKZBLB = #{nkzblb}
+        </if>
+        <if test="nkzbbh != null and nkzbbh != ''">
+            AND MX.NKZBBH LIKE CONCAT('%',CONCAT(#{nkzbbh},'%'))
+        </if>
+        ORDER BY MX.CJSJ DESC
+    </select>
+
+    <select id="szQuery" parameterType="com.tl.bjts.swgl.cxfw.model.dto.nkgl.NkglSzQueryDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.nkgl.NkglSzQueryVO">
+        SELECT DECODE(MX.SWJGDM ,'13300910000','省三分局',SWJG.DISPSX) AREA ,
+        DM.NKZBLB,DM.NKZBMC ,MX.NSRMC ,MX.LCSWSX_DM lcswsxDm,
+        MX.LCSLID,TO_CHAR(MX.CFSJ ,'YYYY-MM-DD') CFSJ,
+        MX.NKJE ,MX.NKSE ,MX.NKYWMS,MX.CFRY,
+        MX.UUID,MX.NSRSBH,MX.HXCZSM,MX.NKZBBH,
+        DECODE(MX.CLDZ,'0','忽略','1','中断') CLDZ
+        FROM TL_TSSH.FXNK_NBFXDMX_SZ MX
+        LEFT JOIN TL_TSSH.FXNK_DM_NKZB DM
+        ON MX.NKZBBH = DM.NKZBBH
+        LEFT JOIN TL_ADMIN.DM_SWJG SWJG
+        <choose>
+            <when test='swjgDm == "13300000000"'>
+                ON SUBSTR(MX.SWJGDM,1,5) = SUBSTR(SWJG.SWJG_DM,1,YXWS)
+            </when>
+            <otherwise>
+                ON SUBSTR(MX.SWJGDM,1,7) = SUBSTR(SWJG.SWJG_DM,1,YXWS)
+            </otherwise>
+        </choose>
+        WHERE MX.SWJGDM LIKE
+        (SELECT SUBSTR(SWJG.SWJG_DM,1,SWJG.YXWS)
+        FROM TL_ADMIN.DM_SWJG SWJG
+        WHERE SWJG_DM = #{swjgDm}) || '%'  and qybz='Y'
+        <if test="null != dataDate and dataDate != ''">
+            AND TO_CHAR(MX.CFSJ,'YYYY') = #{dataDate}
+        </if>
+        <if test="null != cfsjQ and cfsjQ != ''">
+            AND TO_CHAR(MX.CFSJ,'YYYY-MM-DD') &gt;= #{cfsjQ}
+        </if>
+        <if test="null != cfsjZ and cfsjZ != ''">
+            AND TO_CHAR(MX.CFSJ,'YYYY-MM-DD') &lt;= #{cfsjZ}
+        </if>
+        <if test="nkzblb != null and nkzblb != ''">
+            AND DM.NKZBLB = #{nkzblb}
+        </if>
+        <if test="nkzbbh != null and nkzbbh != ''">
+            AND MX.NKZBBH LIKE CONCAT('%',CONCAT(#{nkzbbh},'%'))
+        </if>
+        <if test="cldz != null and cldz != ''">
+            AND MX.CLDZ = #{cldz}
+        </if>
+        ORDER BY MX.CFSJ DESC
+    </select>
+
+    <update id="sqUpdate" parameterType="com.tl.bjts.swgl.cxfw.model.dto.nkgl.NkglSqUpdateDTO">
+        UPDATE TL_TSSH.FXNK_NBFXDMX_SQ SET
+        QXZT = '1',QXYYSM = #{qxyysm},
+        QXRY = #{qxry},QXSJ = #{qxsj}
+        WHERE UUID = #{uuid} AND NKZBBH = #{nkzbbh}
+          AND QXZT &lt;&gt; '1'
+          AND SWJGDM LIKE
+              (SELECT SUBSTR(SWJG.SWJG_DM,1,SWJG.YXWS)
+               FROM TL_ADMIN.DM_SWJG SWJG
+               WHERE SWJG_DM = #{swjgDm}) || '%'
+    </update>
+
+    <select id="allZbQuery" resultType="com.tl.bjts.swgl.cxfw.model.vo.nkgl.NkglZbTreeVO">
+        SELECT DISTINCT SUBSTR(NKZBBH,0,8) zbbh,NKZBMC zbmc,NKZBLB zblb
+        FROM TL_TSSH.FXNK_DM_NKZB WHERE WCBZ IS NOT NULL
+        ORDER BY zblb DESC ,zbbh ASC
+    </select>
+
+    <select id="sqMxQuery" parameterType="com.tl.bjts.swgl.cxfw.model.dto.nkgl.NkglStatisticDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.nkgl.NkglMxInfo">
+        SELECT SWJGDM swjgDm,NSRSBH ,CJSJ crtime, SUBSTR(DM.NKZBBH,1,8) NKZBBH, DM.NKZBLB, DM.NKZBMC
+        FROM TL_TSSH.FXNK_NBFXDMX_SQ MX
+        LEFT JOIN TL_TSSH.FXNK_DM_NKZB DM ON MX.NKZBBH = DM.NKZBBH
+        WHERE 1=1
+        <if test="null != startDate and startDate != ''">
+            and TO_CHAR(CJSJ,'YYYY-MM-DD') &gt;= #{startDate}
+        </if>
+        <if test="null != endDate and endDate != ''">
+            and TO_CHAR(CJSJ,'YYYY-MM-DD') &lt;= #{endDate}
+        </if>
+        <include refid="nkMxQuery" />
+    </select>
+
+    <select id="szMxQuery" parameterType="com.tl.bjts.swgl.cxfw.model.dto.nkgl.NkglStatisticDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.nkgl.NkglMxInfo">
+        SELECT SWJGDM swjgDm,NSRSBH ,CFSJ crtime, SUBSTR(DM.NKZBBH,1,8) NKZBBH, DM.NKZBLB, DM.NKZBMC
+        FROM TL_TSSH.FXNK_NBFXDMX_SZ MX
+        LEFT JOIN TL_TSSH.FXNK_DM_NKZB DM ON MX.NKZBBH = DM.NKZBBH
+        WHERE 1=1
+        <if test="null != startDate and startDate != ''">
+            and TO_CHAR(CFSJ,'YYYY-MM-DD') &gt;= #{startDate}
+        </if>
+        <if test="null != endDate and endDate != ''">
+            and TO_CHAR(CFSJ,'YYYY-MM-DD') &lt;= #{endDate}
+        </if>
+        <include refid="nkMxQuery" />
+    </select>
+
+    <select id="shMxQuery" parameterType="com.tl.bjts.swgl.cxfw.model.dto.nkgl.NkglStatisticDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.nkgl.NkglMxInfo">
+        SELECT SWJGDM swjgDm,NSRSBH ,FSSJ crtime, SUBSTR(DM.NKZBBH,1,8) NKZBBH, DM.NKZBLB, DM.NKZBMC
+        FROM TL_TSSH.FXNK_NBFXDMX_SH MX
+        LEFT JOIN TL_TSSH.FXNK_DM_NKZB DM ON MX.NKZBBH = DM.NKZBBH
+        WHERE 1=1
+        <if test="null != startDate and startDate != ''">
+            and TO_CHAR(FSSJ,'YYYY-MM-DD') &gt;= #{startDate}
+        </if>
+        <if test="null != endDate and endDate != ''">
+            and TO_CHAR(FSSJ,'YYYY-MM-DD') &lt;= #{endDate}
+        </if>
+        <include refid="nkMxQuery" />
+    </select>
+
+    <sql id="nkMxQuery" >
+        <if test="swjgDmPre != null and swjgDmPre.size() > 0">
+            and
+            <foreach collection="swjgDmPre" item="item"
+                     open="(" close=")" separator=" or ">
+                SWJGDM LIKE concat(#{item},'%')
+            </foreach>
+        </if>
+        <choose>
+            <when test="nkzblb != null and nkzblb.size() > 0 and
+                        nkzbbh != null and nkzbbh.size() > 0">
+                and ( DM.NKZBLB IN
+                <foreach collection="nkzblb" item="item"
+                         open="(" close=")" separator=",">
+                    #{item}
+                </foreach>
+                or
+                <foreach collection="nkzbbh" item="item" close=")" separator=" or ">
+                    MX.NKZBBH LIKE concat(#{item},'%')
+                </foreach>
+            </when>
+            <when test="nkzblb != null and nkzblb.size() > 0">
+                and DM.NKZBLB IN
+                <foreach collection="nkzblb" item="item"
+                         open="(" close=")" separator=",">
+                    #{item}
+                </foreach>
+            </when>
+            <when test="nkzbbh != null and nkzbbh.size() > 0">
+                and
+                <foreach collection="nkzbbh" item="item"
+                         open="(" close=")" separator=" or ">
+                    MX.NKZBBH LIKE concat(#{item},'%')
+                </foreach>
+            </when>
+            <otherwise></otherwise>
+        </choose>
+        ORDER BY DM.NKZBLB DESC,SUBSTR(DM.NKZBBH,1,8)
+    </sql>
+
+    <select id="sqMxCount" parameterType="string"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.tsgz.TsgzSecEVO">
+        SELECT DM.NKZBLB,SUBSTR(DM.NKZBBH,1,8) AS NKZBBH,DM.NKZBMC,
+               COUNT(MX.NKZBBH) sqNum,
+               SUM(CASE WHEN MX.QXZT = '0' THEN 1 ELSE 0 END) whsNum,
+               SUM(CASE WHEN MX.QXZT = '1' THEN 1 ELSE 0 END) yhsNum
+        FROM TL_TSSH.FXNK_DM_NKZB DM
+                 LEFT JOIN (SELECT MX.*
+                            FROM TL_ADMIN.DM_SWJG SWJG
+                                     INNER JOIN TL_TSSH.FXNK_NBFXDMX_SQ MX ON MX.SWJGDM LIKE SUBSTR(SWJG.SWJG_DM,1,SWJG.YXWS)||'%'
+                            WHERE SWJG.SWJG_DM=#{swjgDm} AND TO_CHAR(MX.CJSJ,'YYYY') = #{dataDate}) MX ON MX.NKZBBH=DM.NKZBBH
+        WHERE DM.WCBZ IS NOT NULL
+        GROUP BY DM.NKZBLB,SUBSTR(DM.NKZBBH,1,8),DM.NKZBMC
+        ORDER BY DM.NKZBLB DESC,SUBSTR(DM.NKZBBH,1,8)
+    </select>
+
+    <select id="szMxCount" parameterType="string"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.tsgz.TsgzSecEVO">
+        SELECT DM.NKZBLB,SUBSTR(DM.NKZBBH,1,8) AS NKZBBH,DM.NKZBMC,
+               COUNT(MX.NKZBBH) szNum
+        FROM TL_TSSH.FXNK_DM_NKZB DM
+                 LEFT JOIN (SELECT MX.*
+                            FROM TL_ADMIN.DM_SWJG SWJG
+                                     INNER JOIN TL_TSSH.FXNK_NBFXDMX_SZ MX ON MX.SWJGDM LIKE SUBSTR(SWJG.SWJG_DM,1,SWJG.YXWS)||'%'
+                            WHERE SWJG.SWJG_DM=#{swjgDm} AND TO_CHAR(MX.CFSJ,'YYYY') = #{dataDate}) MX ON MX.NKZBBH=DM.NKZBBH
+        WHERE DM.WCBZ IS NOT NULL
+        GROUP BY DM.NKZBLB,SUBSTR(DM.NKZBBH,1,8),DM.NKZBMC
+        ORDER BY DM.NKZBLB DESC,SUBSTR(DM.NKZBBH,1,8)
+    </select>
+
+    <select id="getSqMx" parameterType="com.tl.bjts.swgl.cxfw.model.dto.tsgz.TsgzSecEMxDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.tsgz.TsgzSecEMxVO">
+        SELECT DECODE(SWJGDM ,'13300910000','省三分局',SWJG.DISPSX) AREA ,
+        MX.NSRSBH ,MX.NSRMC ,MX.NKYWMS, TO_CHAR(MX.CJSJ,'yyyy-MM-dd') FSSJ ,
+        DECODE(MX.QXZT,'0','未取消','1','已取消','') AS nkclzt,
+        MX.NKJE ,MX.NKSE,MX.QXYYSM nkclsm FROM TL_TSSH.FXNK_NBFXDMX_SQ MX
+        INNER JOIN TL_TSSH.FXNK_DM_NKZB DM ON MX.NKZBBH = DM.NKZBBH
+        LEFT JOIN TL_ADMIN.DM_SWJG SWJG
+        <choose>
+            <when test='swjgDm == "13300000000"'>
+                ON SUBSTR(MX.SWJGDM,1,5) = SUBSTR(SWJG.SWJG_DM,1,YXWS)
+            </when>
+            <otherwise>
+                ON SUBSTR(MX.SWJGDM,1,7) = SUBSTR(SWJG.SWJG_DM,1,YXWS)
+            </otherwise>
+        </choose>
+        WHERE MX.SWJGDM LIKE
+        (SELECT SUBSTR(SWJG.SWJG_DM,1,SWJG.YXWS)
+        FROM TL_ADMIN.DM_SWJG SWJG
+        WHERE SWJG_DM = #{swjgDm}) || '%'
+        AND DM.NKZBBH LIKE #{nkzbbh} || '%'  and qybz='Y'
+        AND TO_CHAR(MX.CJSJ,'YYYY') = #{dataDate}
+        <if test="null != nkclzt and nkclzt != ''">
+            AND MX.QXZT = #{nkclzt}
+        </if>
+        ORDER BY MX.CJSJ DESC
+    </select>
+
+    <select id="getSzMx" parameterType="com.tl.bjts.swgl.cxfw.model.dto.tsgz.TsgzSecEMxDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.tsgz.TsgzSecEMxVO">
+        SELECT DECODE(SWJGDM ,'13300910000','省三分局',SWJG.DISPSX) AREA ,
+        MX.NSRSBH ,MX.NSRMC ,MX.NKYWMS, TO_CHAR(MX.CFSJ,'yyyy-MM-dd') FSSJ ,
+        MX.NKJE ,MX.NKSE,MX.HXCZSM nkclsm FROM TL_TSSH.FXNK_NBFXDMX_SZ MX
+        INNER JOIN TL_TSSH.FXNK_DM_NKZB DM ON MX.NKZBBH = DM.NKZBBH
+        LEFT JOIN TL_ADMIN.DM_SWJG SWJG
+        <choose>
+            <when test='swjgDm == "13300000000"'>
+                ON SUBSTR(MX.SWJGDM,1,5) = SUBSTR(SWJG.SWJG_DM,1,YXWS)
+            </when>
+            <otherwise>
+                ON SUBSTR(MX.SWJGDM,1,7) = SUBSTR(SWJG.SWJG_DM,1,YXWS)
+            </otherwise>
+        </choose>
+        WHERE MX.SWJGDM LIKE
+        (SELECT SUBSTR(SWJG.SWJG_DM,1,SWJG.YXWS)
+        FROM TL_ADMIN.DM_SWJG SWJG
+        WHERE SWJG_DM = #{swjgDm}) || '%'  and qybz='Y'
+        AND DM.NKZBBH LIKE #{nkzbbh} || '%'
+        AND TO_CHAR(MX.CFSJ,'YYYY') = #{dataDate}
+        ORDER BY MX.CFSJ DESC
+    </select>
+
+    <select id="queryMsgYwlxDm" resultType="com.tl.bjts.swgl.cxfw.model.vo.nkgl.MsgYwlxDmVO">
+        SELECT YWLX_MC ywlxMc, SHOWORDER
+        FROM TL_TSSH.DM_MSG_YWLX ORDER BY SHOWORDER
+    </select>
+</mapper>

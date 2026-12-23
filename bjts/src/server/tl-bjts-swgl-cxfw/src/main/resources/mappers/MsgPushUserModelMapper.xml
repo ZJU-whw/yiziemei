@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.MsgPushUserModelMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.cxfw.model.domain.MsgPushUserModel">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="SWJG_DM" jdbcType="VARCHAR" property="swjgDm" />
+    <result column="SWJG_MC" jdbcType="VARCHAR" property="swjgMc" />
+    <result column="USERNAME" jdbcType="VARCHAR" property="username" />
+    <result column="JOB_TYPE" jdbcType="VARCHAR" property="jobType" />
+    <result column="JOB_MS" jdbcType="VARCHAR" property="jobMs" />
+    <result column="PHONE" jdbcType="VARCHAR" property="phone" />
+    <result column="GDDH" jdbcType="VARCHAR" property="gddh" />
+    <result column="CRTIME" jdbcType="TIMESTAMP" property="crtime" />
+    <result column="UPTIME" jdbcType="TIMESTAMP" property="uptime" />
+    <result column="QYBZ" jdbcType="CHAR" property="qybz" />
+    <result column="JJYQ_TSSB" jdbcType="CHAR" property="jjyqTssb" />
+    <result column="JJYQ_FUH" jdbcType="CHAR" property="jjyqFuh" />
+    <result column="JJYQ_SDHC" jdbcType="CHAR" property="jjyqSdhc" />
+    <result column="FXCK" jdbcType="CHAR" property="fxck" />
+    <result column="NKSQTX" jdbcType="CHAR" property="nksqtx" />
+    <result column="NKSHJD" jdbcType="CHAR" property="nkshjd" />
+    <result column="JJYQ_FUHCL" jdbcType="CHAR" property="jjyqFuhcl" />
+    <result column="JJRTXBZ" jdbcType="CHAR" property="jjrtxbz" />
+    <result column="FXCKSB" jdbcType="CHAR" property="fxcksb" />
+    <result column="FXGH" jdbcType="CHAR" property="fxgh" />
+    <result column="FXGHSB" jdbcType="CHAR" property="fxghsb" />
+  </resultMap>
+</mapper>

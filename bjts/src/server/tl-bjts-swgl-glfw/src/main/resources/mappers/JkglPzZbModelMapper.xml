@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JkglPzZbModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.JkglPzZbModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ZB_ID" property="zbId" jdbcType="VARCHAR" />
+    <result column="ZB_CNAME" property="zbCname" jdbcType="VARCHAR" />
+    <result column="ZB_SNAME" property="zbSname" jdbcType="VARCHAR" />
+    <result column="ZB_TYPE" property="zbType" jdbcType="VARCHAR" />
+    <result column="YWFL_DM" property="ywflDm" jdbcType="VARCHAR" />
+    <result column="DATATYPE" property="datatype" jdbcType="CHAR" />
+    <result column="SHOWFORMAT" property="showformat" jdbcType="CHAR" />
+    <result column="APPLY_HY" property="applyHy" jdbcType="VARCHAR" />
+    <result column="APPLY_QY" property="applyQy" jdbcType="VARCHAR" />
+    <result column="ZB_FOMULA" property="zbFomula" jdbcType="VARCHAR" />
+    <result column="REFRESH_CYCLE" property="refreshCycle" jdbcType="VARCHAR" />
+    <result column="YWMS" property="ywms" jdbcType="VARCHAR" />
+    <result column="BBH" property="bbh" jdbcType="VARCHAR" />
+    <result column="JS_YXJ" property="jsYxj" jdbcType="DECIMAL" />
+    <result column="YXBZ" property="yxbz" jdbcType="CHAR" />
+  </resultMap>
+</mapper>

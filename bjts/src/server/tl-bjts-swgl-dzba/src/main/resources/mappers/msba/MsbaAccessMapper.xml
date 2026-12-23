@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.msba.MsbaAccessMapper">
+    <!--  根据id更新免税备案审核信息审批信息、经办人为空 -->
+    <update id="updateMsbaApproveInfo" parameterType="long">
+        update dsf_declare_companyinfo
+        set tax_org_operator = NULL,
+            approve_message = NULL
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+</mapper>

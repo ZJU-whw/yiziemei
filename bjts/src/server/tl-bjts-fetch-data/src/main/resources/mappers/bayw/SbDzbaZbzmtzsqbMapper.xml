@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.bayw.SbDzbaZbzmtzsqbMapper" >
+
+
+  <!--    精细查询过滤条件    -->
+  <sql id="selectFilterPart" >
+    <if test='package_sql!= null  and package_sql !="" '>
+      <![CDATA[
+	            ${package_sql}
+	       ]]>
+    </if>
+  </sql>
+
+
+  <select id="selectHisMx" resultType="map" parameterType="map">
+    SELECT t.*,
+    (select max(y.BTSYY) from HX_CKTS.CKTS_ZM_ZBZM_JGMXB y where y.lcslid=#{lcslid}
+            and y.BTSYY is not null) as REASON
+    from HX_CKTS.CKTS_ZM_ZBZM_JGB t
+    WHERE  LCSLID=#{lcslid}
+    <include refid="selectFilterPart" />
+  </select>
+
+</mapper>

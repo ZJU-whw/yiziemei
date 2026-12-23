@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JkglPzDsModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.JkglPzDsModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="DS_ID" property="dsId" jdbcType="VARCHAR" />
+    <result column="DS_NAME" property="dsName" jdbcType="VARCHAR" />
+    <result column="DS_TYPE" property="dsType" jdbcType="VARCHAR" />
+    <result column="YXBZ" property="yxbz" jdbcType="CHAR" />
+    <result column="SHOWORDER" property="showorder" jdbcType="DECIMAL" />
+  </resultMap>
+
+  <select id="queryDsIdAndName" resultType="com.tl.bjts.swgl.glfw.model.domain.JkglPzDsModel">
+    SELECT DS_ID dsId,CONCAT(DS_ID,CONCAT(' ',DS_NAME)) dsName FROM JKGL_PZ_DS
+  </select>
+</mapper>

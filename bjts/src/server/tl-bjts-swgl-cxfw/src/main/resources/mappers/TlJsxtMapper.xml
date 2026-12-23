@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.TlJsxtMapper">
+
+
+    <select id="selectNewQyxx" resultType="com.tl.bjts.swgl.cxfw.model.dto.dzka.NewQyxxDTO$DzkaPushQyxx">
+        SELECT t.*
+        FROM (
+            SELECT
+            dj.nsrmc AS name,
+            NVL(dj.shxydm, dj.nsrsbh) AS scc,
+            kz.jyfw AS copRange,
+            TO_CHAR(dj.djrq, 'YYYY-MM-DD') AS rgDate,
+            dj.djxh
+            FROM hx_dj.dj_nsrxx dj
+            LEFT JOIN hx_dj.dj_nsrxx_kz kz ON kz.djxh = dj.djxh
+            WHERE dj.djrq >= TRUNC(#{lasttime})
+            <if test="endDay != null">
+               and  #{endDay} > dj.djrq
+            </if>
+            AND dj.nsrzt_dm IN ('03','04')
+            AND dj.kqccsztdjbz = 'N'
+            AND dj.kzztdjlx_dm LIKE '11%'
+            AND dj.yxbz = 'Y'
+            AND dj.djxh > #{lastDjxh}
+            ORDER BY dj.djxh
+        ) t
+        <![CDATA[
+        WHERE ROWNUM <= #{pageSize}
+        ]]>
+    </select>
+
+    <select id="selectQyxxByNsrs" resultType="com.tl.bjts.swgl.cxfw.model.dto.dzka.NewQyxxDTO$DzkaPushQyxx">
+        select dj.nsrmc as name,
+            nvl(dj.shxydm, dj.nsrsbh) as scc,
+            kz.jyfw as copRange,
+            TO_CHAR( dj.djrq, 'YYYY-MM-DD') as rgDate
+        from hx_dj.dj_nsrxx dj
+        left join hx_dj.dj_nsrxx_kz kz on kz.djxh = dj.djxh
+        where dj.nsrzt_dm in ('03','04') and dj.kqccsztdjbz='N' and dj.kzztdjlx_dm like '11%'  and dj.yxbz='Y'
+              and dj.shxydm in
+            <foreach collection="nsrs" item="item" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+    </select>
+</mapper>

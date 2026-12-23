@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.RecordTriggerHisMapper">
+
+    <!--  获取待处理数据列表 -->
+    <select id="recordTriggerList" parameterType="map" resultType="com.tl.bjts.swgl.dzba.model.domain.trigger.RecordTriggerHisLock">
+        <![CDATA[
+   		select busikey,nvl(tqcs,0) as tqcs,sjly,tqbz,lcslid
+        from edoc_record_trigger_js
+        where  Rowid in (
+                select Rowid
+                from (SELECT Rowid, row_number() over(order by nvl(tqcs,1),tqsj) rn
+                       FROM edoc_record_trigger_js
+                       WHERE  (tqbz is null  or (tqsj + (nvl(tqcs,1) * (#{tqsjBefore,jdbcType=INTEGER})/(24*60)) < sysdate  )))
+                where rn <= #{rn})
+           ]]>
+    </select>
+
+    <!-- 锁定待处理的产生备案任务的触发数据 -->
+    <update id="rerordTriggerHisLock" parameterType="com.tl.bjts.swgl.dzba.model.domain.trigger.RecordTriggerHisLock">
+        UPDATE edoc_record_trigger_js
+        SET tqbz = #{currentTqbz,jdbcType=VARCHAR},
+            tqsj = sysdate
+        WHERE  busikey = #{busikey,jdbcType=VARCHAR}
+        and sjly = #{sjly,jdbcType=VARCHAR}
+        and (tqbz is null or tqbz = #{tqbz,jdbcType=VARCHAR})
+    </update>
+
+    <!--  根据登记序号，所属时期、申报批次查询金三业务信息数据 -->
+    <select id="queryYwblxxByDjxhSssqSbpc" resultType="com.tl.bjts.swgl.dzba.model.domain.trigger.RecordJs">
+          select case when lcswsx_dm='LCSXA081039001' then 'A0301001' else 'A0305001' end as sbywzl,
+            ssq as sssq,to_char(to_number(nvl(trim(t.sbpc),1)),'FM000') as sbpc,min(qdsj) as sbrq,min(qdsj) as slrq
+        from hx_ckts.ckts_ty_ywblxx t
+        where decode(t.ffbz,'Y','N', NVL(t.zfbz_1, 'N')) = 'N'
+            and t.djxh = #{djxh}
+            and t.ssq = #{sssq,jdbcType=VARCHAR}
+            <if test='sbywzl == "A0301001" '>
+                and t.lcswsx_dm = 'LCSXA081039001'
+                and to_number(trim(t.sbpc))= #{sbpc,jdbcType=INTEGER}
+            </if>
+            <if test='sbywzl == "A0305001" '>
+                and t.lcswsx_dm = 'LCSXA081038001'
+                and to_number(nvl(trim(t.sbpc),1))= 1
+            </if>
+            group by lcswsx_dm,ssq,to_number(nvl(trim(t.sbpc),1))
+    </select>
+
+    <!--  根据登记序号，申报起止日期查询金三业务信息数据 -->
+    <select id="queryYwblxxByDjxhSbsj" resultType="com.tl.bjts.swgl.dzba.model.domain.trigger.RecordJs">
+        select case when lcswsx_dm='LCSXA081039001' then 'A0301001' else 'A0305001' end as sbywzl,
+            ssq as sssq,nvl(trim(sbpc),'001') as sbpc,min(qdsj) as sbrq,min(qdsj) as slrq,min(lcslid) as lcslid
+        from hx_ckts.ckts_ty_ywblxx t
+        where decode(t.ffbz,'Y','N', nvl(t.zfbz_1,'N')) = 'N'
+            and t.lcswsx_dm in ('LCSXA081039001','LCSXA081038001')
+            and t.djxh = #{djxh}
+            and (t.qdsj between #{sbsjStart,jdbcType=DATE} and #{sbsjEnd,jdbcType=DATE})
+        group by lcswsx_dm,ssq,sbpc
+        order by ssq,sbpc
+    </select>
+
+  <!--  新增备案任务触发历史数据 -->
+  <insert id="insertTriggerHis">
+      insert into edoc_record_trigger_js(busikey,sjly,lcslid,cjsj)
+      values(#{busikey,jdbcType=VARCHAR},#{sjly,jdbcType=CHAR},#{lcslid,jdbcType=VARCHAR},sysdate)
+  </insert>
+
+    <!--  新增备案任务触发历史数据（延迟，采用赋值提取标志，提取时间，提取次数） -->
+    <insert id="insertTriggerJsDelay">
+        insert into edoc_record_trigger_js(busikey,tqbz, tqsj, tqcs,sjly,lcslid,cjsj)
+        values(#{busikey,jdbcType=VARCHAR},#{tqbz,jdbcType=VARCHAR},sysdate,1,
+               #{sjly,jdbcType=CHAR},#{lcslid,jdbcType=VARCHAR},sysdate)
+    </insert>
+
+  <!--  根据业务主键和数据来源获取 -->
+  <select id="selectTriggerHisByBusikey" parameterType="string" resultType="string">
+      select busikey
+      from edoc_record_trigger_js
+      where busikey = #{busikey,jdbcType=VARCHAR}
+      <!-- 数据来源 -->
+      <if test="sjly != null and sjly!=''  ">
+          and sjly = #{sjly,jdbcType=CHAR}
+      </if>
+  </select>
+
+    <!--   根据sbid删除备案任务触发表数据 -->
+    <delete id="deleteByBusikey" parameterType="string">
+        delete from edoc_record_trigger_js
+        where busikey = #{busikey,jdbcType=VARCHAR}
+    </delete>
+
+    <!--  根据busikey更新提取次数、备注信息 -->
+    <update id="updateTqcsBzByBusikey" >
+        update edoc_record_trigger_js
+        set tqcs = #{tqcs,jdbcType=INTEGER},
+            bz = #{bz,jdbcType=VARCHAR}
+        where busikey = #{busikey,jdbcType=VARCHAR}
+    </update>
+
+</mapper>

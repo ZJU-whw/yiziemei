@@ -1,0 +1,725 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.AtfxGlsjJyqkMapper">
+
+    <sql id="where_jyqk_base_ckny">
+        m.djxh = #{djxh, jdbcType=VARCHAR}
+        and m.ckny between #{nyStart, jdbcType=VARCHAR} and #{nyEnd, jdbcType=VARCHAR}
+    </sql>
+    <sql id="where_jyqk_base_kpny">
+        m.djxh = #{djxh, jdbcType=VARCHAR}
+        and m.kpny between #{nyStart, jdbcType=VARCHAR} and #{nyEnd, jdbcType=VARCHAR}
+    </sql>
+    <sql id="where_jyqk_base_sbny">
+        m.djxh = #{djxh, jdbcType=VARCHAR}
+        and m.sbny between #{nyStart, jdbcType=VARCHAR} and #{nyEnd, jdbcType=VARCHAR}
+    </sql>
+    <sql id="where_jyqk_base_ckshny">
+        m.djxh = #{djxh, jdbcType=VARCHAR}
+        and m.ckshny between #{nyStart, jdbcType=VARCHAR} and #{nyEnd, jdbcType=VARCHAR}
+    </sql>
+
+    <select id="queryJhtjOfNd" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkJhtjVO">
+        select
+            substr(m.kpny, 1, 4) as nd,
+            sum(m.je_hw) as fzZjeHw,
+            sum(m.se_hw) as fzZseHw,
+            sum(m.je_fw) as fzZjeFw,
+            sum(m.se_fw) as fzZseFw
+        from tl_tssh.atfx_fp_jg_anytjjh m
+        where
+            <include refid="where_jyqk_base_kpny" />
+        group by substr(m.kpny, 1, 4)
+        order by nd
+    </select>
+
+    <select id="queryJhtjOfJd" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkJhtjVO">
+        select
+            substr(m.kpny, 1, 4) as nd,
+            (
+                case when to_number(substr(m.kpny, 5, 2)) &lt;= 3 then '1'
+                when to_number(substr(m.kpny, 5, 2)) &lt;= 6 and to_number(substr(m.kpny, 5, 2)) >= 4 then '2'
+                when to_number(substr(m.kpny, 5, 2)) &lt;= 9 and to_number(substr(m.kpny, 5, 2)) >= 7 then '3'
+                else '4' end
+            ) as jd,
+            sum(m.je_hw) as fzZjeHw,
+            sum(m.se_hw) as fzZseHw,
+            sum(m.je_fw) as fzZjeFw,
+            sum(m.se_fw) as fzZseFw
+        from tl_tssh.atfx_fp_jg_anytjjh m
+        where
+            <include refid="where_jyqk_base_kpny" />
+        group by substr(m.kpny, 1, 4),
+            (
+                case when to_number(substr(m.kpny, 5, 2)) &lt;= 3 then '1'
+                when to_number(substr(m.kpny, 5, 2)) &lt;= 6 and to_number(substr(m.kpny, 5, 2)) >= 4 then '2'
+                when to_number(substr(m.kpny, 5, 2)) &lt;= 9 and to_number(substr(m.kpny, 5, 2)) >= 7 then '3'
+                else '4' end
+            )
+        order by nd, jd
+    </select>
+
+    <select id="queryJhtjOfNy" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkJhtjVO">
+        select
+            m.kpny as ny,
+            m.je_hw as fzZjeHw,
+            m.se_hw as fzZseHw,
+            m.je_fw as fzZjeFw,
+            m.se_fw as fzZseFw
+        from tl_tssh.atfx_fp_jg_anytjjh m
+        where
+            <include refid="where_jyqk_base_kpny" />
+        order by ny
+    </select>
+
+    <select id="queryXstjOfNd" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkXstjVO">
+        select
+            substr(m.kpny, 1, 4) as nd,
+            sum(m.je_nx) as fzZjeNx,
+            sum(m.se_nx) as fzZseNx,
+            sum(m.je_wx) as fzZjeWx,
+            sum(m.se_wx) as fzZseWx,
+            sum(m.je) as fzZje,
+            sum(m.se) as fzZse
+        from tl_tssh.atfx_fp_jg_anytjxs m
+        where
+            <include refid="where_jyqk_base_kpny" />
+        group by substr(m.kpny, 1, 4)
+        order by nd
+    </select>
+
+    <select id="queryXstjOfJd" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkXstjVO">
+        select
+            substr(m.kpny, 1, 4) as nd,
+            (
+                case when to_number(substr(m.kpny, 5, 2)) &lt;= 3 then '1'
+                when to_number(substr(m.kpny, 5, 2)) &lt;= 6 and to_number(substr(m.kpny, 5, 2)) >= 4 then '2'
+                when to_number(substr(m.kpny, 5, 2)) &lt;= 9 and to_number(substr(m.kpny, 5, 2)) >= 7 then '3'
+                else '4' end
+            ) as jd,
+            sum(m.je_nx) as fzZjeNx,
+            sum(m.se_nx) as fzZseNx,
+            sum(m.je_wx) as fzZjeWx,
+            sum(m.se_wx) as fzZseWx,
+            sum(m.je) as fzZje,
+            sum(m.se) as fzZse
+        from tl_tssh.atfx_fp_jg_anytjxs m
+        where
+            <include refid="where_jyqk_base_kpny" />
+        group by substr(m.kpny, 1, 4),
+            (
+                case when to_number(substr(m.kpny, 5, 2)) &lt;= 3 then '1'
+                when to_number(substr(m.kpny, 5, 2)) &lt;= 6 and to_number(substr(m.kpny, 5, 2)) >= 4 then '2'
+                when to_number(substr(m.kpny, 5, 2)) &lt;= 9 and to_number(substr(m.kpny, 5, 2)) >= 7 then '3'
+                else '4' end
+            )
+        order by nd, jd
+    </select>
+
+    <select id="queryXstjOfNy" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkXstjVO">
+        select
+            m.kpny as ny,
+            m.je_nx as fzZjeNx,
+            m.se_nx as fzZseNx,
+            m.je_wx as fzZjeWx,
+            m.se_wx as fzZseWx,
+            m.je as fzZje,
+            m.se as fzZse
+        from tl_tssh.atfx_fp_jg_anytjxs m
+        where
+            <include refid="where_jyqk_base_kpny" />
+        order by ny
+    </select>
+
+    <select id="queryCktjOfNd" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkCktjVO">
+        select
+            substr(m.ckny, 1, 4) as nd,
+            sum(m.bgdfs) as fzZbgdfs,
+            sum(m.hwmxts) as fzZhwmxts,
+            sum(m.mylaj) as fzZmylaj,
+            sum(m.rmblaj) as fzZrmblaj
+        from tl_tssh.atfx_ck_jg_anytj m
+        where
+            <include refid="where_jyqk_base_ckny" />
+        group by substr(m.ckny, 1, 4)
+        order by nd
+    </select>
+
+    <select id="queryCktjOfJd" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkCktjVO">
+        select
+            substr(m.ckny, 1, 4) as nd,
+            <![CDATA[
+            (
+            case when to_number(substr(m.ckny, 5, 2)) <= 3 then '1'
+            when to_number(substr(m.ckny, 5, 2)) <= 6 and to_number(substr(m.ckny, 5, 2)) >= 4 then '2'
+            when to_number(substr(m.ckny, 5, 2)) <= 9 and to_number(substr(m.ckny, 5, 2)) >= 7 then '3'
+            else '4' end
+            ) as jd,
+            ]]>
+            sum(m.bgdfs) as fzZbgdfs,
+            sum(m.hwmxts) as fzZhwmxts,
+            sum(m.mylaj) as fzZmylaj,
+            sum(m.rmblaj) as fzZrmblaj
+        from tl_tssh.atfx_ck_jg_anytj m
+        where
+            <include refid="where_jyqk_base_ckny" />
+        group by substr(m.ckny, 1, 4),
+            <![CDATA[
+            (
+                case when to_number(substr(m.ckny, 5, 2)) <= 3 then '1'
+                when to_number(substr(m.ckny, 5, 2)) <= 6 and to_number(substr(m.ckny, 5, 2)) >= 4 then '2'
+                when to_number(substr(m.ckny, 5, 2)) <= 9 and to_number(substr(m.ckny, 5, 2)) >= 7 then '3'
+                else '4' end
+            )
+            ]]>
+        order by nd, jd
+    </select>
+
+    <select id="queryCktjOfNy" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkCktjVO">
+        select
+            m.ckny as ny,
+            m.bgdfs as fzZbgdfs,
+            m.hwmxts as fzZhwmxts,
+            m.mylaj as fzZmylaj,
+            m.rmblaj as fzZrmblaj
+        from tl_tssh.atfx_ck_jg_anytj m
+        where
+            <include refid="where_jyqk_base_ckny" />
+        order by ny
+    </select>
+
+    <select id="queryTstjOfNd" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkTstjVO">
+        select
+            substr(m.sbny, 1, 4) as nd,
+            sum(m.bgdfs) as fzZbgdfs,
+            sum(m.hwmxts) as fzZhwmxts,
+            sum(m.mylaj) as fzZmylaj,
+            sum(m.rmblaj) as fzZrmblaj,
+            sum(m.tse) as fzZtse,
+            sum(m.mde) as fzZmde,
+            nvl(sum(m.tse), 0) + nvl(sum(m.mde), 0) as fzZtseMde
+        from tl_tssh.atfx_ts_jg_anytj m
+        where
+            <include refid="where_jyqk_base_sbny" />
+        group by substr(m.sbny, 1, 4)
+        order by nd
+    </select>
+
+    <select id="queryTstjOfJd" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkTstjVO">
+        select
+            substr(m.sbny, 1, 4) as nd,
+            <![CDATA[
+            (
+                case when to_number(substr(m.sbny, 5, 2)) <= 3 then '1'
+                when to_number(substr(m.sbny, 5, 2)) <= 6 and to_number(substr(m.sbny, 5, 2)) >= 4 then '2'
+                when to_number(substr(m.sbny, 5, 2)) <= 9 and to_number(substr(m.sbny, 5, 2)) >= 7 then '3'
+                else '4' end
+            ) as jd,
+            ]]>
+            sum(m.bgdfs) as fzZbgdfs,
+            sum(m.hwmxts) as fzZhwmxts,
+            sum(m.mylaj) as fzZmylaj,
+            sum(m.rmblaj) as fzZrmblaj,
+            sum(m.tse) as fzZtse,
+            sum(m.mde) as fzZmde,
+            nvl(sum(m.tse), 0) + nvl(sum(m.mde), 0) as fzZtseMde
+        from tl_tssh.atfx_ts_jg_anytj m
+        where
+            <include refid="where_jyqk_base_sbny" />
+        group by substr(m.sbny, 1, 4),
+            <![CDATA[
+            (
+                case when to_number(substr(m.sbny, 5, 2)) <= 3 then '1'
+                when to_number(substr(m.sbny, 5, 2)) <= 6 and to_number(substr(m.sbny, 5, 2)) >= 4 then '2'
+                when to_number(substr(m.sbny, 5, 2)) <= 9 and to_number(substr(m.sbny, 5, 2)) >= 7 then '3'
+                else '4' end
+            )
+            ]]>
+        order by nd, jd
+    </select>
+
+    <select id="queryTstjOfNy" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkTstjVO">
+        select
+            m.sbny as ny,
+            m.bgdfs as fzZbgdfs,
+            m.hwmxts as fzZhwmxts,
+            m.mylaj as fzZmylaj,
+            m.rmblaj as fzZrmblaj,
+            m.tse as fzZtse,
+            m.mde as fzZmde,
+            nvl(m.tse, 0) + nvl(m.mde, 0) as fzZtseMde
+        from tl_tssh.atfx_ts_jg_anytj m
+        where
+            <include refid="where_jyqk_base_sbny" />
+        order by ny
+    </select>
+
+    <select id="queryShtjOfNd" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkShtjVO">
+        select
+            substr(m.ckshny, 1, 4) as nd,
+            sum(m.ckshjemy) as fzZckshjemy,
+            sum(m.ckshjermb) as fzZckshjermb,
+            sum(m.qzkjrmbje) as fzZqzkjrmbje
+        from tl_tssh.atfx_sh_jg_anytj m
+        where
+            <include refid="where_jyqk_base_ckshny" />
+        group by substr(m.ckshny, 1, 4)
+        order by nd
+    </select>
+
+    <select id="queryShtjOfJd" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkShtjVO">
+        select
+            substr(m.ckshny, 1, 4) as nd,
+            <![CDATA[
+            (
+                case when to_number(substr(m.ckshny, 5, 2)) <= 3 then '1'
+                when to_number(substr(m.ckshny, 5, 2)) <= 6 and to_number(substr(m.ckshny, 5, 2)) >= 4 then '2'
+                when to_number(substr(m.ckshny, 5, 2)) <= 9 and to_number(substr(m.ckshny, 5, 2)) >= 7 then '3'
+                else '4' end
+            ) as jd,
+            ]]>
+            sum(m.ckshjemy) as fzZckshjemy,
+            sum(m.ckshjermb) as fzZckshjermb,
+            sum(m.qzkjrmbje) as fzZqzkjrmbje
+        from tl_tssh.atfx_sh_jg_anytj m
+        where
+            <include refid="where_jyqk_base_ckshny" />
+        group by substr(m.ckshny, 1, 4),
+            <![CDATA[
+            (
+                case when to_number(substr(m.ckshny, 5, 2)) <= 3 then '1'
+                when to_number(substr(m.ckshny, 5, 2)) <= 6 and to_number(substr(m.ckshny, 5, 2)) >= 4 then '2'
+                when to_number(substr(m.ckshny, 5, 2)) <= 9 and to_number(substr(m.ckshny, 5, 2)) >= 7 then '3'
+                else '4' end
+            )
+            ]]>
+        order by nd, jd
+    </select>
+
+    <select id="queryShtjOfNy" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkShtjVO">
+        select
+            m.ckshny as ny,
+            m.ckshjemy as fzZckshjemy,
+            m.ckshjermb as fzZckshjermb,
+            m.qzkjrmbje as fzZqzkjrmbje
+        from tl_tssh.atfx_sh_jg_anytj m
+        where
+            <include refid="where_jyqk_base_ckshny" />
+        order by ny
+    </select>
+
+    <select id="queryJhxxGysZbxqList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkJhxxGysZbxqDaoDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkJhxxGysZbxqVO">
+        select
+            m.gyssbh,
+            min(m.gysmc) as gysmc,
+            <if test="null != sphfwssflhbbm and '' != sphfwssflhbbm">
+                min(m.sphfwssflhbbm) as sphfwssflhbbm,
+                min(m.hwhyslwfwmc) as hwhyslwfwmc,
+            </if>
+            sum(m.je) as fzZje,
+            sum(m.se) as fzZse,
+            round(sum(m.je)*100/(sum(sum(m.je)) over()), 2) as jeZb,
+            min(fjg.gys_sjswjg_dm) as gysSjswjgDm,
+            min(fjg.gys_dsswjg_dm) as gysDsswjgDm,
+            min(fjg.gys_qxswjg_dm) as gysQxswjgDm,
+            min(xz.mc) as gysSsxSwjgmc,
+            TO_CHAR(min(fjg.gys_sckprq), 'YYYY-MM-DD') as gysSckprq,
+            TO_CHAR(min(fjg.gys_sctssbrq), 'YYYY-MM-DD') as gysSctssbrq,
+            min(fjg.gys_bskphs) as gysBskphs,
+            TO_CHAR(min(fjg.gys_bssckprq), 'YYYY-MM-DD') as gysBssckprq,
+            TO_CHAR(min(fjg.gys_djrq), 'YYYY-MM-DD') as gysDjrq,
+            min(fjg.gys_nsrzt_dm) as gysNsrztDm,
+            min(fjg.gys_nsrzt_dm) as gysNsrztMc
+        from tl_tssh.atfx_fp_jg_agystj m
+        left join tl_tssh.atfx_fp_jg_gysjcxx fjg on m.gyssbh = fjg.gyssbh and m.djxh = fjg.djxh
+        left join tl_admin.dm_xzqh xz
+             on xz.dm=case when fjg.gys_qxswjg_dm like '133%' then substr(fjg.gys_qxswjg_dm,2,4) else substr(fjg.gys_qxswjg_dm,2,2) end
+        where
+            <include refid="where_jyqk_base_kpny" />
+            <if test="null != sphfwssflhbbm and '' != sphfwssflhbbm">
+                and m.sphfwssflhbbm = #{sphfwssflhbbm, jdbcType=VARCHAR}
+            </if>
+            <if test="null != gjzList and gjzList.size > 0">
+                and m.gyssbh in
+                <foreach collection="gjzList" item="item" open="(" close=")" separator=", ">
+                    #{item, jdbcType=VARCHAR}
+                </foreach>
+            </if>
+        group by m.gyssbh
+        order by jeZb desc, m.gyssbh
+    </select>
+
+    <select id="queryJhxxSpOrFwZbxqList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkJhxxSpOrFwZbxqDaoDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkJhxxSpOrFwZbxqVO">
+        select
+            m.sphfwssflhbbm,
+            min(m.hwhyslwfwmc) as hwhyslwfwmc,
+            <if test="null != gyssbh and '' != gyssbh">
+                min(m.gyssbh) as gyssbh,
+                min(m.gysmc) as gysmc,
+            </if>
+            sum(m.je) as fzZje,
+            sum(m.se) as fzZse,
+            round(sum(m.je)*100/(sum(sum(m.je)) over()), 2) as jeZb
+        from tl_tssh.atfx_fp_jg_agystj m
+        where
+            <include refid="where_jyqk_base_kpny" />
+            <if test="null != bmStart and '' != bmStart">
+                and m.sphfwssflhbbm like CONCAT(#{bmStart, jdbcType=VARCHAR}, '%')
+            </if>
+            <if test="null != gyssbh and '' != gyssbh">
+                and m.gyssbh = #{gyssbh, jdbcType=VARCHAR}
+            </if>
+            <if test="null != gjzList and gjzList.size > 0">
+                and m.sphfwssflhbbm in
+                <foreach collection="gjzList" item="item" open="(" close=")" separator=", ">
+                    #{item, jdbcType=VARCHAR}
+                </foreach>
+            </if>
+        group by m.sphfwssflhbbm
+        order by jeZb desc, m.sphfwssflhbbm
+    </select>
+
+    <select id="queryXsxxKhZbxqList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkXsxxKhZbxqDaoDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkXsxxKhZbxqVO">
+        select
+            tb.khmc as khmc,
+            <if test="null != sphfwssflhbbm and '' != sphfwssflhbbm">
+                min(tb.sphfwssflhbbm) as sphfwssflhbbm,
+                min(tb.hwhyslwfwmc) as hwhyslwfwmc,
+            </if>
+            sum(tb.je) as fzZje,
+            sum(tb.se) as fzZse,
+            round(sum(tb.je)*100/(sum(sum(tb.je)) over()), 2) as jeZb,
+            min(tb.sfjwkh) as sfjwkh,
+            TO_CHAR(min(fjk.gmf_sckprq), 'YYYY-MM-DD') as gmfSckprq,
+            min(fjk.gmf_gbdq) as gmfGbdq
+        from
+        (
+            (
+            select
+                m.jwkh_mc as khmc,
+                <if test="null != sphfwssflhbbm and '' != sphfwssflhbbm">
+                    m.sphfwssflhbbm as sphfwssflhbbm,
+                    m.hwhyslwfwmc as hwhyslwfwmc,
+                </if>
+                m.je,
+                m.se,
+                '是' as sfjwkh
+            from tl_tssh.atfx_fp_jg_wxkptj m
+            where
+                <include refid="where_jyqk_base_kpny" />
+                <if test="null != sphfwssflhbbm and '' != sphfwssflhbbm">
+                    and m.sphfwssflhbbm = #{sphfwssflhbbm, jdbcType=VARCHAR}
+                </if>
+            )
+        union all
+            (
+                select
+                m.gmfmc as khmc,
+                <if test="null != sphfwssflhbbm and '' != sphfwssflhbbm">
+                    m.sphfwssflhbbm as sphfwssflhbbm,
+                    m.hwhyslwfwmc as hwhyslwfwmc,
+                </if>
+                m.je,
+                m.se,
+                '否' as sfjwkh
+            from tl_tssh.atfx_fp_jg_nxkptj m
+            where
+                <include refid="where_jyqk_base_kpny" />
+                <if test="null != sphfwssflhbbm and '' != sphfwssflhbbm">
+                    and m.sphfwssflhbbm = #{sphfwssflhbbm, jdbcType=VARCHAR}
+                </if>
+            )
+        ) tb
+        left join tl_tssh.atfx_fp_jg_khxx fjk on tb.khmc = fjk.gmf_mc and fjk.djxh = #{djxh, jdbcType=VARCHAR}
+        where
+            1=1
+            <if test="null != gjzList and gjzList.size > 0">
+                and tb.khmc in
+                <foreach collection="gjzList" item="item" open="(" close=")" separator=", ">
+                    #{item, jdbcType=VARCHAR}
+                </foreach>
+            </if>
+        group by tb.khmc
+        order by jeZb desc, tb.khmc
+    </select>
+
+    <select id="queryXsxxSpZbxqList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkXsxxSpZbxqDaoDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkXsxxSpZbxqVO" >
+        select
+            tb.sphfwssflhbbm as sphfwssflhbbm,
+            min(tb.hwhyslwfwmc) as hwhyslwfwmc,
+            <if test="null != khmc and '' != khmc">
+                min(tb.khmc) as khmc,
+                min(tb.sfjwkh) as sfjwkh,
+            </if>
+            sum(tb.je) as fzZje,
+            sum(tb.se) as fzZse,
+            round(sum(tb.je)*100/(sum(sum(tb.je)) over()), 2) as jeZb
+        from
+        (
+            (
+            select
+                <if test="null != khmc and '' != khmc">
+                    m.jwkh_mc as khmc,
+                </if>
+                m.sphfwssflhbbm as sphfwssflhbbm,
+                m.hwhyslwfwmc as hwhyslwfwmc,
+                m.je,
+                m.se,
+                '是' as sfjwkh
+            from tl_tssh.atfx_fp_jg_wxkptj m
+            where
+                <include refid="where_jyqk_base_kpny" />
+                <if test="null != khmc and '' != khmc">
+                    and m.jwkh_mc = #{khmc, jdbcType=VARCHAR}
+                </if>
+            )
+            union all
+            (
+            select
+                <if test="null != khmc and '' != khmc">
+                    m.gmfmc as khmc,
+                </if>
+                m.sphfwssflhbbm as sphfwssflhbbm,
+                m.hwhyslwfwmc as hwhyslwfwmc,
+                m.je,
+                m.se,
+                '否' as sfjwkh
+            from tl_tssh.atfx_fp_jg_nxkptj m
+            where
+                <include refid="where_jyqk_base_kpny" />
+                <if test="null != khmc and '' != khmc">
+                    and m.gmfmc = #{khmc, jdbcType=VARCHAR}
+                </if>
+            )
+        ) tb
+        where
+            1=1
+            <if test="null != gjzList and gjzList.size > 0">
+                and tb.sphfwssflhbbm in
+                <foreach collection="gjzList" item="item" open="(" close=")" separator=", ">
+                    #{item, jdbcType=VARCHAR}
+                </foreach>
+            </if>
+        group by tb.sphfwssflhbbm
+        order by jeZb desc, tb.sphfwssflhbbm
+    </select>
+
+    <select id="queryCkxxMulZbxqList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkCkxxMulZbxqDaoDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkCkxxMulZbxqVO" >
+        select
+            ${bmCol} as bm,
+            min(${mcCol}) as mc,
+            sum(m.rmblaj) as fzZckeRmb,
+            sum(m.mylaj) as fzZckeUsd,
+            CASE
+                WHEN SUM(SUM(m.rmblaj)) OVER() = 0 THEN 0
+                ELSE ROUND(SUM(m.rmblaj) * 100 / (SUM(SUM(m.rmblaj)) OVER()), 2)
+            END AS ckeZb
+        from tl_tssh.${mulTable} m
+        where
+            <include refid="where_jyqk_base_ckny" />
+            <if test="null != gjzList and gjzList.size > 0">
+                and ${bmCol} in
+                <foreach collection="gjzList" item="item" open="(" close=")" separator=", ">
+                    #{item, jdbcType=VARCHAR}
+                </foreach>
+            </if>
+        group by ${bmCol}
+        order by ckeZb desc, ${bmCol}
+    </select>
+
+    <select id="queryCkxxCkspZbxqList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkCkxxCkspZbxqVO" >
+        select
+            m.cksp_dm as bm,
+            min(m.ckspmc) as mc,
+            sum(m.rmblaj) as fzZckeRmb,
+            sum(m.mylaj) as fzZckeUsd,
+            CASE
+                WHEN SUM(SUM(m.rmblaj)) OVER() = 0 THEN NULL
+                ELSE ROUND(SUM(m.rmblaj) * 100 / (SUM(SUM(m.rmblaj)) OVER()), 2)
+            END AS ckeZb,
+            TO_CHAR(min(jjs.scckrq), 'YYYY-MM-DD') as scckrq,
+            TO_CHAR(min(jjs.sctssbrq), 'YYYY-MM-DD') as sctssbrq
+        from tl_tssh.atfx_ck_jg_acksptj m
+        left join tl_tssh.atfx_jc_jg_spscck jjs on m.djxh = jjs.djxh and substr(m.cksp_dm, 1, 4) = jjs.cksp_dm
+        where
+            <include refid="where_jyqk_base_ckny" />
+            <if test="null != gjzList and gjzList.size > 0">
+                and m.cksp_dm in
+                <foreach collection="gjzList" item="item" open="(" close=")" separator=", ">
+                    #{item, jdbcType=VARCHAR}
+                </foreach>
+            </if>
+        group by m.cksp_dm
+        order by ckeZb desc, m.cksp_dm
+    </select>
+
+    <select id="queryCkxxCkkhZbxqList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkCkxxCkkhZbxqVO" >
+        select
+            m.jwkh_mc as mc,
+            sum(m.rmblaj) as fzZckeRmb,
+            sum(m.mylaj) as fzZckeUsd,
+            CASE
+                WHEN SUM(SUM(m.rmblaj)) OVER() = 0 THEN NULL
+                ELSE ROUND(SUM(m.rmblaj) * 100 / (SUM(SUM(m.rmblaj)) OVER()), 2)
+            END AS ckeZb,
+            TO_CHAR(min(fjk.gmf_sckprq), 'YYYY-MM-DD') as gmfSckprq,
+            min(fjk.gmf_gbdq) as gmfGbdq
+        from tl_tssh.atfx_ck_jg_akhtj m
+        left join tl_tssh.atfx_fp_jg_khxx fjk on m.djxh = fjk.djxh and m.jwkh_mc = fjk.gmf_mc
+        where
+            <include refid="where_jyqk_base_ckny" />
+            <if test="null != gjzList and gjzList.size > 0">
+                and m.jwkh_mc in
+                <foreach collection="gjzList" item="item" open="(" close=")" separator=", ">
+                    #{item, jdbcType=VARCHAR}
+                </foreach>
+            </if>
+        group by m.jwkh_mc
+        order by ckeZb desc, m.jwkh_mc
+    </select>
+
+    <select id="queryTsxxCkspZbxqList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkTsxxCkspZbxqVO" >
+        select
+            m.cksp_dm as ckspDm,
+            min(m.ckspmc) as ckspmc,
+            sum(m.mylaj) as fzZmylaj,
+            sum(m.jsje) as fzZjsje,
+            nvl(sum(m.tse), 0) + nvl(sum(m.mde), 0) as fzZtseMde,
+            CASE
+                WHEN SUM(nvl(sum(m.tse), 0) + nvl(sum(m.mde), 0)) OVER() = 0 THEN 0
+                ELSE ROUND(
+                (nvl(sum(m.tse), 0) + nvl(sum(m.mde), 0)) * 100 /SUM(nvl(sum(m.tse), 0) + nvl(sum(m.mde), 0)) OVER(),2)
+            END AS zb,
+            TO_CHAR(min(jjs.scckrq), 'YYYY-MM-DD') as scckrq,
+            TO_CHAR(min(jjs.sctssbrq), 'YYYY-MM-DD') as sctssbrq
+        from tl_tssh.atfx_ts_jg_acksptj m
+        left join tl_tssh.atfx_jc_jg_spscck jjs on m.djxh = jjs.djxh and substr(m.cksp_dm, 1, 4) = jjs.cksp_dm
+        where
+            <include refid="where_jyqk_base_sbny" />
+        group by m.cksp_dm
+        order by zb desc, m.cksp_dm
+    </select>
+
+    <select id="queryTsxxGhsZbxqList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkTsxxGhsZbxqVO" >
+        select
+            m.gyssbh,
+            min(m.gysmc) as gysmc,
+            sum(m.jsje) as fzZjsje,
+            sum(m.tse) as fzZtse,
+            CASE
+                WHEN SUM(SUM(m.tse)) OVER() = 0 THEN NULL
+                ELSE ROUND(SUM(m.tse) * 100 / (SUM(SUM(m.tse)) OVER()), 2)
+            END AS zb,
+            min(fjg.gys_sjswjg_dm) as gysSjswjgDm,
+            min(fjg.gys_dsswjg_dm) as gysDsswjgDm,
+            min(fjg.gys_qxswjg_dm) as gysQxswjgDm,
+            min(xz.mc) as gysSsxSwjgmc,
+            TO_CHAR(min(fjg.gys_sckprq), 'YYYY-MM-DD') as gysSckprq,
+            TO_CHAR(min(fjg.gys_sctssbrq), 'YYYY-MM-DD') as gysSctssbrq,
+            min(fjg.gys_bskphs) as gysBskphs,
+            TO_CHAR(min(fjg.gys_bssckprq), 'YYYY-MM-DD') as gysBssckprq,
+            TO_CHAR(min(fjg.gys_djrq), 'YYYY-MM-DD') as gysDjrq,
+            min(fjg.gys_nsrzt_dm) as gysNsrztDm
+        from tl_tssh.atfx_ts_jg_agystj m
+        left join tl_tssh.atfx_fp_jg_gysjcxx fjg on m.gyssbh = fjg.gyssbh and m.djxh = fjg.djxh
+        left join tl_admin.dm_xzqh xz
+                on xz.dm=case when fjg.gys_qxswjg_dm like '133%' then substr(fjg.gys_qxswjg_dm,2,4) else substr(fjg.gys_qxswjg_dm,2,2) end
+        where
+            <include refid="where_jyqk_base_sbny" />
+        group by m.gyssbh
+        order by zb desc, m.gyssbh
+    </select>
+
+    <select id="queryTsxxHydZbxqList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkTsxxHydZbxqVO" >
+        select
+            (case
+                when fjg.gys_qxswjg_dm like '133%'
+                then substr(fjg.gys_qxswjg_dm,2,4)
+                else substr(fjg.gys_qxswjg_dm,2,2)
+                end)||'-'||xzqh.mc as swjgDm,
+            sum(m.jsje) as fzZjsje,
+            sum(m.tse) as fzZtse,
+            CASE
+                WHEN SUM(SUM(m.tse)) OVER() = 0 THEN 0
+                ELSE ROUND(SUM(m.tse) * 100 / (SUM(SUM(m.tse)) OVER()), 2)
+            END AS zb
+        from tl_tssh.atfx_ts_jg_agystj m
+        join tl_tssh.atfx_fp_jg_gysjcxx fjg on m.gyssbh = fjg.gyssbh and m.djxh = fjg.djxh
+        left join tl_admin.dm_xzqh xzqh on xzqh.dm=
+        (case
+            when fjg.gys_qxswjg_dm like '133%'
+            then substr(fjg.gys_qxswjg_dm,2,4)
+            else substr(fjg.gys_qxswjg_dm,2,2)
+            end)
+        where
+            <include refid="where_jyqk_base_sbny" />
+        group by
+            (case
+            when fjg.gys_qxswjg_dm like '133%'
+            then substr(fjg.gys_qxswjg_dm,2,4)
+            else substr(fjg.gys_qxswjg_dm,2,2)
+            end)||'-'||xzqh.mc
+        order by zb desc, swjgDm
+    </select>
+
+    <select id="queryShxxShgbZbxqList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkShxxShgbZbxqVO" >
+        select
+            m.hggjhdqsz_dm as hggjhdqszDm,
+            sum(m.ckshjemy) as fzZckshjemy,
+            sum(m.ckshjermb) as fzZckshjermb,
+            sum(case lower(CKSHHBZM_DM) when 'cny' then m.ckshjermb else 0 end) as fzZqzkjrmb,
+            CASE
+                WHEN SUM(SUM(m.ckshjermb)) OVER() = 0 THEN 0
+                ELSE ROUND(SUM(m.ckshjermb) * 100 / (SUM(SUM(m.ckshjermb)) OVER()), 2)
+            END AS zb
+        from tl_tssh.atfx_sh_jg_afhgjtj m
+        where
+            <include refid="where_jyqk_base_ckshny" />
+        group by m.hggjhdqsz_dm
+        order by zb desc, m.hggjhdqsz_dm
+    </select>
+
+    <select id="queryShxxShbzZbxqList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxJyqkBaseDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxJyqkShxxShbzZbxqVO" >
+        select
+            m.ckshhbzm_dm as ckshhbzmDm,
+            sum(m.ckshjemy) as fzZckshjemy,
+            sum(m.ckshjermb) as fzZckshjermb,
+            CASE
+                WHEN SUM(SUM(m.ckshjermb)) OVER() = 0 THEN 0
+                ELSE ROUND(SUM(m.ckshjermb) * 100 / (SUM(SUM(m.ckshjermb)) OVER()), 2)
+            END AS zb
+        from tl_tssh.atfx_sh_jg_afhgjtj m
+        where
+            <include refid="where_jyqk_base_ckshny" />
+        group by m.ckshhbzm_dm
+        order by zb desc, m.ckshhbzm_dm
+    </select>
+
+</mapper>

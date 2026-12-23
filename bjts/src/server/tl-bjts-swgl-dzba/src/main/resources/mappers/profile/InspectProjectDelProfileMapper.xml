@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.InspectProjectDelProfileMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.InspectProjectDelProfile">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="NSRSBH" jdbcType="VARCHAR" property="nsrsbh" />
+    <result column="NSRMC" jdbcType="VARCHAR" property="nsrmc" />
+    <result column="QYHGDM" jdbcType="VARCHAR" property="qyhgdm" />
+    <result column="SWJGDM" jdbcType="VARCHAR" property="swjgdm" />
+    <result column="QYLX" jdbcType="CHAR" property="qylx" />
+    <result column="FLGLCD" jdbcType="CHAR" property="flglcd" />
+    <result column="BALX" jdbcType="CHAR" property="balx" />
+    <result column="YEAR" jdbcType="VARCHAR" property="year" />
+    <result column="SOURCE" jdbcType="CHAR" property="source" />
+    <result column="STATUS" jdbcType="CHAR" property="status" />
+    <result column="APPROVE_TIME" jdbcType="TIMESTAMP" property="approveTime" />
+    <result column="DEADLINE" jdbcType="DATE" property="deadline" />
+    <result column="YWBS" jdbcType="DECIMAL" property="ywbs" />
+    <result column="INSPECTOR" jdbcType="VARCHAR" property="inspector" />
+    <result column="INSPECT_TIME" jdbcType="TIMESTAMP" property="inspectTime" />
+    <result column="INSPECT_NOTE" jdbcType="VARCHAR" property="inspectNote" />
+    <result column="PROJECT_RESULT" jdbcType="CHAR" property="projectResult" />
+    <result column="REVIEWER" jdbcType="VARCHAR" property="reviewer" />
+    <result column="REVIEW_TIME" jdbcType="TIMESTAMP" property="reviewTime" />
+    <result column="REVIEW_NOTE" jdbcType="VARCHAR" property="reviewNote" />
+    <result column="ISSUER" jdbcType="VARCHAR" property="issuer" />
+    <result column="ISSUE_TIME" jdbcType="TIMESTAMP" property="issueTime" />
+    <result column="VOID_FLAG" jdbcType="CHAR" property="voidFlag" />
+    <result column="VOIDER" jdbcType="VARCHAR" property="voider" />
+    <result column="VOID_TIME" jdbcType="TIMESTAMP" property="voidTime" />
+    <result column="RECEIPT_FLAG" jdbcType="CHAR" property="receiptFlag" />
+    <result column="RECEIPT_TIME" jdbcType="TIMESTAMP" property="receiptTime" />
+    <result column="QYGM" jdbcType="VARCHAR" property="qygm" />
+    <result column="YWCCBL" jdbcType="DECIMAL" property="ywccbl" />
+    <result column="LXR" jdbcType="VARCHAR" property="lxr" />
+    <result column="LXDH" jdbcType="VARCHAR" property="lxdh" />
+    <result column="CJSJ" jdbcType="TIMESTAMP" property="cjsj" />
+    <result column="XGSJ" jdbcType="TIMESTAMP" property="xgsj" />
+    <result column="NOTE" jdbcType="VARCHAR" property="note" />
+  </resultMap>
+</mapper>

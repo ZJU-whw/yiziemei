@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.qtyw.SbFlpdFpsqbMapper" >
+
+  <select id="selectHisMx" resultType="map" parameterType="map">
+   select a.*  from (
+      SELECT SQFPGLLB_DM,SQFPYY,SQFPYY_DM from HX_CKTS.CKTS_QT_QYGLLBFPPD_JGB
+      WHERE  LCSLID=#{lcslid}
+      ) a
+    where rownum = 1
+  </select>
+
+</mapper>

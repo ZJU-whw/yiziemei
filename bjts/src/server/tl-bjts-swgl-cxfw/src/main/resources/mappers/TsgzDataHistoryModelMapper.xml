@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.TsgzDataHistoryModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.cxfw.model.domain.TsgzDataHistoryModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <result column="DATA_DATE" property="dataDate" jdbcType="VARCHAR" />
+    <result column="SWJG_DM" property="swjgDm" jdbcType="VARCHAR" />
+    <result column="AREA" property="area" jdbcType="CHAR" />
+    <result column="SCREEN_LEVEL" property="screenLevel" jdbcType="CHAR" />
+    <result column="TABLE_SEQ" property="tableSeq" jdbcType="DECIMAL" />
+    <result column="UPTIME" property="uptime" jdbcType="TIMESTAMP" />
+    <result column="REMARK" property="remark" jdbcType="VARCHAR" />
+    <result column="CONTENT" property="content" jdbcType="CLOB" />
+  </resultMap>
+
+  <select id="existData" parameterType="com.tl.bjts.swgl.cxfw.model.domain.TsgzDataHistoryModel"
+          resultType="com.tl.bjts.swgl.cxfw.model.domain.TsgzDataHistoryModel">
+    SELECT DATA_DATE,SWJG_DM,AREA,SCREEN_LEVEL,TABLE_SEQ,UPTIME,REMARK
+    FROM TL_TSSH.TSGZ_DATA_HISTORY
+    WHERE DATA_DATE = #{dataDate,jdbcType=VARCHAR}
+      AND SWJG_DM = #{swjgDm,jdbcType=VARCHAR}
+      AND AREA = #{area,jdbcType=CHAR}
+      AND SCREEN_LEVEL = #{screenLevel,jdbcType=CHAR}
+      AND TABLE_SEQ = #{tableSeq,jdbcType=INTEGER}
+  </select>
+
+  <insert id="insertData" parameterType="com.tl.bjts.swgl.cxfw.model.domain.TsgzDataHistoryModel">
+    INSERT INTO TL_TSSH.TSGZ_DATA_HISTORY
+      (DATA_DATE, SWJG_DM, AREA, SCREEN_LEVEL, TABLE_SEQ, CONTENT, UPTIME, REMARK)
+    VALUES (#{dataDate,jdbcType=VARCHAR},#{swjgDm,jdbcType=VARCHAR}, #{area,jdbcType=CHAR},
+            #{screenLevel,jdbcType=CHAR}, #{tableSeq,jdbcType=INTEGER},
+            #{content,jdbcType=CLOB}, #{uptime,jdbcType=TIMESTAMP},
+            #{remark,jdbcType=VARCHAR})
+  </insert>
+
+  <update id="updateData" parameterType="com.tl.bjts.swgl.cxfw.model.domain.TsgzDataHistoryModel">
+    UPDATE TL_TSSH.TSGZ_DATA_HISTORY SET CONTENT = #{content,jdbcType=CLOB},
+                                 UPTIME = #{uptime,jdbcType=TIMESTAMP}
+    WHERE DATA_DATE = #{dataDate,jdbcType=VARCHAR}
+      AND SWJG_DM = #{swjgDm,jdbcType=VARCHAR}
+      AND AREA = #{area,jdbcType=CHAR}
+      AND SCREEN_LEVEL = #{screenLevel,jdbcType=CHAR}
+      AND TABLE_SEQ = #{tableSeq,jdbcType=INTEGER}
+  </update>
+</mapper>

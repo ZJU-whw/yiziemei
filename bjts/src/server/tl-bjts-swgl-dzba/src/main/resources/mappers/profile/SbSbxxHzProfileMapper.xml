@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.SbSbxxHzProfileMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.SbSbxxHzProfile">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="UUID" jdbcType="VARCHAR" property="uuid" />
+    <result column="NSRDZDAH" jdbcType="DECIMAL" property="nsrdzdah" />
+    <result column="SBYWB_DM" jdbcType="VARCHAR" property="sbywbDm" />
+    <result column="SSSQ" jdbcType="CHAR" property="sssq" />
+    <result column="SBPC" jdbcType="DECIMAL" property="sbpc" />
+    <result column="SBRQ" jdbcType="DATE" property="sbrq" />
+    <result column="SBZT_DM" jdbcType="CHAR" property="sbztDm" />
+    <result column="LZHJ" jdbcType="VARCHAR" property="lzhj" />
+    <result column="FKRQ" jdbcType="DATE" property="fkrq" />
+    <result column="FKXX" jdbcType="VARCHAR" property="fkxx" />
+    <result column="FJSL" jdbcType="DECIMAL" property="fjsl" />
+    <result column="QYBJ" jdbcType="CHAR" property="qybj" />
+    <result column="BZ" jdbcType="VARCHAR" property="bz" />
+    <result column="CJRQ" jdbcType="DATE" property="cjrq" />
+    <result column="XGRQ" jdbcType="DATE" property="xgrq" />
+    <result column="TQBZ" jdbcType="VARCHAR" property="tqbz" />
+    <result column="TQSJ" jdbcType="DATE" property="tqsj" />
+    <result column="TQCS" jdbcType="DECIMAL" property="tqcs" />
+    <result column="SBYY" jdbcType="VARCHAR" property="sbyy" />
+    <result column="YXJ" jdbcType="DECIMAL" property="yxj" />
+    <result column="SBSJ" jdbcType="DATE" property="sbsj" />
+    <result column="TBSJ" jdbcType="DATE" property="tbsj" />
+    <result column="LCSLID" jdbcType="VARCHAR" property="lcslid" />
+    <result column="TBCS" jdbcType="DECIMAL" property="tbcs" />
+    <result column="SBZL_DM" jdbcType="VARCHAR" property="sbzlDm" />
+    <result column="SBTYPE" jdbcType="VARCHAR" property="sbtype" />
+    <result column="YSBZ" jdbcType="VARCHAR" property="ysbz" />
+    <result column="YSTQSJ" jdbcType="DATE" property="ystqsj" />
+    <result column="YSWCSJ" jdbcType="DATE" property="yswcsj" />
+    <result column="YSTQCS" jdbcType="DECIMAL" property="ystqcs" />
+    <result column="BWZY" jdbcType="VARCHAR" property="bwzy" />
+    <result column="YSJG" jdbcType="CHAR" property="ysjg" />
+    <result column="SBR" jdbcType="VARCHAR" property="sbr" />
+    <result column="SBFS" jdbcType="CHAR" property="sbfs" />
+    <result column="SBCS" jdbcType="DECIMAL" property="sbcs" />
+    <result column="ZZSBB" jdbcType="CHAR" property="zzsbb" />
+    <result column="SBTMSE" jdbcType="DECIMAL" property="sbtmse" />
+  </resultMap>
+</mapper>

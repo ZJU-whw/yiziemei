@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.InspectYearMapper">
+
+    <!--    查询年度单证核查立项过滤条件      -->
+    <sql id="listInspectProjectWhere" >
+        <where>
+            and pt.status != '0' and pt.swjgdm like  #{swjgdm,jdbcType=VARCHAR} || '%'
+            <if test="nsrsbh != null and nsrsbh!=''  ">
+                and pt.nsrsbh = #{nsrsbh,jdbcType=VARCHAR}
+            </if>
+            <!-- 立项日期起  -->
+            <if test="lxrqQ != null   ">
+                and pt.approve_time >= #{lxrqQ}
+            </if>
+            <!-- 立项日期止  -->
+            <if test="lxrqZ != null   ">
+                and  #{lxrqZ} + numtodsinterval(1,'day') > pt.approve_time
+            </if>
+        </where>
+    </sql>
+
+    <!--    查询年度单证核查-项目出口业务过滤条件      -->
+    <sql id="listProjectBusinessWhere" >
+        <where>
+            and st.status >= '3' and st.swjgdm like  #{swjgdm,jdbcType=VARCHAR} || '%'
+            <if test="entryId != null and entryId!=''  ">
+                and st.entryId = #{entryId}
+            </if>
+            <if test="nsrsbh != null and nsrsbh!=''  ">
+                and st.nsrsbh = #{nsrsbh}
+            </if>
+            <if test="ckrqq != null   ">
+                and bgd.e_date >= #{ckrqq}
+            </if>
+            <if test="ckrqz != null   ">
+                and  #{ckrqz} + numtodsinterval(1,'day') > bgd.e_date
+            </if>
+            <if test="reportTimeDate != null ">
+                and st.reportTime >= #{reportTimeDate}
+            </if>
+            <if test="busid != null and busid!='' ">
+                and st.id=#{busid}
+            </if>
+        </where>
+    </sql>
+
+    <!--  年度单证核查立项-查询列表 -->
+    <select id="listInspectYearProject" parameterType="com.tl.bjts.swgl.cxfw.model.dto.tzapi.InspectYearQueryDTO"
+            resultType="com.tl.bjts.swgl.cxfw.model.dto.tzapi.InspectYearProjectVO">
+        select main.* from(
+            select pt.id,pt.swjgdm,swjg.swjg_jc as swjgmc,nsrsbh,nsrmc,qyhgdm,qylx,flglcd,year,
+                   balx,status,status as statusName,approve_time as approveTime,deadline,
+                   receipt_time as receiptTime,qygm,inspector,pt.ywbs,
+                   inspect_time as inspectTime,project_result as projectResult,
+                    reviewer,review_time as reviewTime,issue_time as issueTime,pt.inspect_note as inspectNote,
+                    pt.receipt_flag as receiptFlag,pt.receipt_flag as receiptFlagName
+            from edoc_inspect_project pt
+            left join dm_swjg swjg on (pt.swjgdm = swjg.swjg_dm)
+        <include refid="listInspectProjectWhere" />
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql ==''  ">
+            order by main.id desc
+        </if>
+    </select>
+    <select id="listProjectBusiness" resultType="com.tl.bjts.swgl.cxfw.model.dto.tzapi.ProjectBusinessVO">
+        select main.* from (
+        select st.*, bgd.e_date as ckrq from (
+        select bus.id,pro.nsrsbh,pro.nsrmc,bus.sbywzl,bus.sbnypc,bus.entry_id as entryId,bus.status,
+        bus.status as statusName,bus.report_time as reportTime,bus.examine_time as examineTime,
+        bus.range,bus.back_count as backCount,bus.back_reason as backReason,bus.ywlx_code as ywlxCode,bus.sbrq,
+        bus.back_time as backTime,bus.examine_result as examineResult,bus.examine_note as examineNote,
+        bus.dzqqbz,bus.dzqqbz as dzqqbzName,pro.swjgdm
+        from edoc_inspect_project pro,edoc_inspect_business bus
+        where pro.id = #{id,jdbcType=BIGINT} and pro.id =  bus.project_id ) st
+        left join edoc_entry_main bgd  on (st.nsrsbh = bgd.nsrsbh and st.entryId = bgd.entry_id)
+        <include refid="listProjectBusinessWhere" />
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql ==''  ">
+            order by main.ckrq desc
+        </if>
+    </select>
+
+    <select id="queryBusinessDocList" resultType="com.tl.bjts.swgl.cxfw.model.dto.tzapi.DzbaClientFileVo">
+        select a.id as docid,
+               a.edoc_id as edocId,
+               y.name,
+               a.edoc_state as state,
+               t.name as edocTypeName,
+               a.edoc_type_sub as edocTypeCode,
+               a.dzdl
+        from EDOC_CATALOG_SECOND a
+                 inner join EDOC_INSPECT_BUSINESS e  on  a.entry_id=e.entry_Id
+                 inner join EDOC_INSPECT_PROJECT p on p.id = e.project_id
+                 inner join dm_catalog t on t.code=a.edoc_type_sub
+                 inner join dm_catalog y on y.code=substr(a.edoc_type_sub,0,2)
+        where  p.swjgdm like #{qxdm}||'%'
+        <if test="busid != null ">
+            and  e.id=#{busid}
+        </if>
+        <if test="docid != null ">
+            and  a.id=#{docid}
+        </if>
+        order by a.id
+    </select>
+
+    <sql id="listInspectWhere" >
+        <where>
+            <if test="bussid != null">
+                and pt.id = #{bussid}
+            </if>
+            <if test="swjgdm != null and swjgdm!=''">
+                and pt.swjgdm like  #{swjgdm,jdbcType=VARCHAR}||'%'
+            </if>
+            <if test="nsrsbh != null and nsrsbh!=''  ">
+                and pt.nsrsbh = #{nsrsbh,jdbcType=VARCHAR}
+            </if>
+            <if test="reportTimeDate != null   ">
+                and pt.report_time  >= #{reportTimeDate}
+            </if>
+            <if test="entryId != null and entryId!=''  ">
+                and pt.entry_id like '%' || #{entryId,jdbcType=VARCHAR}
+            </if>
+            <if test="ckrqq != null   ">
+                and eem.e_date >= #{ckrqq}
+            </if>
+            <if test="ckrqz != null   ">
+                and  #{ckrqz} + numtodsinterval(1,'day') > eem.e_date
+            </if>
+            <!--  已作废标志为"未作废"  -->
+            and nvl(pt.void_flag,'0') = '0'
+            <!--  排除未下达的任务  -->
+            and pt.status != '0'
+        </where>
+    </sql>
+
+    <select id="listInspectDailyQuery" resultType="com.tl.bjts.swgl.cxfw.model.dto.tzapi.ProjectBusinessVO">
+        select main.* from(
+        select pt.id,pt.nsrsbh,pt.nsrmc,pt.sbywzl,pt.sbywzl as sbywzlName,pt.sbnypc,pt.entry_id as entryId,pt.status,pt.status as statusName,pt.releaser,pt.swjgdm,swjg.swjg_jc as swjgmc,
+        pt.release_time as releaseTime,pt.report_time as reportTime,pt.overdule,pt.yjsl,pt.je,pt.se,pt.examiner,pt.examine_time as examineTime,
+        pt.examine_result as examineResult,pt.examine_note as examineNote,pt.range,pt.ywlx_code as ywlxCode,pt.back_count as backCount,pt.back_reason as backReason,
+        pt.sbrq,trim(tsjsfs_chg) as tsjsfsChg,eem.e_date as ckrq,pt.dzqqbz,pt.dzqqbz as dzqqbzName
+        from edoc_examine_business pt
+        left join dm_swjg swjg on (pt.swjgdm = swjg.swjg_dm)
+        left join edoc_entry_main eem on (pt.nsrsbh = eem.nsrsbh and pt.entry_id = eem.entry_id)
+        <include refid="listInspectWhere" />
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql ==''  ">
+            order by main.id desc
+        </if>
+    </select>
+    <select id="queryInspectDailyDocList" resultType="com.tl.bjts.swgl.cxfw.model.dto.tzapi.DzbaClientFileVo">
+        select a.id as docid,
+        a.edoc_id as edocId,
+        y.name,
+        a.edoc_state as state,
+        t.name as edocTypeName,
+        a.edoc_type_sub as edocTypeCode,
+        a.dzdl
+        from EDOC_CATALOG_SECOND a
+        inner join EDOC_EXAMINE_BUSINESS e  on  a.entry_id=e.entry_Id
+        inner join dm_catalog t on t.code=a.edoc_type_sub
+        inner join dm_catalog y on y.code=substr(a.edoc_type_sub,0,2)
+        where  e.swjgdm like #{qxdm}||'%'
+        <if test="busid != null ">
+            and  e.id=#{busid}
+        </if>
+        <if test="docid != null ">
+            and  a.id=#{docid}
+        </if>
+        order by a.id
+    </select>
+
+</mapper>

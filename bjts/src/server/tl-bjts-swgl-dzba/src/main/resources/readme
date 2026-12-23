@@ -1,0 +1,67 @@
+ 任务处理逻辑
+  一.产生任务
+         1、外网主动推送产生：
+        //task_type = 001 (资格申请的时候)   根据rwhash 判断落地rwgl_external{mainid,tblname}表(req_count=0),和生成edoc_apply表  返回taskid
+        //task_type = 004 (单证备案目录报送)   根据rwhash 判断落地rwgl_external表，返回taskid
+        //task_type = 006 (核查资料报送)   根据rwhash 判断落地rwgl_external表
+        2、内网产生（在RecordSchedule中）：
+        //备案任务生成: task_type=003
+        *   1、触发器(申报状态由2开头改为3开头)产生的sbid（处理生产免抵退、外贸免退税、外综服），生成备案任务触发表记录
+        *   2、定时任务处理下述表，根据sbid查询tl_bjts下的sb_sbxx_hz表，以及申报明细数据：
+         *                            3.0 版本                              4.0版本
+        生产（金额）               ls_sb_sc_tssb  (USD_AMT)             ckts_sb_mdt_tssb_lsb(MYLAJ)
+        生产（税额）               ls_sb_sc_tssb  (TS_AMT)              ckts_sb_mdt_tssb_lsb(MDTSE)
+        外贸（金额）               ls_sb_wm_tsck(USD_AMT)               ckts_sb_mts_tssb_lsb(MYLAJ)
+        外贸（税额）               ls_sb_wm_tsjh(TS_AMT)                ckts_sb_mts_tsjh_lsb(TSE)
+        外综服（金额）             ls_sb_wzf_tssb(USD_AMT)              ckts_sb_db_tssb_lsb(MYLAJ)
+        外综服（税额）             ls_sb_wzf_tssb(TS_AMT)               ckts_sb_db_tssb_lsb(TSE)
+
+       //生成备案任务核心逻辑
+        * 1、生成备案任务表edoc_record_task数据
+        * 2、生成edoc_catalog_first表数据
+        * 3、生成任务记录(任务请求参数格式为{tblname:edoc_record_task，mainid:备案任务表的主键})
+        * 4、生成单证备案类型范围表
+
+        //核查任务退回：task_type=008
+        //申报撤回：task_type=009
+         *   (1)、触发器(申报状态由3开头改为1开头)产生的sbid（处理生产免抵退、外贸免退税），生成备案任务触发表记录
+         *   (2)、数据库触发器产生申报撤回的任务，程序清除该笔nsrsbh+sbywzl+sbnypc的备案任务+备案业务+单证目录索引(如果存在)+单证文件(如果存在)+核查相关表(如果存在)：
+
+  二.处理任务
+        //任务线程池处理：
+
+        // 获取单证备案任务     task_type = 003  提取出请求参数，解析出mainid,tblname,sbid,查询edoc_record_task表数据是否存在数据，如果不存在，更新rwgl_external中task_status=9,然后continue，
+        //                      如果存在，查询出数据组装成响应的报文，回写到wgl_external表的响应参数、update_time、task_status=9等，
+
+        //获取单证核查任务       task_type = 005  提取出请求参数，解析出mainid,tblname，查询edoc_inspect_task，逻辑与上面一致
+
+        //单证备案目录报送  task_type = 004, 对请求进行解析 ，落地edoc_catalog_second和edoc_file_info表，更新edoc_record_task备案状态和备案时间
+
+        //单证任务撤销  task_type = 007, 对请求进行解析 ，删除edoc_catalog_second和edoc_file_info表，更新edoc_record_task备案状态
+
+        //核查资料报送  task_type = 006 对请求进行解析 ，然后入库
+  三.外网获取任务结果
+        //task_type=003 (获取单证备案任务)  根据nsrsbh和task_type=003，task_status=9,fetch_flag = 'N'查询 rwgl_external表的响应参数字段,如果有，则取出响应参数，然后组装成列表
+        //               否则data为空，设置first_time,last_tme,req_count+1
+        //task_type=005 (获取单证核查任务) 根据nsrsbh和task_type=005，task_status=9,fetch_flag = 'N'查询 rwgl_external表的响应参数字段,如果有，则取出响应参数，然后组装成列表
+        //              否则data为空，设置first_time,last_tme,req_count+1
+
+        //根据taskid获取响应参数，如果有则取出，否则data为空，同时设置last_tme,req_count+1,fetch_flag，包括以下：
+               1、资格申请     实时从资格申请表获取数据，如果审核状态不是"审核"，则写入响应参数。
+               2、获取单证备案任务     用于关闭该任务，下次根据nsrsbh获取任务，过滤掉已经关闭的任务。
+               3、获取单证核查任务     用于关闭该任务，下次根据nsrsbh获取任务，过滤掉已经关闭的任务。
+               4、单证备案目录报送     用于确认报送是否成功，当data为空，表示还在报送中，当data不为空，表示报送成功。
+               5、备案任务撤档         用于确认撤档是否成功，当data为空，表示还在撤档中，当data不为空，表示撤档成功。
+
+
+单证备案2.0重要功能说明：
+a、数字化备案、纸质备案在重要操作时的说明
+日常审单核查（纸质备案）：
+1、执行下达的时候，业务状态改为"已审核",不生成日常审单任务
+2、不允许审核撤销
+年度单证核查(纸质备案)
+1、执行立项的时候，项目状态改为"审核"，项目下的业务状态改为"已审核"，不生成年度单证核查任务
+2、执行作废的时候，不生成年度单证核查作废的任务
+3、审核岗的用户，点击核查完成后，项目状态修改为"结案"
+4、审核岗的用户，不允许审核撤销
+

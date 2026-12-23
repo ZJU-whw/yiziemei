@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.FgCktsfnDzJgbMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.FgCktsfnDzJgb" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" property="id" jdbcType="DECIMAL" />
+    <result column="PZXH" property="pzxh" jdbcType="VARCHAR" />
+    <result column="ZSXM_DM" property="zsxmDm" jdbcType="VARCHAR" />
+    <result column="ZG_UUID" property="zgUuid" jdbcType="VARCHAR" />
+    <result column="SJLY" property="sjly" jdbcType="CHAR" />
+    <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR" />
+    <result column="NSRMC" property="nsrmc" jdbcType="VARCHAR" />
+    <result column="YT_AMT" property="ytAmt" jdbcType="DECIMAL" />
+    <result column="SB_YM" property="sbYm" jdbcType="VARCHAR" />
+    <result column="SB_PC" property="sbPc" jdbcType="VARCHAR" />
+    <result column="XH_FLAG" property="xhFlag" jdbcType="CHAR" />
+    <result column="XH_DATE" property="xhDate" jdbcType="TIMESTAMP" />
+    <result column="OP_DATE" property="opDate" jdbcType="TIMESTAMP" />
+    <result column="ZG_SE" property="zgSe" jdbcType="DECIMAL" />
+    <result column="ZG_SJYJSE" property="zgSjyjse" jdbcType="DECIMAL" />
+    <result column="ZG_RKSE" property="zgRkse" jdbcType="DECIMAL" />
+    <result column="ZG_OP_DATE" property="zgOpDate" jdbcType="TIMESTAMP" />
+    <result column="SWJG_DM" property="swjgDm" jdbcType="VARCHAR" />
+    <result column="DZJG" property="dzjg" jdbcType="CHAR" />
+    <result column="DZ_DATE" property="dzDate" jdbcType="TIMESTAMP" />
+    <result column="CLBZ" property="clbz" jdbcType="CHAR" />
+    <result column="CL_USER" property="clUser" jdbcType="VARCHAR" />
+    <result column="CL_DATE" property="clDate" jdbcType="TIMESTAMP" />
+    <result column="CLYJ" property="clyj" jdbcType="VARCHAR" />
+  </resultMap>
+</mapper>

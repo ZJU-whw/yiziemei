@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.FlglpdzbMapper">
+    <!--    基础信息统计查询 过滤条件      -->
+    <sql id="JcxxtjWhere" >
+        <where>
+            <if test="swjg_dm != null and swjg_dm!=''">
+                <choose>
+                    <when test='swjg_dm.length() &gt;= 9'>
+                        and djxx.zgswskfj_dm like  #{swjg_dm}||'%'
+                    </when>
+                    <otherwise>
+                        and djxx.swjgdm like  #{swjg_dm}||'%'
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="ssny != null and ssny!=''  ">
+                and pt.ssny = #{ssny}
+            </if>
+        </where>
+    </sql>
+
+    <!--    动态变化提醒查询 过滤条件      -->
+    <sql id="DtbhtxWhere" >
+        <where>
+            <if test="swjg_dm != null and swjg_dm!=''">
+                <choose>
+                    <when test='swjg_dm.length() &gt;= 9'>
+                        and djxx.zgswskfj_dm like  #{swjg_dm}||'%'
+                    </when>
+                    <otherwise>
+                        and djxx.swjgdm like  #{swjg_dm}||'%'
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="ssny != null and ssny!=''  ">
+                and pt.ssny = #{ssny}
+            </if>
+        </where>
+    </sql>
+
+    <!--  基础信息统计查询   -->
+    <select id="queryJcxxtj"
+            parameterType="com.tl.bjts.swgl.glfw.model.dto.flglpdzb.FlglpdzbDTO"
+            resultType="com.tl.bjts.swgl.glfw.model.vo.flglpdzb.FlglpdzbJcxxtjVO">
+        select main.* from(
+            select pt.id,pt.nsrsbh,djxx.qyhgdm,djxx.nsrmc,swjg.swjg_jc swjgmc,pt.ssny,pt.qylx,pt.shxtbazt,pt.jsxtqyzt,
+                    pt.flglcd,pt.snd_qmjzc,pt.snd_cktse,pt.nsxydj,pt.flgl_hg,pt.flgl_wg,pt.scsbzjljys,pt.swdjrq,pt.jcaj_wh,
+                    pt.lhcjsxqy,pt.slqyfr_new,pt.slqyfr_all,
+                    case when pt.snd_ljlgywsb >= 6 then 'Y' else 'N' end as snd_ljlgywsb
+            from tl_admin.fg_flglpdzb_jcxxtj pt inner join tl_tssh.glxt_bb_shxt_djxx djxx on (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+            left join tl_admin.dm_swjg swjg on (pt.swjg_dm = swjg.swjg_dm)
+           <include refid="JcxxtjWhere" />
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+    </select>
+
+    <!--  基础信息统计查询(记录数) -->
+    <select id="queryJcxxtj_Stat" resultType="long" parameterType="com.tl.bjts.swgl.glfw.model.dto.flglpdzb.FlglpdzbDTO">
+        select count(1)
+        from tl_admin.fg_flglpdzb_jcxxtj pt inner join tl_tssh.glxt_bb_shxt_djxx djxx on (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+        left join tl_admin.dm_swjg swjg on (pt.swjg_dm = swjg.swjg_dm)
+        <include refid="JcxxtjWhere" />
+    </select>
+
+    <!--  动态变化提醒查询   -->
+    <select id="queryDtbhtx"
+            parameterType="com.tl.bjts.swgl.glfw.model.dto.flglpdzb.FlglpdzbDTO"
+            resultType="com.tl.bjts.swgl.glfw.model.vo.flglpdzb.FlglpdzbDtbhtxVO">
+        select main.* from(
+            select pt.id,pt.nsrsbh,djxx.qyhgdm,djxx.nsrmc,swjg.swjg_jc swjgmc,pt.ssny,pt.nsxydj_by,pt.nsxydj_sy,pt.hgflgl_by,
+                   pt.hgflgl_sy,pt.wgflgl_by,pt.wgflgl_sy,pt.sxqy_by,pt.sxqy_sy,pt.jcaj_num,pt.jcaj_wh,pt.slqyfr_new,pt.flglcd
+            from tl_admin.fg_flglpdzb_dtbhtx pt inner join tl_tssh.glxt_bb_shxt_djxx djxx on (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+            left join tl_admin.dm_swjg swjg on (pt.swjg_dm = swjg.swjg_dm)
+           <include refid="DtbhtxWhere" />
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+    </select>
+
+    <!--  动态变化提醒查询(记录数) -->
+    <select id="queryDtbhtx_Stat" resultType="long" parameterType="com.tl.bjts.swgl.glfw.model.dto.flglpdzb.FlglpdzbDTO">
+        select count(1)
+        from tl_admin.fg_flglpdzb_dtbhtx pt inner join tl_tssh.glxt_bb_shxt_djxx djxx on (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+        left join tl_admin.dm_swjg swjg on (pt.swjg_dm = swjg.swjg_dm)
+        <include refid="DtbhtxWhere" />
+    </select>
+
+    <!--  查询需要扫描的备案企业 -->
+    <select id="queryAllEnterprise" resultType="hashmap">
+        select swjgdm as "swjg_dm",cpcode as "cpcode",qyhgdm as "qyhgdm",nvl(trim(shxyno),nsrdjno) as "nsrsbh",shxyno as "shxyno",to_char(djxh_js) as "djxh"
+        from tl_tssh.glxt_bb_shxt_djxx
+         <if test="swjgdm != null and swjgdm!=''  ">
+            where swjgdm like #{swjgdm} || '%'
+        </if>
+    </select>
+
+    <!--  fg_flglpdzb_jcxxtj表新增记录  -->
+    <insert id="insertJcxxtj" parameterType="com.tl.bjts.swgl.glfw.model.domain.flglpdzb.FgFlglpdzbJcxxtj">
+         insert into tl_admin.fg_flglpdzb_jcxxtj
+                (id,nsrsbh,swjg_dm,ssny,qylx,flglcd,shxtbazt,jsxtqyzt,
+                 snd_qmjzc,snd_cktse,nsxydj,flgl_hg,flgl_wg,scsbzjljys,
+                 swdjrq,jcaj_num,jcaj_wh,slqyfr_all,slqyfr_new,lhcjsxqy,
+                 lrrq,clbz,clrq,cpcode,snd_ljlgywsb)
+                values(#{id,jdbcType=BIGINT},#{nsrsbh,jdbcType=VARCHAR},#{swjgDm,jdbcType=VARCHAR},#{ssny,jdbcType=VARCHAR},#{qylx,jdbcType=VARCHAR},#{flglcd,jdbcType=VARCHAR},#{shxtbazt,jdbcType=VARCHAR},#{jsxtqyzt,jdbcType=VARCHAR},
+                       #{sndQmjzc,jdbcType=DECIMAL},#{sndCktse,jdbcType=DECIMAL},#{nsxydj,jdbcType=VARCHAR},#{flglHg,jdbcType=VARCHAR},#{flglWg,jdbcType=VARCHAR},#{scsbzjljys,jdbcType=SMALLINT},
+                       #{swdjrq,jdbcType=DATE},#{jcajNum,jdbcType=SMALLINT},#{jcajWh,jdbcType=VARCHAR},#{slqyfrAll,jdbcType=VARCHAR},#{slqyfrNew,jdbcType=VARCHAR},#{lhcjsxqy,jdbcType=VARCHAR},
+                       #{lrrq,jdbcType=TIMESTAMP},#{clbz,jdbcType=VARCHAR},#{clrq,jdbcType=TIMESTAMP},#{cpcode,jdbcType=VARCHAR},#{sndLjlgywsb,jdbcType=SMALLINT}
+                )
+    </insert>
+
+    <!--  fg_flglpdzb_jcxxtj表更新记录  -->
+    <update id="updateJcxxtj" parameterType="com.tl.bjts.swgl.glfw.model.domain.flglpdzb.FgFlglpdzbJcxxtj">
+        update tl_admin.fg_flglpdzb_jcxxtj
+        set qylx = #{qylx,jdbcType=VARCHAR},
+            flglcd = #{flglcd,jdbcType=VARCHAR},
+            shxtbazt = #{shxtbazt,jdbcType=VARCHAR},
+            jsxtqyzt = #{jsxtqyzt,jdbcType=VARCHAR},
+            snd_qmjzc = #{sndQmjzc,jdbcType=DECIMAL},
+            snd_cktse = #{sndCktse,jdbcType=DECIMAL},
+            nsxydj = #{nsxydj,jdbcType=VARCHAR},
+            flgl_hg = #{flglHg,jdbcType=VARCHAR},
+            flgl_wg = #{flglWg,jdbcType=VARCHAR},
+            scsbzjljys = #{scsbzjljys,jdbcType=SMALLINT},
+            swdjrq = #{swdjrq,jdbcType=DATE},
+            jcaj_num = #{jcajNum,jdbcType=SMALLINT},
+            jcaj_wh = #{jcajWh,jdbcType=VARCHAR},
+            slqyfr_all = #{slqyfrAll,jdbcType=VARCHAR},
+            slqyfr_new = #{slqyfrNew,jdbcType=VARCHAR},
+            lhcjsxqy = #{lhcjsxqy,jdbcType=VARCHAR},
+            snd_ljlgywsb = #{sndLjlgywsb,jdbcType=SMALLINT}
+        where nsrsbh = #{nsrsbh} and ssny = #{ssny}
+    </update>
+
+    <!--  根据纳税人识别号和评定年月查询数据  -->
+    <select id="queryByNsrsbhSsny"  resultType="com.tl.bjts.swgl.glfw.model.vo.flglpdzb.FlglpdzbJcxxtjVO">
+         select pt.id,pt.nsrsbh,pt.ssny,pt.qylx,pt.shxtbazt,pt.jsxtqyzt,pt.flglcd,pt.snd_qmjzc,pt.snd_cktse,
+                 pt.nsxydj,pt.flgl_hg,pt.flgl_wg,pt.scsbzjljys,pt.swdjrq,pt.jcaj_wh,pt.lhcjsxqy,pt.slqyfr_new,pt.slqyfr_all
+        from tl_admin.fg_flglpdzb_jcxxtj pt
+        where nsrsbh = #{nsrsbh} and ssny = #{ssny}
+    </select>
+
+    <!--  fg_flglpdzb_dtbhtx表新增记录  -->
+    <insert id="insertDtbhtx" parameterType="com.tl.bjts.swgl.glfw.model.domain.flglpdzb.FgFlglpdzbDtbhtx">
+        insert into tl_admin.fg_flglpdzb_dtbhtx
+                (id,nsrsbh,swjg_dm,ssny,nsxydj_by,nsxydj_sy,hgflgl_by,hgflgl_sy,
+                wgflgl_by,wgflgl_sy,sxqy_by,sxqy_sy,jcaj_num,jcaj_wh,
+                slqyfr_new,flglcd,lrrq,cpcode)
+        values(#{id,jdbcType=BIGINT},#{nsrsbh,jdbcType=VARCHAR},#{swjgDm,jdbcType=VARCHAR},#{ssny,jdbcType=VARCHAR},#{nsxydjBy,jdbcType=VARCHAR},#{nsxydjSy,jdbcType=VARCHAR},#{hgflglBy,jdbcType=VARCHAR},#{hgflglSy,jdbcType=VARCHAR},
+        #{wgflglBy,jdbcType=VARCHAR},#{wgflglSy,jdbcType=VARCHAR},#{sxqyBy,jdbcType=VARCHAR},#{sxqySy,jdbcType=VARCHAR},#{jcajNum,jdbcType=SMALLINT},#{jcajWh,jdbcType=VARCHAR},
+        #{slqyfrNew,jdbcType=VARCHAR},#{flglcd,jdbcType=VARCHAR},#{lrrq,jdbcType=TIMESTAMP},#{cpcode,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <!-- fg_flglpdzb_dtbhtx表更新记录   -->
+    <update id="updateDtbhtx" parameterType="com.tl.bjts.swgl.glfw.model.domain.flglpdzb.FgFlglpdzbDtbhtx">
+        update tl_admin.fg_flglpdzb_dtbhtx
+        set nsxydj_by = #{nsxydjBy,jdbcType=VARCHAR},
+            nsxydj_sy = #{nsxydjSy,jdbcType=VARCHAR},
+            hgflgl_by = #{hgflglBy,jdbcType=VARCHAR},
+            hgflgl_sy = #{hgflglSy,jdbcType=VARCHAR},
+            wgflgl_by = #{wgflglBy,jdbcType=VARCHAR},
+            wgflgl_sy = #{wgflglSy,jdbcType=VARCHAR},
+            sxqy_by = #{sxqyBy,jdbcType=VARCHAR},
+            sxqy_sy = #{sxqySy,jdbcType=VARCHAR},
+            jcaj_num = #{jcajNum,jdbcType=SMALLINT},
+            jcaj_wh = #{jcajWh,jdbcType=VARCHAR},
+            slqyfr_new = #{slqyfrNew,jdbcType=VARCHAR},
+            flglcd = #{flglcd,jdbcType=VARCHAR}
+        where nsrsbh = #{nsrsbh,jdbcType=VARCHAR} and ssny = #{ssny}
+    </update>
+
+    <!--  根据cpcode查询四类出口企业的法定代表人新成立的出口企业 -->
+    <select id="getSlqyfrNew" parameterType="string" resultType="string">
+        <![CDATA[
+        select (qyhgdm || nsrmc) as nsrmc
+        from tl_tssh.glxt_bb_shxt_djxx s
+        where s.frdb_zjhm in (select t.frdb_zjhm
+                from tl_tssh.glxt_bb_shxt_djxx t
+                where t.cpcode = #{cpcode})
+            and s.frdb_zjhm <>' '
+            and s.cpcode <> #{cpcode}
+            and s.flglcd = 'D'
+        and rownum=1
+        ]]>
+    </select>
+</mapper>

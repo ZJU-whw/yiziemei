@@ -1,0 +1,1116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 统一修改namespace为指定路径 -->
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.TlAtfxYdfxMapper">
+
+    <!-- 查询产品电压与目的国电压不匹配数据 -->
+    <select id="queryCpdyMismatchData" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxCpdyListVO">
+        <![CDATA[
+        with
+            fw as ( --规格型号疑似含电压参数的数据范围
+                select *
+                from tl_tssh.atfx_ck_ys_ckdzxx ck
+                where ck.djxh=#{djxh}
+                  and ck.ckrq_1>=#{ckrqStart}
+                  and ck.ckrq_1<=#{ckrqEnd}
+                  and regexp_like(ck.ggxh,'\D[0-9]{3}(V|v|伏|伏特)')
+            ),
+            split_ggxh as ( --对疑似数据的对各型号进行分割
+                select uuid, regexp_substr(ggxh, '[^|]+', 1, level) as ggxh_seg
+                from fw
+        connect by level <= regexp_count(ggxh, '\|') + 1
+               and prior uuid = uuid
+               and prior dbms_random.value is not null
+            ),
+            dy as ( --提取电压参数，过滤如100VR等其它参数干扰
+        select uuid,replace(replace(upper(ggxh_seg),'伏特','V'),'伏','V') as ggxh_dy
+        from split_ggxh
+        where regexp_like(ggxh_seg, '\d{3}\s*(V|v|伏|伏特)')
+            )
+        select fw.ckbgdh,
+               fw.cksp_dm as ckspDm,
+               fw.gfhhgspmc,
+               fw.ggxh,
+               dy.ggxh_dy as ggxhDy,
+               mdgdy.gjhdqmc,
+               mdgdy.mydy,
+               mdgdy.gydy
+        from dy
+                 inner join fw on fw.uuid=dy.uuid
+                 left join tl_tssh.atfx_ydzy_cs_mdgdyb mdgdy on mdgdy.hggjhdqsz_dm=fw.zzmdgdqsz_dm
+        where not regexp_like(dy.ggxh_dy,mdgdy.mydy)
+          and not regexp_like(dy.ggxh_dy,mdgdy.gydy)
+          and not regexp_like(mdgdy.mydy,dy.ggxh_dy)
+          and not regexp_like(mdgdy.gydy,dy.ggxh_dy)
+        ]]>
+    </select>
+
+    <!-- 新增：同一品牌有两种以上品牌类型查询SQL -->
+    <select id="queryPpMultiTypeData" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxPpListVO">
+        select * from (
+        <![CDATA[
+        with
+            fw as ( --规格型号疑似含品牌参数的数据范围
+                select *
+                from tl_tssh.atfx_ck_ys_ckdzxx ck
+                where ck.djxh=#{djxh}
+                  and ck.ckrq_1>=#{ckrqStart}
+                  and ck.ckrq_1<=#{ckrqEnd}
+                  and regexp_like(ck.ggxh,'[a-zA-Z]{3,} [a-zA-Z]{3,}(牌|品牌)')
+            ),
+            split_ggxh as ( --对疑似数据的对各型号进行分割
+                select uuid, substr(ggxh,1,1) as pplx,regexp_substr(ggxh, '[^|]+', 1, level) as ggxh_seg
+                from fw
+        connect by level <= regexp_count(ggxh, '\|') + 1
+               and prior uuid = uuid
+               and prior dbms_random.value is not null
+            ),
+            pp as ( --提取品牌参数，过滤大小写影响
+        select uuid,pplx,upper(ggxh_seg) as ggxh_pp
+        from split_ggxh
+        where regexp_like(ggxh_seg,'[a-zA-Z]{3,} [a-zA-Z]{3,}(牌|品牌)')
+            ),
+            dup as (
+        select ggxh_pp
+        from pp
+        group by ggxh_pp
+        having count(distinct pplx)>=2
+            )
+        select fw.ckbgdh,
+               fw.cksp_dm as ckspDm,
+               fw.gfhhgspmc,
+               fw.ggxh,
+               pp.ggxh_pp as ggxhPp,
+               decode(pp.pplx,'1','境内自主品牌','2','境内收购品牌','3','境外品牌（贴牌）','境外品牌（其他）') as pplx
+        from dup
+                 inner join pp on pp.ggxh_pp=dup.ggxh_pp
+                 inner join fw on fw.uuid=pp.uuid
+        ]]>) t
+        <choose>
+            <when test="orderSql != null and orderSql != ''">
+                ORDER BY ${orderSql}
+            </when>
+            <otherwise>
+                order by ggxhPp,pplx,ckbgdh
+            </otherwise>
+        </choose>
+    </select>
+    <!-- 新增：相同商品规格型号一致 重量单价异常查询SQL -->
+    <select id="queryZldjAbnormalData" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxZldjAbnormalVO">
+        <![CDATA[
+        with
+            pj as ( --按商品代码+规范化商品名称+规格型号取平均值
+                select ck.cksp_dm as ckspDm,
+                       ck.gfhhgspmc,
+                       ck.ggxh,
+                       sum(ck.mylaj) as allMylaj,
+                       sum(ck.jzqks) as allJzqks,
+                       case when sum(ck.jzqks)<=0 then null else sum(ck.mylaj)/sum(ck.jzqks) end as zldjPj
+                from tl_tssh.atfx_ck_ys_ckdzxx ck
+                where ck.djxh=#{djxh}
+                  and ck.ckrq_1>=#{ckrqStart}
+                  and ck.ckrq_1<=#{ckrqEnd}
+                group by ck.cksp_dm,ck.gfhhgspmc,ck.ggxh
+            )
+        select t.ckbgdh,
+               t.cksp_dm as ckspDm,
+               t.gfhhgspmc,
+               t.ggxh,
+               round(t.mylaj/t.jzqks,2) as zldjBgd,
+               pj.allMylaj,
+               pj.allJzqks,
+               round(pj.zldjPj,2) as zldjPj
+        from tl_tssh.atfx_ck_ys_ckdzxx t
+                 inner join pj on pj.ckspDm=t.cksp_dm and pj.gfhhgspmc=t.gfhhgspmc and pj.ggxh=t.ggxh
+        where t.djxh=#{djxh}
+          and t.ckrq_1>=#{ckrqStart}
+          and t.ckrq_1<=#{ckrqEnd}
+          and t.jzqks>0
+          and abs(t.mylaj/t.jzqks-pj.zldjPj) > #{threshold} * pj.zldjPj
+        order by t.cksp_dm,t.gfhhgspmc,t.ggxh,t.mylaj/t.jzqks
+        ]]>
+    </select>
+    <select id="queryDoubleHeaderData" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxDoubleHeaderVO">
+        <![CDATA[
+            select ck.ckbgdh,
+                   ck.cksp_dm as ckspDm,
+                   ck.gfhhgspmc,
+                   ck.mylaj as mylaj,
+                   ck.jydwmc,
+                   ck.hzdwmc
+            from tl_tssh.atfx_ck_ys_ckdzxx ck
+            where ck.djxh=#{djxh}
+              and ck.ckrq_1>=#{ckrqStart}
+              and ck.ckrq_1<=#{ckrqEnd}
+              and ck.jydwmc != ck.hzdwmc
+              and ck.dlckhwzmhm is null
+              and ck.ydjxh is null
+        ]]>
+    </select>
+    <select id="queryAbnormalLargeData" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxAbnormalLargeVO">
+        <![CDATA[
+        with
+            bgz as (
+                select substr(ck.ckbgdh,1,18) as bgd18, sum(ck.mylaj) as mylaj18
+                from tl_tssh.atfx_ck_ys_ckdzxx ck
+                where ck.djxh=#{djxh}
+                  and ck.ckrq_1>=#{ckrqStart}
+                  and ck.ckrq_1<=#{ckrqEnd}
+                group by substr(ck.ckbgdh,1,18)
+            ),
+            pjz as (
+                select round(avg(mylaj18)) as mylajPj
+                from bgz
+            )
+        select pjz.mylajPj,
+               bgz.mylaj18,
+               ck.ckrq_1 as ckrq1,
+               ck.ckbgdh,
+               ck.cksp_dm as ckspDm,
+               ck.gfhhgspmc,
+               ck.mylaj
+        from pjz
+                 inner join bgz on 1=1
+                 inner join tl_tssh.atfx_ck_ys_ckdzxx ck on substr(ck.ckbgdh,1,18)=bgz.bgd18
+        where ck.djxh=#{djxh}
+          and ck.ckrq_1>=#{ckrqStart}
+          and ck.ckrq_1<=#{ckrqEnd}
+          and bgz.mylaj18 - pjz.mylajPj > #{deviationThreshold} * pjz.mylajPj
+          and bgz.mylaj18>=#{amountThreshold}
+        order by ck.ckrq_1,ck.ckbgdh
+        ]]>
+    </select>
+    <select id="querySplitBillData" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxSplitBillVO">
+        <![CDATA[
+        with
+            fw as (
+                select substr(ck.tydh,1,length(ck.tydh)-1) as tydh1,ck.*
+                from tl_tssh.atfx_ck_ys_ckdzxx ck
+                where ck.djxh=#{djxh}
+                  and ck.ckrq_1>=#{ckrqStart}
+                  and ck.ckrq_1<=#{ckrqEnd}
+                  and regexp_like(ck.tydh,'[A-Z]$')
+            ),
+            fd as (
+                select fw.tydh1,count(distinct fw.tydh) as fdsl
+                from fw
+                group by fw.tydh1
+                having count(distinct fw.tydh)>=#{splitThreshold}
+            )
+        select fw.ckrq_1 as ckrq1,
+               fw.ckbgdh,
+               fw.cksp_dm as ckspDm,
+               fw.gfhhgspmc,
+               fw.mylaj,
+               fw.hggqka_dm as hggqkaDm,
+               hg.hgmc,
+               fw.mygdqsz_dm as mygdqszDm,
+               gb.gb_name as gbName,
+               fw.ckhth,
+               fw.tydh
+        from fd
+                 inner join fw on fw.tydh1=fd.tydh1
+                 left join tl_admin.dm_hgcode hg on hg.hgcode=fw.hggqka_dm
+                 left join tl_admin.dm_gbcode gb on gb.gb_code=fw.mygdqsz_dm
+        order by fw.tydh,fw.ckrq_1,fw.ckbgdh
+        ]]>
+    </select>
+    <select id="queryFourSameData" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxFourSameVO">
+        <![CDATA[
+        with
+            st as (
+                select ck.ckrq_1 as ckrq1,
+                       ck.cksp_dm as ckspDm,
+                       ck.hggqka_dm as hggqkaDm,
+                       ck.mygdqsz_dm as mygdqszDm
+                from tl_tssh.atfx_ck_ys_ckdzxx ck
+                where ck.djxh=#{djxh}
+                  and ck.ckrq_1>=#{ckrqStart}
+                  and ck.ckrq_1<=#{ckrqEnd}
+                group by ck.ckrq_1,ck.cksp_dm,ck.hggqka_dm,ck.mygdqsz_dm
+                having count(distinct substr(ck.ckbgdh,1,18))>=#{fourSameThreshold}
+            )
+        select ck.ckrq_1 as ckrq1,
+               ck.cksp_dm as ckspDm,
+               ck.gfhhgspmc,
+               ck.hggqka_dm as hggqkaDm,
+               hg.hgmc,
+               ck.mygdqsz_dm as mygdqszDm,
+               gb.gb_name as gbName,
+               ck.ckbgdh,
+               ck.mylaj,
+               ck.jwshr
+        from st
+                 inner join tl_tssh.atfx_ck_ys_ckdzxx ck
+                            on st.ckrq1=ck.ckrq_1
+                                and st.ckspDm=ck.cksp_dm
+                                and st.hggqkaDm=ck.hggqka_dm
+                                and st.mygdqszDm=ck.mygdqsz_dm
+                 left join tl_admin.dm_hgcode hg on hg.hgcode=ck.hggqka_dm
+                 left join tl_admin.dm_gbcode gb on gb.gb_code=ck.mygdqsz_dm
+        where ck.djxh=#{djxh}
+          and ck.ckrq_1>=#{ckrqStart}
+          and ck.ckrq_1<=#{ckrqEnd}
+        order by ck.ckrq_1,ck.cksp_dm,ck.hggqka_dm,ck.mygdqsz_dm,ck.ckbgdh
+        ]]>
+    </select>
+    <select id="querySensitivePortData" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxSensitivePortVO">
+        <![CDATA[
+        with
+        ck_all as (
+        select count(distinct substr(ck.ckbgdh,1,18)) as bgdfs_all,
+               sum(ck.mylaj - ck.tymylaj) as mylaj_all,
+               count(distinct ck.sbdwdm) as sbdwsl_all
+            from tl_tssh.atfx_ck_ys_ckdzxx ck
+            where ck.djxh=#{djxh} and ck.ckrq_1>=#{ckrqStart} and ck.ckrq_1<=#{ckrqEnd}
+        )
+        select ck.hggqka_dm as hggqkaDm,hg.hgmc,
+               count(distinct substr(ck.ckbgdh,1,18)) as bgdfs,
+               sum(ck.mylaj - ck.tymylaj) as mylaj,
+               round(100 * sum(ck.mylaj - ck.tymylaj) / ck_all.mylaj_all, 2) as ckezb,
+               count(distinct ck.sbdwdm) as sbdwsl
+        from tl_tssh.atfx_ck_ys_ckdzxx ck
+             inner join ck_all on 1=1
+             left join tl_admin.dm_hgcode hg
+                       on hg.hgcode=ck.hggqka_dm
+             inner join tl_tssh.glxt_bb_shxt_djxx dj
+                        on dj.djxh_js=ck.djxh
+             inner join tl_admin.yj_cs_mgka_wm mg
+                        on regexp_like(dj.swjgdm,mg.swjgfw)
+                            and mg.kacode=ck.hggqka_dm
+                            and nvl(mg.qsrq,ck.ckrq_1)<=ck.ckrq_1
+                            and nvl(mg.jzrq,ck.ckrq_1)>=ck.ckrq_1
+                            and mg.yxbz='Y'
+        where ck.djxh=#{djxh}
+          and ck.ckrq_1>=#{ckrqStart} and ck.ckrq_1<=#{ckrqEnd}
+        group by ck.hggqka_dm,hg.hgmc,ck_all.mylaj_all
+        ]]>
+    </select>
+    <select id="queryWeightPriceDiffData"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxWeightPriceDiffVO">
+        <![CDATA[
+        with
+            bqy as ( --按商品代码+规范化商品名称取本企业平均值
+                select ck.cksp_dm as ckspDm,
+                       ck.gfhhgspmc,
+                       sum(ck.mylaj) as bqyMylaj,
+                       sum(ck.jzqks) as bqyJzqks,
+                       case when sum(ck.jzqks)<=0 then null else round(sum(ck.mylaj)/sum(ck.jzqks),2) end as bqyPj
+                from tl_tssh.atfx_ck_ys_ckdzxx ck
+                where ck.djxh=#{djxh}
+                  and ck.ckrq_1>=#{ckrqStart}
+                  and ck.ckrq_1<=#{ckrqEnd}
+                group by ck.cksp_dm,ck.gfhhgspmc
+            ),
+            qspj as ( --关联报关单电子信息取全省平均值
+                select qs.cksp_dm as ckspDm,
+                       qs.gfhhgspmc,
+                       sum(qs.mylaj) as qsMylaj,
+                       sum(case when qs.dyjldw_dm='09' then qs.cksl
+                                when qs.dejldw_dm='09' then qs.decksl
+                                else qs.sbsl_1 end) as qsJzqks
+                from bqy
+                         inner join tl_tssh.ckts_wbsj_hg_bgd qs
+                                    on qs.cksp_dm=bqy.ckspDm and qs.gfhhgspmc=bqy.gfhhgspmc
+                                        and qs.ckrq_1>=#{ckrqStart}
+                                        and qs.ckrq_1<=#{ckrqEnd}
+                                        and (qs.dyjldw_dm='09' or qs.dejldw_dm='09' or qs.sbjldw_dm='035')
+                group by qs.cksp_dm,qs.gfhhgspmc
+            )
+        select bqy.ckspDm,
+               bqy.gfhhgspmc,
+               bqy.bqyMylaj,
+               bqy.bqyJzqks,
+               bqy.bqyPj,
+               qspj.qsMylaj,
+               qspj.qsJzqks,
+               round(qspj.qsMylaj/qspj.qsJzqks,2) as qsZldj
+        from bqy
+                 inner join qspj on bqy.ckspDm=qspj.ckspDm and bqy.gfhhgspmc=qspj.gfhhgspmc
+        where qspj.qsJzqks > 0
+          and abs(bqy.bqyPj - qspj.qsMylaj/qspj.qsJzqks) > #{diffThreshold} * qspj.qsMylaj/qspj.qsJzqks
+        order by bqy.ckspDm,bqy.gfhhgspmc
+        ]]>
+    </select>
+    <select id="queryThirdPartyRemittanceData"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxThirdPartyRemittanceVO">
+        <![CDATA[
+        with
+            cktj as ( --按贸易国统计出口数据
+                select ck.mygdqsz_dm as mygdqszDm,
+                       sum(ck.mylaj) as ckMylaj
+                from tl_tssh.atfx_ck_ys_ckdzxx ck
+                where ck.djxh=#{djxh}
+                  and ck.ckrq_1>=#{ckrqStart}
+                  and ck.ckrq_1<=#{ckrqEnd}
+                group by ck.mygdqsz_dm
+            ),
+            shtj as (
+                select nvl(sh.hggjhdqsz_dm,nvl(sh.gjhdqszm_dm,sh.gbdq_dm)) as hggjhdqszDm,
+                       sum(sh.ckshjemy) as shMyje
+                from tl_tssh.atfx_sh_ys_ckshxx sh
+                where sh.djxh=#{djxh}
+                  and sh.ckshrq>=#{shrqStart}
+                  and sh.ckshrq<=#{shrqEnd}
+                group by nvl(sh.hggjhdqsz_dm,nvl(sh.gjhdqszm_dm,sh.gbdq_dm))
+            )
+        select cktj.mygdqszDm,
+               dm1.gb_name as ckgb,
+               cktj.ckMylaj,
+               shtj.hggjhdqszDm,
+               dm2.gb_name as shgb,
+               shtj.shMyje
+        from cktj
+                 left join shtj on shtj.hggjhdqszDm=cktj.mygdqszDm
+                 left join tl_admin.dm_gbcode dm1 on dm1.gb_code=cktj.mygdqszDm
+                 left join tl_admin.dm_gbcode dm2 on dm2.gb_code=shtj.hggjhdqszDm
+        where cktj.ckMylaj - nvl(shtj.shMyje,0) > #{diffThreshold} * cktj.ckMylaj
+        union all
+        select null as mygdqszDm,
+               null as ckgb,
+               null as ckMylaj,
+               shtj.hggjhdqszDm,
+               dm2.gb_name as shgb,
+               shtj.shMyje
+        from shtj
+                 left join tl_admin.dm_gbcode dm2 on dm2.gb_code=shtj.hggjhdqszDm
+        where not exists (select 1 from cktj where cktj.mygdqszDm=shtj.hggjhdqszDm)
+        ]]>
+    </select>
+    <select id="queryMultiSupplierData" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxMultiSupplierVO">
+        <![CDATA[
+        with
+            fw as (
+                select ck.uuid
+                from tl_tssh.atfx_ts_ys_ckmxsbb ck
+                         inner join tl_tssh.atfx_ts_ys_jhmxsbb jh
+                                    on jh.lcslid=ck.lcslid and jh.glh=ck.glh
+                                        and jh.cksp_dm=ck.cksp_dm
+                where ck.djxh=#{djxh}
+                  and ck.ckrq_1>=#{ckrqStart}
+                  and ck.ckrq_1<=#{ckrqEnd}
+                group by ck.uuid
+                having count(distinct jh.ghfnsrsbh_1)>=#{supplierThreshold}
+            )
+        select nvl(ck.ckbgdh,ck.dlzmh) as ckbgdh,
+               ck.ckrq_1 as ckrq1,
+               ck.cksp_dm as ckspDm,
+               ck.sbhgspmc,
+               ck.mylaj,
+               jh.ghfnsrsbh_1 as ghfnsrsbh1,
+               gys.gysmc,
+               jh.kprq,
+               jh.jsje,
+               jh.sl,
+               ck.hgjldwmc,
+               round(jh.jsje/jh.sl,2) as dj
+        from fw
+                 inner join tl_tssh.atfx_ts_ys_ckmxsbb ck on ck.uuid=fw.uuid
+                 inner join tl_tssh.atfx_ts_ys_jhmxsbb jh
+                            on jh.lcslid=ck.lcslid and jh.glh=ck.glh
+                                and jh.cksp_dm=ck.cksp_dm
+                 left join tl_tssh.atfx_fp_jg_gysjcxx gys
+                   on gys.djxh=jh.djxh
+                  and gys.gyssbh=jh.ghfnsrsbh_1
+        order by ck.ckrq_1,ck.ckbgdh,jh.ghfnsrsbh_1
+        ]]>
+    </select>
+    <select id="queryExportInvoiceTimeDiffData"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxExportInvoiceTimeDiffVO">
+        <![CDATA[
+                select ck.glh,
+                       nvl(ck.dlzmh,ck.ckbgdh) as ckbgdh,
+                       ck.ckrq_1 as ckrq1,
+                       jh.jhpzh,
+                       jh.kprq,
+                       jh.jsje,
+                       jh.tse,
+                       trunc(jh.kprq)-trunc(ck.ckrq_1) as kpzhts,
+                       bgd.cksp_dm as ckspDm,
+                       bgd.gfhhgspmc,
+                       bgd.ggxh,
+                       bgd.rmblaj,
+                       bgd.mylaj,
+                       bgd.sbjldw_dm as sbjldwDm,
+                       bgd.sbsl_1 as sbsl1,
+                       bgd.dyjldw_dm as dyjldwDm,
+                       bgd.cksl,
+                       bgd.dejldw_dm as dejldwDm,
+                       bgd.decksl,
+                       bgd.jydwmc,
+                       bgd.ysfs_dm as ysfsDm,
+                       bgd.tydh,
+                       bgd.hgcjfs_dm as hgcjfsDm,
+                       bgd.mygdqsz_dm as mygdqszDm,
+                       bgd.zzmdgdqsz_dm as zzmdgdqszDm,
+                       jh.ghfnsrsbh_1 as ghfnsrsbh1,
+                       gys.gysmc
+                from tl_tssh.atfx_ts_ys_ckmxsbb ck
+                         inner join tl_tssh.atfx_ts_ys_jhmxsbb jh
+                                    on jh.lcslid=ck.lcslid and jh.glh=ck.glh
+                                        and jh.cksp_dm=ck.cksp_dm
+                         inner join tl_tssh.atfx_ck_ys_ckdzxx bgd
+                                    on bgd.djxh=ck.djxh
+                                        and nvl(bgd.dlckhwzmhm,bgd.ckbgdh)=nvl(ck.dlzmh,ck.ckbgdh)
+                         left join tl_tssh.atfx_fp_jg_gysjcxx gys on gys.djxh=jh.djxh and gys.gyssbh=jh.ghfnsrsbh_1
+                where ck.djxh=#{djxh}
+                  and ck.ckrq_1>=#{ckrqStart}
+                  and ck.ckrq_1<=#{ckrqEnd}
+                  and trunc(jh.kprq)-trunc(ck.ckrq_1)>=#{dayThreshold}
+        ]]>
+    </select>
+    <select id="queryOutProvinceSupplyData"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxOutProvinceSupplyVO">
+        <![CDATA[
+        with
+            jhtj as ( -- 全部、省内、省外统计
+                select sum(jh.jsje) as jsjeAll,
+                       sum(case when substr(gys.gys_qxswjg_dm,1,3)='133' then jh.jsje else 0 end) as jsjeSn,
+                       sum(case when substr(gys.gys_qxswjg_dm,1,3)='133' then 0 else jh.jsje end) as jsjeSw
+                from tl_tssh.atfx_ts_ys_jhmxsbb jh
+                         inner join tl_tssh.atfx_fp_jg_gysjcxx gys on gys.djxh=jh.djxh and gys.gyssbh=jh.ghfnsrsbh_1
+                where jh.djxh=#{djxh}
+                  and jh.kprq>=#{kprqStart}
+                  and jh.kprq <=#{kprqEnd}
+            ),
+            swzb as ( -- 省外占比
+                select jsjeAll,
+                       jsjeSn,
+                       jsjeSw,
+                       case when jsjeSw<=0 then 0
+                            when jsjeAll<=0 then 100
+                            else round(100 * jsjeSw / jsjeAll,2) end as swZb
+                from jhtj
+            ),
+            swtj as ( -- 省外分户统计
+                select gys.gyssbh,
+                       gys.gysmc,
+                       substr(gys.gys_qxswjg_dm,2,2) as gysxzqh,
+                       sum(jh.jsje) as jsje
+                from tl_tssh.atfx_ts_ys_jhmxsbb jh
+                         inner join tl_tssh.atfx_fp_jg_gysjcxx gys on gys.djxh=jh.djxh and gys.gyssbh=jh.ghfnsrsbh_1
+                where jh.djxh=#{djxh}
+                  and jh.kprq>=#{kprqStart}
+                  and jh.kprq<=#{kprqEnd}
+                  and substr(gys.gys_qxswjg_dm,1,3)!='133'
+        group by gys.gyssbh,gys.gysmc,substr(gys.gys_qxswjg_dm,2,2)
+            )
+        select swzb.jsjeAll,
+               swzb.jsjeSn,
+               swzb.jsjeSw,
+               swzb.swZb,
+               swtj.gyssbh,
+               swtj.gysmc,
+               swtj.gysxzqh,
+               xzqh.mc,
+               swtj.jsje,
+               case when swtj.jsje<=0 then null
+                    when swzb.jsjeAll<=0 then null
+                    else round(100 * swtj.jsje / swzb.jsjeAll,2) end as zb
+        from swzb
+                 left join swtj on swzb.swZb >=#{outProvinceThreshold}
+                 left join tl_admin.dm_xzqh xzqh on xzqh.dm=swtj.gysxzqh
+        order by swtj.jsje desc
+        ]]>
+    </select>
+    <select id="querySupplyRatioAbnormalData"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxSupplyRatioAbnormalVO">
+        <![CDATA[
+        with
+            jhtj as ( -- 分供应商分年月
+                select jh.ghfnsrsbh_1 as ghfnsrsbh1,
+                       to_char(jh.kprq,'yyyymm') as byue,
+                       to_char(add_months(jh.kprq,-1),'yyyymm') as syue,
+                       sum(jh.jsje) as jsje
+                from tl_tssh.atfx_ts_ys_jhmxsbb jh
+                where jh.djxh=#{djxh}
+                  and jh.kprq>=add_months(#{startDate},-1)
+                  and jh.kprq<=#{endDate}
+                group by jh.ghfnsrsbh_1,to_char(jh.kprq,'yyyymm'),to_char(add_months(jh.kprq,-1),'yyyymm')
+            ),
+            hbyc as ( -- 环比增长100%以上且金额大于50万元的供货企业名单和相应月份
+                select a.ghfnsrsbh1,
+                       a.byue,
+                       a.jsje,
+                       a.syue,
+                       nvl(b.jsje,0) as jsjeSyue,
+                       a.jsje-nvl(b.jsje,0) as jsjeHbzz,
+                       case when nvl(b.jsje,0)<=0 then null
+                            else round(100* (a.jsje-nvl(b.jsje,0))/nvl(b.jsje,0),2) end as jsjeHb
+                from jhtj a
+                         left join jhtj b on b.ghfnsrsbh1=a.ghfnsrsbh1 and b.byue=a.syue
+                where a.byue >= to_char(#{startDate},'yyyymm')
+                  and a.jsje >= #{amountThreshold}
+                  and a.jsje >= (1+#{growthThreshold}) * nvl(b.jsje,0)
+            )
+        select hbyc.ghfnsrsbh1,
+               hbyc.byue,
+               hbyc.jsje,
+               hbyc.syue,
+               hbyc.jsjeSyue,
+               hbyc.jsjeHbzz,
+               hbyc.jsjeHb,
+               gys.gysmc,
+               substr(gys.gys_qxswjg_dm,2,2) as gysxzqh,
+               xzqh.mc,
+               gys.gys_djrq as gysDjRq,
+               gys.gys_sckprq as gysSckprq,
+               gys.gys_sctssbrq as gysSctssbrq,
+               gys.gys_bskphs as gysBskphs
+        from hbyc
+                 inner join tl_tssh.atfx_fp_jg_gysjcxx gys on gys.djxh=#{djxh} and gys.gyssbh=hbyc.ghfnsrsbh1
+                 left join tl_admin.dm_xzqh xzqh on xzqh.dm=substr(gys.gys_qxswjg_dm,2,2)
+        order by hbyc.byue, hbyc.ghfnsrsbh1
+        ]]>
+    </select>
+    <select id="queryNewSupplyHighRatioData"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxNewSupplyHighRatioVO">
+    <![CDATA[
+        with
+            fhtj as ( -- 分供应商
+                select jh.ghfnsrsbh_1 as ghfnsrsbh1,
+                       max(jh.kprq) as kprqz,
+                       sum(jh.jsje) as jsje
+                from tl_tssh.atfx_ts_ys_jhmxsbb jh
+                where jh.djxh=#{djxh}
+                  and jh.kprq>=#{kprqStart}
+                  and jh.kprq<=#{kprqEnd}
+                group by jh.ghfnsrsbh_1
+            ),
+            hj as (
+                select sum(jh.jsje) as jsjeHj
+                from tl_tssh.atfx_ts_ys_jhmxsbb jh
+                where jh.djxh=#{djxh}
+                  and jh.kprq>=#{kprqStart}
+                  and jh.kprq<=#{kprqEnd}
+            )
+        select fhtj.ghfnsrsbh1,
+               fhtj.kprqz,
+               fhtj.jsje,
+               hj.jsjeHj,
+               round(100 * fhtj.jsje/hj.jsjeHj) as zb,
+               gys.gysmc,
+               substr(gys.gys_qxswjg_dm,2,2) as gysxzqh,
+               xzqh.mc,
+               gys.gys_djrq as gysDjRq,
+               gys.gys_sckprq as gysSckprq
+        from fhtj
+                 inner join hj on 1=1
+                 inner join tl_tssh.atfx_fp_jg_gysjcxx gys on gys.djxh=#{djxh} and gys.gyssbh=fhtj.ghfnsrsbh1
+                 left join tl_admin.dm_xzqh xzqh on xzqh.dm=substr(gys.gys_qxswjg_dm,2,2)
+        where fhtj.jsje >= #{ratioThreshold} * hj.jsjeHj
+          and add_months(nvl(gys.gys_djrq,gys.gys_sckprq),#{termThreshold})>=fhtj.kprqz
+        order by fhtj.jsje desc
+    ]]>
+    </select>
+    <select id="queryPerCapitaSalesData" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxPerCapitaSalesVO">
+        <![CDATA[
+        with
+            antj as (
+                select to_char(t.skssqq,'YYYY') as byear,
+                       to_char(add_months(t.skssqq,-12),'YYYY') as syear,
+                       t.yysr,
+                       t.cyrs,
+                       case when nvl(t.cyrs,0)=0 then t.yysr else round(t.yysr/t.cyrs,2) end as rjsr
+                from tl_tssh.atfx_ns_ys_sdssbb t
+                where t.djxh=#{djxh}
+            )
+        select a.byear,
+               a.yysr,
+               a.cyrs,
+               a.rjsr,
+               b.yysr as yysrSn,
+               b.cyrs as cyrsSn,
+               b.rjsr as rjsrSn,
+               case when a.yysr<=0 then 100 else round(100*(a.yysr - nvl(b.yysr,0))/a.yysr,2) end as yysrBdl,
+               case when a.cyrs<=0 then 100 else round(100*(a.cyrs - nvl(b.cyrs,0))/a.cyrs,2) end as cyrsBdl,
+               case when a.rjsr<=0 then 100 else round(100*(a.rjsr - nvl(b.rjsr,0))/a.rjsr,2) end as rjsrBdl
+        from antj a
+                 left join antj b on b.byear=a.syear
+        order by a.byear desc
+        ]]>
+    </select>
+    <select id="queryUnitEnergyConsumptionData"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxUnitEnergyConsumptionVO">
+        <![CDATA[
+        with
+            xs as (
+                select to_char(xs.kprq,'yyyy') as tjyear,
+                       sum(case when xs.sphfwssflhbbm like '110%' then 0 else xs.je end) as allXs,
+                       sum(case when xs.sphfwssflhbbm like '11001%' then xs.je else 0 end) as dXs,
+                       sum(case when xs.sphfwssflhbbm like '11002%' then xs.je else 0 end) as qXs,
+                       sum(case when xs.sphfwssflhbbm like '11003%' then xs.je else 0 end) as sXs
+                from tl_tssh.atfx_fp_ys_xsfpxx xs
+                where xs.djxh=#{djxh}
+                  and xs.sphfwssflhbbm like '1%'
+                group by to_char(xs.kprq,'yyyy')
+            ),
+            jh as (
+                select to_char(jh.kprq,'yyyy') as tjyear,
+                       sum(case when jh.sphfwssflhbbm like '11001%' then jh.je else 0 end) as dJh,
+                       sum(case when jh.sphfwssflhbbm like '11002%' then jh.je else 0 end) as qJh,
+                       sum(case when jh.sphfwssflhbbm like '11003%' then jh.je else 0 end) as sJh
+                from tl_tssh.atfx_fp_ys_jhfpxx jh
+                where jh.djxh=#{djxh}
+                  and jh.sphfwssflhbbm like '110%'
+                group by to_char(jh.kprq,'yyyy')
+            )
+        select xs.tjyear,
+               xs.allXs,
+               nvl(jh.dJh,0)-xs.dXs as dianJh,
+               nvl(jh.qJh,0)-xs.qXs as qiJh,
+               nvl(jh.sJh,0)-xs.sXs as shuiJh,
+               -- 新增比值字段：allXs/差值，处理分母为0的情况（返回NULL或0，按业务选）
+               CASE
+                   WHEN (nvl(jh.dJh,0)-xs.dXs) = 0 THEN NULL
+                   ELSE ROUND(xs.allXs / (nvl(jh.dJh,0)-xs.dXs), 2)
+                   END as perDianJh,
+               CASE
+                   WHEN (nvl(jh.qJh,0)-xs.qXs) = 0 THEN NULL
+                   ELSE ROUND(xs.allXs / (nvl(jh.qJh,0)-xs.qXs), 2)
+                   END as perQiJh,
+               CASE
+                   WHEN (nvl(jh.sJh,0)-xs.sXs) = 0 THEN NULL
+                   ELSE ROUND(xs.allXs / (nvl(jh.sJh,0)-xs.sXs), 2)
+                   END as perShuiJh
+        from xs
+                 left join jh on jh.tjyear=xs.tjyear
+        order by tjyear desc
+        ]]>
+    </select>
+
+    <select id="queryEnergySalesElasticData"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxEnergySalesElasticVO">
+    <![CDATA[
+        with
+            xs as (
+                select to_char(xs.kprq,'yyyy') as tjyear,
+                       sum(case when xs.sphfwssflhbbm like '110%' then 0 else xs.je end) as xhAll,
+                       sum(case when xs.sphfwssflhbbm like '110%' then xs.je else 0 end) as nhXs
+                from tl_tssh.atfx_fp_ys_xsfpxx xs
+                where xs.djxh=#{djxh}
+                  and xs.sphfwssflhbbm like '1%'
+                group by to_char(xs.kprq,'yyyy')
+            ),
+            jh as (
+                select to_char(jh.kprq,'yyyy') as tjyear,
+                       sum(case when jh.sphfwssflhbbm like '110%' then jh.je else 0 end) as nhJh
+                from tl_tssh.atfx_fp_ys_jhfpxx jh
+                where jh.djxh=#{djxh}
+                  and jh.sphfwssflhbbm like '110%'
+                group by to_char(jh.kprq,'yyyy')
+            ),
+            antj as (
+                select xs.tjyear,
+                       xs.xhAll,
+                       nvl(jh.nhJh,0)-xs.nhXs as nhAll,
+                       to_char(to_number(xs.tjyear)-1, 'FM9999') as syear -- 补充上年年份字段
+                from xs
+                         left join jh on jh.tjyear=xs.tjyear
+            ),
+            bdl as (
+                select a.tjyear,
+                       a.xhAll,
+                       a.nhAll,
+                       nvl(b.xhAll,0) as xsSn,
+                       nvl(b.nhAll,0) as nhSn,
+                       case when nvl(b.nhAll,0)=0 then 100
+                            else round(100*(a.nhAll - nvl(b.nhAll,0))/b.nhAll,2) end as nhBdl,
+                       case when nvl(b.xhAll,0)=0 then 100
+                            else round(100*(a.xhAll - nvl(b.xhAll,0))/b.xhAll,2) end as xsBdl
+                from antj a
+                         left join antj b on b.tjyear=a.syear
+            )
+        select bdl.tjyear,
+               bdl.xhAll,
+               bdl.nhAll,
+               bdl.xsSn,
+               bdl.nhSn,
+               bdl.nhBdl,
+               bdl.xsBdl
+        from bdl
+        where (bdl.xsBdl >= #{elasticThreshold} * bdl.nhBdl)
+           or (bdl.xsBdl * bdl.nhBdl < 0)
+        order by bdl.tjyear desc
+    ]]>
+    </select>
+    <select id="queryCustomsFeeChangeData"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxCustomsFeeChangeVO">
+        <![CDATA[
+        with
+            bgd as (
+                select to_char(ck.ckrq_1,'yyyy') as tjyear,
+                       count(distinct substr(ck.ckbgdh,1,18)) as bgdfs
+                from tl_tssh.atfx_ck_ys_ckdzxx ck
+                where ck.djxh=#{djxh}
+                  and ck.ydjxh is null --非委托代办退税
+                  and ck.dlckhwzmhm is null --非委托出口
+                group by to_char(ck.ckrq_1,'yyyy')
+            ),
+            fy as (
+                select to_char(jh.kprq,'yyyy') as tjyear,
+                       sum(jh.je) as bgfy
+                from tl_tssh.atfx_fp_ys_jhfpxx jh
+                where jh.djxh=#{djxh}
+                  and regexp_like(jh.sphfwssflhbbm,'^304080202')
+                group by to_char(jh.kprq,'yyyy')
+            ),
+            antj as (
+                select bgd.tjyear,
+                       bgd.bgdfs,
+                       nvl(fy.bgfy,0) as bgfy, -- 空值替换为0，避免后续计算异常
+                       -- 写法1：用 FM9999 去除前置空格（推荐，格式更严谨）,(to_number(bgd.tjyear)-1) as syear, 返回数字类型与 tjyear（字符串）仍能匹配
+                       to_char(to_number(bgd.tjyear)-1,'FM9999') as syear -- 补充上年年份字段
+                from bgd
+                         left join fy on fy.tjyear=bgd.tjyear
+            ),
+            bdl as (
+                select a.tjyear,
+                       a.bgdfs,
+                       a.bgfy,
+                       nvl(b.bgdfs,0) as bgdfsSn,
+                       nvl(b.bgfy,0) as bgfySn,
+                       case when nvl(b.bgdfs,0)=0 then 100
+                            else round(100*(a.bgdfs - nvl(b.bgdfs,0))/b.bgdfs,2) end as fsBdl,
+                       case when nvl(b.bgfy,0)=0 then 100
+                            else round(100*(a.bgfy - nvl(b.bgfy,0))/b.bgfy,2) end as fyBdl
+                from antj a
+                         left join antj b on b.tjyear=a.syear -- 关联上年数据
+            )
+        select bdl.tjyear,
+               bdl.bgdfs,
+               bdl.bgfy,
+               bdl.bgdfsSn,
+               bdl.bgfySn,
+               bdl.fsBdl,
+               bdl.fyBdl,bdl.fsBdl-bdl.fyBdl as bdcy
+        from bdl
+        where abs(bdl.fsBdl - bdl.fyBdl) > #{diffThreshold}
+        order by bdl.tjyear desc
+        ]]>
+    </select>
+    <select id="queryTransportFeeChangeData"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxTransportFeeChangeVO">
+        <![CDATA[
+        with
+            bgd as (
+                select to_char(ck.ckrq_1,'yyyy') as tjyear,
+                       sum(ck.mylaj) as mylaj
+                from tl_tssh.atfx_ck_ys_ckdzxx ck
+                where ck.djxh=#{djxh}
+                  and ck.ydjxh is null --非委托代办退税
+                  and ck.dlckhwzmhm is null --非委托出口
+                group by to_char(ck.ckrq_1,'yyyy')
+            ),
+            fy as (
+                select to_char(jh.kprq,'yyyy') as tjyear,
+                       sum(jh.je) as bgfy
+                from tl_tssh.atfx_fp_ys_jhfpxx jh
+                where jh.djxh=#{djxh}
+                  -- 陆路/水路/航空货物运输服务、货物运输代理服务 编码筛选
+                  and regexp_like(jh.sphfwssflhbbm,'^3010102|^3010202|^301030102|^304080201')
+                group by to_char(jh.kprq,'yyyy')
+            )
+        select bgd.tjyear,
+               bgd.mylaj,
+               nvl(fy.bgfy,0) as bgfy, -- 空值替换为0，避免费用率计算异常
+               case when bgd.mylaj<=0 then null
+                    else round(100*nvl(fy.bgfy,0)/bgd.mylaj,2) end as ysfyl -- 单位毛重运输费用率
+        from bgd
+                 left join fy on fy.tjyear=bgd.tjyear
+        order by bgd.tjyear desc
+        ]]>
+    </select>
+    <select id="queryTransportFeeElasticData"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxTransportFeeElasticVO">
+    <![CDATA[
+        with
+            bgd as (
+                select to_char(ck.ckrq_1,'yyyy') as tjyear,
+                       sum(ck.mylaj) as mylaj
+                from tl_tssh.atfx_ck_ys_ckdzxx ck
+                where ck.djxh=#{djxh}
+                  and ck.ydjxh is null --非委托代办退税
+                  and ck.dlckhwzmhm is null --非委托出口
+                group by to_char(ck.ckrq_1,'yyyy')
+            ),
+            fy as (
+                select to_char(jh.kprq,'yyyy') as tjyear,
+                       sum(jh.je) as ysfy
+                from tl_tssh.atfx_fp_ys_jhfpxx jh
+                where jh.djxh=#{djxh}
+                  -- 陆路/水路/航空货物运输、货物运输代理服务编码筛选
+                  and regexp_like(jh.sphfwssflhbbm,'^3010102|^3010202|^301030102|^304080201')
+                group by to_char(jh.kprq,'yyyy')
+            ),
+            antj as (
+                select bgd.tjyear,
+                       bgd.mylaj,
+                       nvl(fy.ysfy,0) as ysfy, -- 空值替换为0，避免计算异常
+                       to_char(to_number(bgd.tjyear)-1,'FM9999') as syear -- 补充上年年份字段
+                from bgd
+                         left join fy on fy.tjyear=bgd.tjyear
+            ),
+            bdl as (
+                select a.tjyear,
+                       a.mylaj,
+                       a.ysfy,
+                       nvl(b.mylaj,0) as mylajSn,
+                       nvl(b.ysfy,0) as ysfySn,
+                       -- 毛重变动率计算（修复空值和减号缺失问题）
+                       case when nvl(b.mylaj,0)=0 then 100
+                            else round(100*(a.mylaj - nvl(b.mylaj,0))/b.mylaj,2) end as mylajBdl,
+                       -- 运输费用变动率计算（修复空值和减号缺失问题）
+                       case when nvl(b.ysfy,0)=0 then 100
+                            else round(100*(a.ysfy - nvl(b.ysfy,0))/b.ysfy,2) end as fyBdl
+                from antj a
+                         left join antj b on b.tjyear=a.syear -- 关联上年数据
+            )
+        select bdl.tjyear,
+               bdl.mylaj,
+               bdl.ysfy,
+               bdl.mylajSn,
+               bdl.ysfySn,
+               bdl.mylajBdl,
+               bdl.fyBdl
+        from bdl
+        where (bdl.mylajBdl >= #{elasticThreshold} * bdl.fyBdl)
+           or (bdl.mylajBdl * bdl.fyBdl < 0) -- 反向变动判断
+        order by bdl.tjyear desc
+    ]]>
+    </select>
+    <select id="queryDailySpecialIndexData"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxDailySpecialIndexVO">
+        <![CDATA[
+        select a.smrq,
+               b.zb_cname as zbmc,
+               a.smjg,
+               decode(a.hsjglx, '1', '已核实', '0', '未核实') as hsjg,
+               hsrq,
+               hsry,
+               hsclqk
+          from tl_tssh.fxgl_data_zxzb a, tl_tssh.fxgl_pz_zb b
+                where a.djxh=#{djxh} and a.zbid=b.zb_id
+                  and a.smrq>=#{smrqStart}
+                  and a.smrq<=#{smrqEnd}
+        ]]>
+    </select>
+    <select id="querySensitiveGoodsData"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxSensitiveGoodsVO">
+        <![CDATA[
+        select
+            gz.gz_mc as gzMc,
+            gz.gz_fxms as gzFxms,
+            ck.djxh,
+            ck.cksp_dm as ckspDm,
+            ck.gfhhgspmc,
+            ck.mylaj,
+            ck.ckbgdh
+        from tl_tssh.atfx_ck_ys_ckdzxx ck
+                 inner join tl_tssh.glxt_bb_shxt_djxx dj on dj.djxh_js = ck.djxh
+                 inner join tl_tssh.fxgl_sz_spfxck gz on 1=1
+        where ck.djxh=#{djxh}
+          and ck.ckrq_1 >= #{ckrqStart}
+          and ck.ckrq_1 <= #{ckrqEnd}
+          and gz.gz_fw_data in ('1','3') -- 规则适用业务范围：1出口电子信息+3同时适用
+          and gz.qybj='Y' -- 规则启用标记：Y
+          and dj.swjgdm like concat(gz.gz_fw_swjg, '%') -- 规则适用税务机关范围
+          and (
+                gz.gz_spdm is null
+                or (substr(gz.gz_spdm,1,1)='!' and not regexp_like(ck.cksp_dm,substr(gz.gz_spdm,2)))
+                or (substr(gz.gz_spdm,1,1)<>'!' and regexp_like(ck.cksp_dm,gz.gz_spdm))
+            ) -- 商品代码口径
+          and (gz.gz_spmc is null or regexp_like(ck.gfhhgspmc,gz.gz_spmc)) -- 商品名称口径
+          and (gz.gz_ggxh is null or regexp_like(ck.ggxh,gz.gz_ggxh)) -- 规格型号口径
+          and (gz.gz_ckka is null or regexp_like(ck.hggqka_dm,gz.gz_ckka)) -- 出口口岸口径
+          and (gz.gz_ckgb is null or regexp_like(ck.mygdqsz_dm,gz.gz_ckgb)) -- 出口国别口径
+          and (
+                gz.gz_hyd is null
+                or (substr(gz.gz_hyd,1,1)='!' and not regexp_like(ck.hzdwdq_dm,substr(gz.gz_hyd,2)))
+                or (substr(gz.gz_hyd,1,1)<>'!' and regexp_like(ck.hzdwdq_dm,gz.gz_hyd))
+            ) -- 货源地口径
+          and (gz.gz_djq is null or decode(ck.jzqks,0,0,ck.mylaj/ck.jzqks)>gz.gz_djq) -- 最低单价口径
+          and (gz.gz_djz is null or decode(ck.jzqks,0,0,ck.mylaj/ck.jzqks)<gz.gz_djz) -- 最高单价口径
+          and (gz.gz_zjq is null or ck.mylaj>gz.gz_zjq) -- 最低总价口径
+          and (gz.gz_zjz is null or ck.mylaj<gz.gz_zjz) -- 最高总价口径
+          and nvl(gz.gz_yxqz, to_date('2100-12-31','yyyy-mm-dd')) > ck.ckrq_1
+        order by ck.ckrq_1 desc
+        ]]>
+    </select>
+
+    <!-- ============ 投入产出情况（需求三-6）============ -->
+
+    <!-- 外销-商品类别分析 -->
+    <select id="queryTrczWxCategory" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxTrczWxCategoryVO">
+        SELECT SUBSTR(t.CKSP_DM,1,4) AS spdm4,
+               SUM(t.MYLAJ)  AS mylaj,
+               SUM(t.RMBLAJ) AS rmbLaj
+        FROM TL_TSSH.ATFX_CK_YS_CKDZXX t
+        WHERE t.DJXH = #{djxh}
+          AND t.CKRQ_1 &gt;= #{startDate}
+          AND t.CKRQ_1 &lt;= #{endDate}
+        GROUP BY SUBSTR(t.CKSP_DM,1,4)
+        ORDER BY SUM(t.RMBLAJ) DESC
+    </select>
+
+    <!-- 外销-商品明细分析（selectedCodes 为空统计全部） -->
+    <select id="queryTrczWxDetail" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxTrczWxDetailVO">
+        SELECT SUBSTR(t.CKSP_DM,1,4) AS spdm4,
+               t.GFHHGSPMC AS gfhhgspmc,
+               SUM(t.MYLAJ)  AS mylaj,
+               SUM(t.RMBLAJ) AS rmbLaj,
+               SUM(CASE WHEN t.DYJLDW_DM='09'  THEN t.CKSL
+                        WHEN t.DEJLDW_DM='09'  THEN t.DECKSL
+                        WHEN t.SBJLDW_DM='035' THEN t.SBSL_1
+                        ELSE 0 END) AS zlKgsh,
+               SUM(CASE WHEN t.DYJLDW_DM='09' OR t.DEJLDW_DM='09' OR t.SBJLDW_DM='035' THEN t.RMBLAJ
+                        ELSE 0 END) AS zlRmb,
+               <!-- 重量单价（元/千克）= 以重量计出口人民币 / 以重量计千克数，保留2位小数；分母为0返回NULL -->
+               ROUND(SUM(CASE WHEN t.DYJLDW_DM='09' OR t.DEJLDW_DM='09' OR t.SBJLDW_DM='035' THEN t.RMBLAJ ELSE 0 END)
+                     / NULLIF(SUM(CASE WHEN t.DYJLDW_DM='09'  THEN t.CKSL
+                                       WHEN t.DEJLDW_DM='09'  THEN t.DECKSL
+                                       WHEN t.SBJLDW_DM='035' THEN t.SBSL_1
+                                       ELSE 0 END), 0), 2) AS zlDj
+        FROM TL_TSSH.ATFX_CK_YS_CKDZXX t
+        WHERE t.DJXH = #{djxh}
+          AND t.CKRQ_1 &gt;= #{startDate}
+          AND t.CKRQ_1 &lt;= #{endDate}
+        <if test="selectedCodes != null and selectedCodes.size() > 0">
+            AND SUBSTR(t.CKSP_DM,1,4) IN
+            <foreach collection="selectedCodes" item="code" open="(" separator="," close=")">#{code}</foreach>
+        </if>
+        GROUP BY SUBSTR(t.CKSP_DM,1,4), t.GFHHGSPMC
+        ORDER BY SUM(t.RMBLAJ) DESC
+    </select>
+
+    <!-- 内销-商品类别分析 -->
+    <select id="queryTrczNxCategory" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxTrczNxCategoryVO">
+        SELECT SUBSTR(t.HWHYSLWFWMC,2,INSTR(t.HWHYSLWFWMC,'*',1,2)-2) AS ssfljj,
+               SUM(t.JE) AS bhshje,
+               SUM(t.SE) AS se
+        FROM TL_TSSH.ATFX_FP_YS_XSFPXX t
+        WHERE t.DJXH = #{djxh}
+          AND t.FPLX = '专用发票'
+          AND t.KPRQ &gt;= #{startDate}
+          AND t.KPRQ &lt;= #{endDate}
+        GROUP BY SUBSTR(t.HWHYSLWFWMC,2,INSTR(t.HWHYSLWFWMC,'*',1,2)-2)
+        ORDER BY SUM(t.JE) DESC
+    </select>
+
+    <!-- 内销-商品明细分析（selectedCodes 为空统计全部） -->
+    <select id="queryTrczNxDetail" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxTrczNxDetailVO">
+        SELECT SUBSTR(t.HWHYSLWFWMC,2,INSTR(t.HWHYSLWFWMC,'*',1,2)-2) AS ssfljj,
+               SUBSTR(t.HWHYSLWFWMC,INSTR(t.HWHYSLWFWMC,'*',1,2)+1)   AS hwmc,
+               SUM(t.JE) AS bhshje,
+               SUM(t.SE) AS se,
+               SUM(CASE WHEN REGEXP_LIKE(UPPER(t.JLDW),'千克|公斤|KG') THEN TO_NUMBER(t.FPSPSL) ELSE 0 END) AS zlKgsh,
+               SUM(CASE WHEN REGEXP_LIKE(UPPER(t.JLDW),'千克|公斤|KG') THEN t.JE ELSE 0 END) AS zlBhshje,
+               <!-- 重量单价（元/千克）= 以重量计不含税金额 / 以重量计千克数，保留2位小数；分母为0返回NULL -->
+               ROUND(SUM(CASE WHEN REGEXP_LIKE(UPPER(t.JLDW),'千克|公斤|KG') THEN t.JE ELSE 0 END)
+                     / NULLIF(SUM(CASE WHEN REGEXP_LIKE(UPPER(t.JLDW),'千克|公斤|KG') THEN TO_NUMBER(t.FPSPSL) ELSE 0 END), 0), 2) AS zlDj
+        FROM TL_TSSH.ATFX_FP_YS_XSFPXX t
+        WHERE t.DJXH = #{djxh}
+          AND t.FPLX = '专用发票'
+          AND t.KPRQ &gt;= #{startDate}
+          AND t.KPRQ &lt;= #{endDate}
+        <if test="selectedCodes != null and selectedCodes.size() > 0">
+            AND SUBSTR(t.HWHYSLWFWMC,2,INSTR(t.HWHYSLWFWMC,'*',1,2)-2) IN
+            <foreach collection="selectedCodes" item="code" open="(" separator="," close=")">#{code}</foreach>
+        </if>
+        GROUP BY SUBSTR(t.HWHYSLWFWMC,2,INSTR(t.HWHYSLWFWMC,'*',1,2)-2),
+                 SUBSTR(t.HWHYSLWFWMC,INSTR(t.HWHYSLWFWMC,'*',1,2)+1)
+        ORDER BY SUM(t.JE) DESC
+    </select>
+
+    <!-- 投入-商品类别分析 -->
+    <select id="queryTrczTrCategory" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxTrczNxCategoryVO">
+        SELECT SUBSTR(t.HWHYSLWFWMC,2,INSTR(t.HWHYSLWFWMC,'*',1,2)-2) AS ssfljj,
+               SUM(t.JE) AS bhshje,
+               SUM(t.SE) AS se
+        FROM TL_TSSH.ATFX_FP_YS_JHFPXX t
+        WHERE t.DJXH = #{djxh}
+          AND t.FPLX = '专用发票'
+          AND t.KPRQ &gt;= #{startDate}
+          AND t.KPRQ &lt;= #{endDate}
+        GROUP BY SUBSTR(t.HWHYSLWFWMC,2,INSTR(t.HWHYSLWFWMC,'*',1,2)-2)
+        ORDER BY SUM(t.JE) DESC
+    </select>
+
+    <!-- 投入-商品明细分析（selectedCodes 为空统计全部） -->
+    <select id="queryTrczTrDetail" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxTrczNxDetailVO">
+        SELECT SUBSTR(t.HWHYSLWFWMC,2,INSTR(t.HWHYSLWFWMC,'*',1,2)-2) AS ssfljj,
+               SUBSTR(t.HWHYSLWFWMC,INSTR(t.HWHYSLWFWMC,'*',1,2)+1)   AS hwmc,
+               SUM(t.JE) AS bhshje,
+               SUM(t.SE) AS se,
+               SUM(CASE WHEN REGEXP_LIKE(UPPER(t.JLDW),'千克|公斤|KG') THEN TO_NUMBER(t.FPSPSL) ELSE 0 END) AS zlKgsh,
+               SUM(CASE WHEN REGEXP_LIKE(UPPER(t.JLDW),'千克|公斤|KG') THEN t.JE ELSE 0 END) AS zlBhshje,
+               <!-- 重量单价（元/千克）= 以重量计不含税金额 / 以重量计千克数，保留2位小数；分母为0返回NULL -->
+               ROUND(SUM(CASE WHEN REGEXP_LIKE(UPPER(t.JLDW),'千克|公斤|KG') THEN t.JE ELSE 0 END)
+                     / NULLIF(SUM(CASE WHEN REGEXP_LIKE(UPPER(t.JLDW),'千克|公斤|KG') THEN TO_NUMBER(t.FPSPSL) ELSE 0 END), 0), 2) AS zlDj
+        FROM TL_TSSH.ATFX_FP_YS_JHFPXX t
+        WHERE t.DJXH = #{djxh}
+          AND t.FPLX = '专用发票'
+          AND t.KPRQ &gt;= #{startDate}
+          AND t.KPRQ &lt;= #{endDate}
+        <if test="selectedCodes != null and selectedCodes.size() > 0">
+            AND SUBSTR(t.HWHYSLWFWMC,2,INSTR(t.HWHYSLWFWMC,'*',1,2)-2) IN
+            <foreach collection="selectedCodes" item="code" open="(" separator="," close=")">#{code}</foreach>
+        </if>
+        GROUP BY SUBSTR(t.HWHYSLWFWMC,2,INSTR(t.HWHYSLWFWMC,'*',1,2)-2),
+                 SUBSTR(t.HWHYSLWFWMC,INSTR(t.HWHYSLWFWMC,'*',1,2)+1)
+        ORDER BY SUM(t.JE) DESC
+    </select>
+
+    <!-- ============ 触发异地核查疑点情况（需求8，hx_ckts 表，TLTSSH 数据源）============ -->
+
+    <!-- 触发异地核查疑点批次数：gcb(过程表)+jgb(结果表) 合并，按 所属期+批次 去重计数；疑点指标口径固定 A2013/A2015 -->
+    <select id="selectYdhcPcs" resultType="java.lang.Long">
+        <![CDATA[
+        select count(distinct ssq||sbpc)
+          from (select * from hx_ckts.ckts_bl_mts_shyd_gcb t where t.djxh=#{djxh} and t.ydbh in ('A2013','A2015')
+                union all
+                select * from hx_ckts.ckts_bl_mts_shyd_jgb t where t.djxh=#{djxh} and t.ydbh in ('A2013','A2015'))
+        ]]>
+    </select>
+
+    <!-- 触发异地核查疑点-涉及供货企业具体情况：拆分复函核查疑点串统计，指标(次数)、得分范围为拼接串，一般一行 -->
+    <select id="selectYdhcQyList" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxYdhcQyVO">
+        <![CDATA[
+        with
+        mx as (
+        select t.uuid,t.ssq||t.sbpc as sqpc,t.ghfshxydm_1,t.ghfqymc_1,t.zhdf,t.fkhcyd,regexp_count(t.fkhcyd,',') as splnum
+          from hx_ckts.ckts_ty_fkhcdghqymd_jgb t
+         where trim(t.lcslid)=#{djxh}
+        ),
+        sp as (
+         select distinct uuid,ghfshxydm_1,ghfqymc_1,regexp_substr(fkhcyd,'[^,]+',1,LEVEL) as hcyd
+           from mx
+       connect by LEVEL <= splnum + 1
+       ),
+       gp1 as (
+       select ghfshxydm_1,ghfqymc_1,hcyd,count(1) as ydcs
+         from sp
+        group by ghfshxydm_1,ghfqymc_1,hcyd
+       ),
+       gp2 as (
+       select ghfshxydm_1,ghfqymc_1,listagg(hcyd||'('||ydcs||')',',') within group (order by hcyd) as hcydset
+         from gp1
+        group by ghfshxydm_1,ghfqymc_1
+       ),
+       gp3 as (
+       select ghfshxydm_1,ghfqymc_1,count(distinct sqpc) as pcs,min(zhdf)||'——'||max(zhdf) as dffw
+         from mx
+        group by ghfshxydm_1,ghfqymc_1
+       )
+       select gp2.ghfshxydm_1 as shxydm,
+              gp2.ghfqymc_1   as qymc,
+              gp3.pcs         as pcs,
+              gp2.hcydset     as hcydset,
+              gp3.dffw        as dffw
+         from gp2
+        inner join gp3
+           on gp3.ghfshxydm_1=gp2.ghfshxydm_1 and gp3.ghfqymc_1=gp2.ghfqymc_1
+        ]]>
+    </select>
+
+</mapper>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JkglPzMetaModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.JkglPzMetaModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="DS_ID" property="dsId" jdbcType="VARCHAR" />
+    <id column="TABLENAME" property="tablename" jdbcType="VARCHAR" />
+    <id column="FIELDNAME" property="fieldname" jdbcType="VARCHAR" />
+    <result column="FIELDCNAME" property="fieldcname" jdbcType="VARCHAR" />
+    <result column="DATATYPE" property="datatype" jdbcType="CHAR" />
+    <result column="SHOWFORMAT" property="showformat" jdbcType="CHAR" />
+    <result column="SHOWLENGTH" property="showlength" jdbcType="DECIMAL" />
+    <result column="CODETABLE" property="codetable" jdbcType="VARCHAR" />
+    <result column="CODEFIELD" property="codefield" jdbcType="VARCHAR" />
+    <result column="DEFVAL" property="defval" jdbcType="VARCHAR" />
+    <result column="YXBZ" property="yxbz" jdbcType="CHAR" />
+    <result column="SHOWORDER" property="showorder" jdbcType="DECIMAL" />
+  </resultMap>
+
+  <select id="queryMetaList" resultType="com.tl.bjts.swgl.glfw.model.domain.JkglPzMetaModel"
+          parameterType="com.tl.bjts.swgl.glfw.model.domain.JkglPzMetaModel">
+    SELECT CONCAT(ds.DS_ID,CONCAT(' ',ds.DS_NAME)) AS dsIdAndName,
+    CONCAT(tbl.TABLENAME,CONCAT(' ',tbl.TABLECNAME)) AS tablenameAndCname,
+    ds.DS_ID dsId,tbl.TABLENAME,
+    meta.FIELDNAME,meta.FIELDCNAME,meta.DATATYPE,meta.SHOWFORMAT,
+    meta.SHOWLENGTH,meta.SHOWORDER,meta.YXBZ
+    FROM JKGL_PZ_METADATA meta
+    LEFT JOIN JKGL_PZ_TABLE tbl ON meta.TABLENAME = tbl.TABLENAME
+    LEFT JOIN JKGL_PZ_DS ds ON meta.DS_ID = ds.DS_ID
+    WHERE 1=1
+    <if test="dsId != null and dsId != ''">
+      AND (meta.DS_ID LIKE CONCAT('%',CONCAT(#{dsId},'%')) OR
+           ds.DS_NAME LIKE CONCAT('%',CONCAT(#{dsId},'%')))
+    </if>
+    <if test="tablename != null and tablename != ''">
+      AND (meta.TABLENAME LIKE CONCAT('%',CONCAT(#{tablename},'%')) OR
+           tbl.TABLECNAME LIKE CONCAT('%',CONCAT(#{tablename},'%')))
+    </if>
+    <if test="fieldname != null and fieldname != ''">
+      AND meta.FIELDNAME LIKE CONCAT('%',CONCAT('JG','%'))
+    </if>
+    order by meta.SHOWORDER
+  </select>
+
+  <select id="queryFieldName" resultType="com.tl.bjts.swgl.glfw.model.domain.JkglPzMetaModel"
+          parameterType="com.tl.bjts.swgl.glfw.model.domain.JkglPzMetaModel">
+    SELECT FIELDNAME ,CONCAT(FIELDNAME,CONCAT(' ',FIELDCNAME )) AS FIELDCNAME
+    FROM JKGL_PZ_METADATA
+    WHERE DS_ID = #{dsId} AND TABLENAME = #{tablename}
+  </select>
+</mapper>

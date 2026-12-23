@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.EdocBzdMapper">
+
+    <!-- 备案单证核查情况：EDOC_* 表走 JDGL 数据源，与 cockpit 现有写法一致不加 schema 前缀 -->
+
+    <!-- 开通日期：审核通过的最早一次申请时间，未开通返回 null -->
+    <select id="selectKtsj" resultType="java.lang.String">
+        SELECT to_char(min(trunc(t.audit_time)), 'yyyy-mm-dd')
+        FROM EDOC_APPLY t
+        WHERE t.nsrsbh = #{nsrsbh}
+          AND t.result = '2'
+    </select>
+
+    <!-- 备案任务下发及完成统计（bazt='3' 已完成备案口径） -->
+    <select id="selectBaTask" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.BzdBaTaskVO">
+        SELECT count(1)                                                        AS xfPcs,
+               sum(t.ckywbs)                                                   AS xfYwbs,
+               sum(t.je_total)                                                 AS xfCke,
+               sum(t.se_total)                                                 AS xfTmse,
+               count(CASE WHEN t.bazt = '3' THEN 1 ELSE NULL END)              AS wcPcs,
+               sum(CASE WHEN t.bazt = '3' THEN t.ckywbs ELSE 0 END)            AS wcYwbs,
+               sum(CASE WHEN t.bazt = '3' THEN t.je_total ELSE 0 END)          AS wcCke,
+               sum(CASE WHEN t.bazt = '3' THEN t.se_total ELSE 0 END)          AS wcTmse,
+               sum(CASE WHEN t.bazt = '3' THEN t.dzfs ELSE 0 END)              AS wcDzfs
+        FROM EDOC_RECORD_TASK t
+        WHERE t.nsrsbh = #{nsrsbh}
+    </select>
+
+    <!-- 日常审单核查统计（status='4' 完成口径，examine_result='1' 问题口径；问题口径别名为 wt_*，避免与核查口径重复） -->
+    <select id="selectRcHc" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.BzdHcStatVO">
+        SELECT count(1)                                                        AS hcYwbs,
+               sum(t.je)                                                       AS hcCke,
+               sum(t.se)                                                       AS hcTmse,
+               count(CASE WHEN t.examine_result = '1' THEN 1 ELSE NULL END)    AS wtYwbs,
+               sum(CASE WHEN t.examine_result = '1' THEN t.je ELSE 0 END)      AS wtCke,
+               sum(CASE WHEN t.examine_result = '1' THEN t.se ELSE 0 END)      AS wtTmse
+        FROM EDOC_EXAMINE_BUSINESS t
+        WHERE t.nsrsbh = #{nsrsbh}
+          AND t.status = '4'
+    </select>
+
+    <!-- 年度审单核查统计（t.status>'1'，project_result='3' 问题口径） -->
+    <select id="selectNdHc" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.BzdHcStatVO">
+        SELECT count(1)                                                        AS hcYwbs,
+               sum(s.je)                                                       AS hcCke,
+               sum(s.se)                                                       AS hcTmse,
+               count(CASE WHEN t.project_result = '3' THEN 1 ELSE NULL END)    AS wtYwbs,
+               sum(CASE WHEN t.project_result = '3' THEN s.je ELSE 0 END)      AS wtCke,
+               sum(CASE WHEN t.project_result = '3' THEN s.se ELSE 0 END)      AS wtTmse
+        FROM EDOC_INSPECT_PROJECT t
+        INNER JOIN EDOC_INSPECT_BUSINESS s ON s.project_id = t.id
+        WHERE t.nsrsbh = #{nsrsbh}
+          AND t.status &gt; '1'
+    </select>
+
+</mapper>

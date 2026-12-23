@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.TlAdminAccessMapper">
+
+    <select id="querySwjgMetaBySwjgDm" resultType="com.tl.bjts.swgl.cxfw.model.vo.DmSwjgVO">
+        select
+            m.swjg_dm as swjgDm,
+            m.swjg_mc as swjgMc
+        from tl_admin.dm_swjg m
+        where
+            m.swjg_dm in
+            <foreach collection="swjgDmList" item="item" open="(" close=")" separator=", ">
+                #{item, jdbcType=VARCHAR}
+            </foreach>
+        order by m.swjg_dm
+    </select>
+
+    <select id="queryGbcodeMetaByDm" resultType="com.tl.bjts.swgl.cxfw.model.vo.DmGbcodeVO">
+        select
+            m.gb_code as gbCode,
+            m.gb_name as gbName,
+            m.gb_ename as gbEname
+        from tl_admin.dm_gbcode m
+        where
+            m.gb_code in
+            <foreach collection="dmList" item="item" open="(" close=")" separator=", ">
+                #{item, jdbcType=VARCHAR}
+            </foreach>
+        order by m.gb_code
+    </select>
+
+
+</mapper>

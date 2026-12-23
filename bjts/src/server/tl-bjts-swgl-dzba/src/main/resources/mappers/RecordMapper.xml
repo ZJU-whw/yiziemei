@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.RecordMapper">
+
+  <resultMap id="ExamineBusinessMap" type="com.tl.bjts.swgl.dzba.model.domain.ExamineBusinessProfile">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="NSRSBH" jdbcType="VARCHAR" property="nsrsbh" />
+    <result column="NSRMC" jdbcType="VARCHAR" property="nsrmc" />
+    <result column="QYHGDM" jdbcType="VARCHAR" property="qyhgdm" />
+    <result column="SWJGDM" jdbcType="VARCHAR" property="swjgdm" />
+    <result column="QYLX" jdbcType="CHAR" property="qylx" />
+    <result column="FLGLCD" jdbcType="CHAR" property="flglcd" />
+    <result column="BALX" jdbcType="CHAR" property="balx" />
+    <result column="STATUS" jdbcType="CHAR" property="status" />
+    <result column="RELEASER" jdbcType="VARCHAR" property="releaser" />
+    <result column="RELEASE_TIME" jdbcType="TIMESTAMP" property="releaseTime" />
+    <result column="REPORT_TIME" jdbcType="TIMESTAMP" property="reportTime" />
+    <result column="OVERDULE" jdbcType="DATE" property="overdule" />
+    <result column="EXAMINER" jdbcType="VARCHAR" property="examiner" />
+    <result column="EXAMINE_TIME" jdbcType="TIMESTAMP" property="examineTime" />
+    <result column="EXAMINE_RESULT" jdbcType="CHAR" property="examineResult" />
+    <result column="EXAMINE_NOTE" jdbcType="VARCHAR" property="examineNote" />
+    <result column="BACK_COUNT" jdbcType="DECIMAL" property="backCount" />
+    <result column="BACK_REASON" jdbcType="VARCHAR" property="backReason" />
+    <result column="SBYWZL" jdbcType="VARCHAR" property="sbywzl" />
+    <result column="SBNYPC" jdbcType="VARCHAR" property="sbnypc" />
+    <result column="SBRQ" jdbcType="DATE" property="sbrq" />
+    <result column="ENTRY_ID" jdbcType="VARCHAR" property="entryId" />
+    <result column="YWLX_CODE" jdbcType="VARCHAR" property="ywlxCode" />
+    <result column="CKFP_NO" jdbcType="VARCHAR" property="ckfpNo" />
+    <result column="JHFP_NO" jdbcType="VARCHAR" property="jhfpNo" />
+    <result column="JE" jdbcType="DECIMAL" property="je" />
+    <result column="SE" jdbcType="DECIMAL" property="se" />
+    <result column="YJSL" jdbcType="DECIMAL" property="yjsl" />
+    <result column="SKCLBZ" jdbcType="CHAR" property="skclbz" />
+    <result column="SKCLJE" jdbcType="DECIMAL" property="skclje" />
+    <result column="LXR" jdbcType="VARCHAR" property="lxr" />
+    <result column="LXDH" jdbcType="VARCHAR" property="lxdh" />
+    <result column="RANGE" jdbcType="VARCHAR" property="range" />
+    <result column="VOID_FLAG" jdbcType="CHAR" property="voidFlag" />
+    <result column="VOIDER" jdbcType="VARCHAR" property="voider" />
+    <result column="VOID_TIME" jdbcType="TIMESTAMP" property="voidTime" />
+    <result column="CJSJ" jdbcType="TIMESTAMP" property="cjsj" />
+    <result column="XGSJ" jdbcType="TIMESTAMP" property="xgsj" />
+    <result column="NOTE" jdbcType="VARCHAR" property="note" />
+    <result column="TSJSFS_CHG" jdbcType="CHAR" property="tsjsfsChg" />
+  </resultMap>
+
+  <!--    备案管理申请列表 过滤条件      -->
+  <sql id="RecordWhere" >
+    <where>
+      <if test="swjg_dm != null and swjg_dm!=''">
+        and djxx.swjgdm like  #{swjg_dm,jdbcType=VARCHAR}||'%'
+      </if>
+      <if test="qyhgdm != null and qyhgdm!=''  ">
+        and djxx.qyhgdm = #{qyhgdm,jdbcType=VARCHAR}
+      </if>
+      <if test="nsrsbh != null and nsrsbh!=''  ">
+        and pt.nsrsbh = #{nsrsbh,jdbcType=VARCHAR}
+      </if>
+      <if test="nsrmc != null and nsrmc!=''  ">
+        and djxx.nsrmc like  '%' ||  #{nsrmc,jdbcType=VARCHAR} || '%'
+      </if>
+      <if test="bazt != null and bazt!=''  ">
+        and pt.bazt = #{bazt,jdbcType=CHAR}
+      </if>
+      <!--  是否逾期（是）  -->
+      <if test='sfyq == "Y" '>
+        <![CDATA[
+          and pt.baqx < nvl(pt.basj, sysdate)
+          ]]>
+      </if>
+      <!--  是否逾期（否）  -->
+      <if test='sfyq == "N" '>
+          and pt.baqx >= nvl(pt.basj, sysdate)
+      </if>
+      <if test="slrqq != null   ">
+          and pt.slrq >= #{slrqq}
+      </if>
+      <if test="slrqz != null   ">
+          and  #{slrqz} + numtodsinterval(1,'day') > pt.slrq
+      </if>
+        <if test="barqq != null   ">
+            and pt.basj >= #{barqq}
+        </if>
+        <if test="barqz != null   ">
+            and  #{barqz} + numtodsinterval(1,'day') > pt.basj
+        </if>
+      <if test="sbrqq != null   ">
+        and pt.sbrq >= #{sbrqq}
+      </if>
+      <if test="sbrqz != null   ">
+        and  #{sbrqz} + numtodsinterval(1,'day') > pt.sbrq
+      </if>
+      <!--  申报日期大于等于企业开通日期当前月第一天  -->
+      and exists (select 1 from edoc_apply tt where tt.nsrsbh = pt.nsrsbh and pt.sbrq >= trunc(tt.apply_time,'MONTH') and tt.result = '2')
+    </where>
+  </sql>
+
+  <!--  备案管理列表 -->
+  <select id="queryRecordList" parameterType="com.tl.bjts.swgl.dzba.model.dto.record.RecordQueryDTO"
+          resultType="com.tl.bjts.swgl.dzba.model.vo.record.RecordQueryVO">
+    select main.* from(
+    select pt.id,pt.baxh,pt.nsrsbh,pt.bazt,pt.bazt as baztName,pt.sbywzl,pt.sbnypc,
+    djxx.nsrmc,djxx.qyhgdm,swjg.swjg_jc as swjgmc,
+    pt.sbrq,pt.slrq,pt.baqx,pt.basj,pt.ckywbs,pt.dzfs,
+    apply.concacts,apply.tel
+    from edoc_record_task pt inner join ${dbUserTssh}glxt_bb_shxt_djxx djxx on (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+    left join dm_swjg swjg on (djxx.swjgdm = swjg.swjg_dm)
+    left join edoc_apply apply on (pt.nsrsbh = apply.nsrsbh and apply.result = '2' and rownum = 1)
+    <include refid="RecordWhere" />
+    ) main
+    <if test="orderSql != null and orderSql!=''  ">
+      order by main.${orderSql}
+    </if>
+
+  </select>
+
+  <!--  备案管理列表(记录数) -->
+  <select id="queryRecordList_Stat" resultType="long" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.InspectQueryDTO">
+    select count(1)
+    from edoc_record_task pt inner join ${dbUserTssh}glxt_bb_shxt_djxx djxx on (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+    left join dm_swjg swjg on (djxx.swjgdm = swjg.swjg_dm)
+    <include refid="RecordWhere" />
+  </select>
+
+  <!--  查询审单核查情况列表数据 -->
+  <select id="querySdhcList" parameterType="com.tl.bjts.swgl.dzba.model.dto.record.SdhcQueryDTO" resultMap="ExamineBusinessMap">
+    select main.* from(
+    select *
+    from EDOC_EXAMINE_BUSINESS pt
+    where  swjgdm like  #{qxdm,jdbcType=VARCHAR}||'%'
+    <if test="swjgdm != null and swjgdm!=''">
+      and swjgdm like  #{swjgdm,jdbcType=VARCHAR}||'%'
+    </if>
+    <if test="qyhgdm != null and qyhgdm!=''  ">
+      and qyhgdm = #{qyhgdm,jdbcType=VARCHAR}
+    </if>
+    <if test="nsrsbh != null and nsrsbh!=''  ">
+      and nsrsbh = #{nsrsbh,jdbcType=VARCHAR}
+    </if>
+    <if test="nsrmc != null and nsrmc!=''  ">
+      and nsrmc like  '%' ||  #{nsrmc,jdbcType=VARCHAR} || '%'
+    </if>
+    <if test="hczt != null and hczt!=''  ">
+      and STATUS = #{hczt,jdbcType=VARCHAR}
+    </if>
+    <if test="xdr != null and xdr!=''  ">
+      and releaser like  '%' ||  #{xdr,jdbcType=VARCHAR} || '%'
+    </if>
+    <if test="releaseStart != null   ">
+      and pt.release_time >= #{releaseStart}
+    </if>
+    <if test="releaseEnd != null   ">
+      and  #{releaseEnd} + numtodsinterval(1,'day') > pt.release_time
+    </if>
+    <if test="jcjg != null and jcjg!=''  ">
+      and EXAMINE_RESULT = #{jcjg,jdbcType=VARCHAR}
+    </if>
+    <if test="sbnypc != null and sbnypc!=''  ">
+      and sbnypc = #{sbnypc,jdbcType=VARCHAR}
+    </if>
+    <if test="hcrqQ != null   ">
+      and examine_Time >= #{hcrqQ}
+    </if>
+    <if test="hcrqZ != null   ">
+      and  #{hcrqZ} + numtodsinterval(1,'day') > examine_Time
+    </if>
+    ) main
+    <if test="orderSql != null and orderSql!=''  ">
+      order by main.${orderSql}
+    </if>
+  </select>
+
+  <!--  根据备案序号更新 -->
+  <update id="updateByBaxh" parameterType="com.tl.bjts.swgl.dzba.model.domain.RecordTaskProfile">
+     update edoc_record_task
+     set bazt = #{bazt,jdbcType = CHAR},
+         basj = #{basj,jdbcType = TIMESTAMP},
+         ckywbs = #{ckywbs},
+         dzfs = #{dzfs}
+     where baxh = #{baxh,jdbcType = VARCHAR}
+  </update>
+
+  <!-- 根据报关单号和核查范围获取备案目录信息 -->
+  <select id="listCatalogByEntryIdAndType" resultType="com.tl.bjts.swgl.dzba.model.vo.tsgl.catalog.CatalogResult">
+    select ecs.dzdl, ecs.edoc_type as edocType, ecs.edoc_id as edocId, ecs.edoc_flag as edocFlag,
+           efi.edoc_name as edocName
+    from edoc_catalog_second ecs left join edoc_file_info efi on (ecs.edoc_id = efi.edoc_id)
+    where ecs.nsrsbh = #{nsrsbh,jdbcType=VARCHAR} and ecs.entry_id = #{entryId,jdbcType=VARCHAR}
+       and ecs.edoc_type in
+    <foreach collection="list" item="value" index="index" open="(" close=")" separator=",">
+      #{value}
+    </foreach>
+
+  </select>
+
+  <!--  更新核查单证齐全标志 -->
+  <update id="updateInspectDzqqbz" parameterType="com.tl.bjts.swgl.dzba.model.dto.tsgl.InpectDzqqbzSaveDTO">
+      update ${tableName}
+      set dzqqbz = #{dzqqbz,jdbcType=CHAR}
+      where id = #{inspectNo}
+  </update>
+
+  <!--  获取在单证类型列表中的记录数量 -->
+  <select id="countAndDistinctByEdocType" resultType="int">
+    SELECT count(distinct edoc_type) as count
+    FROM edoc_catalog_second ecs
+    WHERE ecs.nsrsbh = #{nsrsbh,jdbcType=VARCHAR}
+      AND ecs.entry_id = #{entryId,jdbcType=VARCHAR}
+      and ecs.edoc_type in
+      <foreach collection="list" item="value" index="index" open="(" close=")" separator=",">
+        #{value}
+      </foreach>
+  </select>
+
+</mapper>

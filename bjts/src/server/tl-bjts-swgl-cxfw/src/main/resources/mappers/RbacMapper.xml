@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.RbacMapper">
+
+
+
+    <!--    查询序列值    -->
+    <select id="selectCurvalue" resultType="long" parameterType="string">
+        select curvalue from sys_sequence
+        where tblname = #{tblname,jdbcType=VARCHAR}
+    </select>
+    <!--    插入序列数据    -->
+    <insert id="insert">
+        insert into sys_sequence (tblname, curvalue)
+        values (#{tblname,jdbcType=VARCHAR}, #{curvalue,jdbcType=BIGINT})
+    </insert>
+
+    <!--   将序列值更新为下一个值   -->
+    <update id="updateToNextVal">
+        update sys_sequence
+        set curvalue = #{curvalue,jdbcType=BIGINT} + 1
+        where tblname = #{tblname,jdbcType=VARCHAR} and curvalue = #{curvalue,jdbcType=BIGINT}
+    </update>
+
+    <!--  查询企业基础信息 -->
+    <select id="queryBaisinfo" resultType="com.tl.bjts.swgl.cxfw.model.vo.sbxxvo.SbBaisVO" >
+        select a.nsrmc as nsrmc,
+            a.qyhgdm,
+            a.swjgdm,
+            swjg.swjg_jc as swjgmc,
+            a.qyhgdm,
+            nvl(trim(a.shxyno), a.nsrdjno) as shxyno,
+            a.qylx,
+            a.flglcd,
+            b.sb_ym ,
+            b.sb_pc,
+            b.sbywb_dm as sbywbDm,
+            b.sbywb_dm as sbywbMc
+        from tl_tssh.glxt_bb_shxt_djxx a inner join tl_tssh.glxt_bb_shxt_lcxx b on (a.djxh_js = b.djxh)
+         left join tl_admin.dm_swjg  swjg on (a.swjgdm = swjg.swjg_dm)
+        where b.lcslid = #{lcslid,jdbcType=VARCHAR} and rownum = 1
+    </select>
+
+    <!--  根据社会信用代码获取登记序号 -->
+    <select id="getDjxhByShxyno" parameterType="string" resultType="string">
+         select to_char(djxh_js) as djxh
+         from tl_tssh.glxt_bb_shxt_djxx
+         where nsrdjno = #{shxyno,jdbcType=VARCHAR} or shxyno = #{shxyno,jdbcType=VARCHAR} and rownum = 1
+    </select>
+
+    <!--  获取税务机关接单分组列表信息 -->
+    <select id="querySwjgGroupList" parameterType="string" resultType="com.tl.bjts.swgl.cxfw.model.vo.sbxxvo.SwjgJdGroupVO">
+       select swjg_dm as groupCode,swjg_jc as groupName
+       from tl_bjts.dm_swjg
+       where swjg_dm like #{swjgdm,jdbcType=VARCHAR} || '%' and swjg_bz = '2'
+    </select>
+
+    <!--  获取税务机关接单分组列表信息（传入上级） -->
+    <select id="querySwjgGroupBySjList" parameterType="string" resultType="com.tl.bjts.swgl.cxfw.model.vo.sbxxvo.SwjgJdGroupVO">
+        select swjg_dm as groupCode,swjg_jc as groupName
+       from tl_bjts.dm_swjg
+       where swjg_dm_sj =  #{swjgdmSj,jdbcType=VARCHAR} and swjg_bz = '2'
+    </select>
+
+    <select id="selectCzryMc" resultType="java.lang.String">
+        select
+            CZRY_MC as czryMc
+        from tl_admin.sys_user s
+        where  qybz = '1' and CZRY_DM != #{czryDm}
+        <if test="null != swjgdm and '' != swjgdm">
+            and swjg_dm = #{swjgdm}
+        </if>
+    </select>
+
+</mapper>
+
+

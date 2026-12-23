@@ -1,0 +1,962 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.TlFxglMapper">
+
+    <select id="selectFxydList" resultMap="com.tl.bjts.swgl.cxfw.dao.FxglDataFxydjgModelMapper.BaseResultMap">
+        select pt.* from (
+        select t.*,t.FXRWLY_DM as fxrwlyDm from FXGL_DATA_FXYDJG t
+        where TSSWJG_DM like #{qxdm}||'%'
+        <if test="id != null">
+            and id = #{id}
+        </if>
+        <if test="swjgdm != null and swjgdm!=''">
+            and TSSWJG_DM like #{swjgdm}||'%'
+        </if>
+        <if test="fxly != null and fxly!=''">
+            and FXRWLY_DM = #{fxly}
+        </if>
+        <if test="shxyno != null and shxyno!=''">
+            and shxyno = #{shxyno}
+        </if>
+        <if test="nsrmc != null and nsrmc!=''">
+            and nsrmc like '%'||#{nsrmc}||'%'
+        </if>
+        <if test="ssny != null and ssny!=''">
+              and ssny like '%'||#{ssny}||'%'
+        </if>
+        <if test="startTbrq != null and startTbrq!=''">
+            and to_char(tbrq,'yyyyMM') >= #{startTbrq}
+        </if>
+        <if test="endTbrq != null and endTbrq!=''">
+            <![CDATA[
+              and to_char(tbrq,'yyyyMM') <= #{endTbrq}
+           ]]>
+        </if>
+        <if test="fxydseQ != null and fxydseQ!=''">
+            and NVL(BYTS,0)+NVL(YZHTS,0)+NVL(YZHTSCDFS,0)+NVL(STNXZS,0)+NVL(JXSEZC,0)+NVL(YBJZZS,0)+NVL(YBJSDS,0)+NVL(YBJQTSZ,0) >= #{fxydseQ}
+        </if>
+        <if test="fxydseZ != null and fxydseZ!=''">
+            <![CDATA[
+            and NVL(BYTS,0)+NVL(YZHTS,0)+NVL(YZHTSCDFS,0)+NVL(STNXZS,0)+NVL(JXSEZC,0)+NVL(YBJZZS,0)+NVL(YBJSDS,0)+NVL(YBJQTSZ,0) <= #{fxydseZ}
+            ]]>
+        </if>
+        ) pt
+        <if test="orderSql != null and orderSql!=''  ">
+            order by pt.${orderSql}
+        </if>
+    </select>
+
+    <select id="selectFxspList4Other" resultMap="com.tl.bjts.swgl.cxfw.dao.FxglSpfxckModelMapper.BaseResultMap">
+        select pt.* from (
+        select * from FXGL_SZ_SPFXCK where 1=1
+        <if test="dto.spdm != null and dto.spdm!=''">
+            and GZ_SPDM like '%'||#{dto.spdm}||'%'
+        </if>
+        <if test="dto.spmc != null and dto.spmc!=''">
+            and GZ_SPMC like '%'||#{dto.spmc}||'%'
+        </if>
+        <if test="dto.gzmc != null and dto.gzmc!=''">
+            and GZ_MC like '%'||#{dto.gzmc}||'%'
+        </if>
+        <if test="dto.fwlx != null and dto.fwlx!=''">
+            and GZ_FW_DATA = #{dto.fwlx}
+        </if>
+        <choose>
+            <when test="topQxdm != null and topQxdm!=''">
+                and (GZ_FW_SWJG ='133' or GZ_FW_SWJG = #{topQxdm} or (GZ_FW_SWJG like #{qxdm}||'%' and TSSWJG_DM!=#{swjgDm}))
+            </when>
+            <otherwise>
+                and (GZ_FW_SWJG like #{qxdm}||'%' and TSSWJG_DM!=#{swjgDm})
+            </otherwise>
+        </choose>
+        ) pt
+        <if test="dto.orderSql != null and dto.orderSql!=''  ">
+            order by pt.${dto.orderSql}
+        </if>
+    </select>
+
+    <select id="selectFxgysList4Other" resultMap="com.tl.bjts.swgl.cxfw.dao.FxglfxgysModelMapper.BaseResultMap">
+        select pt.* from (
+        select * from fxgl_sz_spfxjh where 1=1
+        <if test="dto.spdm != null and dto.spdm!=''">
+            and GZ_SPDM like '%'||#{dto.spdm}||'%'
+        </if>
+        <if test="dto.spmc != null and dto.spmc!=''">
+            and GZ_SPMC like '%'||#{dto.spmc}||'%'
+        </if>
+        <if test="dto.gzmc != null and dto.gzmc!=''">
+            and GZ_MC like '%'||#{dto.gzmc}||'%'
+        </if>
+        <if test="dto.fwlx != null and dto.fwlx!=''">
+            and GZ_FW_DATA = #{dto.fwlx}
+        </if>
+        <if test="dto.ghdqdm != null and dto.ghdqdm!=''">
+            and GZ_GHDQDM like '%'||#{dto.ghdqdm}||'%'
+        </if>
+        <if test="dto.ghqysh != null and dto.ghqysh!=''">
+            and GZ_GHQYSH like '%'||#{dto.ghqysh}||'%'
+        </if>
+        <if test="dto.ghqymc != null and dto.ghqymc!=''">
+            and GZ_GHQYMC like '%'||#{dto.ghqymc}||'%'
+        </if>
+        <choose>
+            <when test="topQxdm != null and topQxdm!=''">
+                and (GZ_FW_SWJG ='133' or GZ_FW_SWJG = #{topQxdm} or (GZ_FW_SWJG like #{qxdm}||'%' and TSSWJG_DM!=#{swjgDm}))
+            </when>
+            <otherwise>
+                and (GZ_FW_SWJG like #{qxdm}||'%' and TSSWJG_DM!=#{swjgDm})
+            </otherwise>
+        </choose>
+        ) pt
+        <if test="dto.orderSql != null and dto.orderSql!=''  ">
+            order by pt.${dto.orderSql}
+        </if>
+    </select>
+
+
+    <select id="selectFxjtGroupSwjg" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.FxtjVo">
+        select substr(t.swjg_dm,1,t.yxws) as qxdm,t.swjg_dm as swjgdm,t.dispsx as swjgjc,
+        count(distinct case when b.yjcode='140' then b.nsrdzdah else null end )||'/'||sum(decode(b.yjcode,140,1,0)) as fxdzxx,
+        count(distinct case when b.yjcode='141' then b.nsrdzdah else null end )||'/'||sum(decode(b.yjcode,141,1,0)) as fxdzsbxx,
+        count(distinct case when b.yjcode='150' then b.nsrdzdah else null end )||'/'||sum(decode(b.yjcode,150,1,0)) as fxghxx,
+        count(distinct case when b.yjcode='151' then b.nsrdzdah else null end )||'/'||sum(decode(b.yjcode,151,1,0)) as fxghsbxx
+        from tl_admin.dm_swjg t
+        inner join tl_bjts.gs_dj_cktmsdab a on substr(a.swjg_dm,1,t.yxws)=substr(t.swjg_dm,1,t.yxws)
+        inner join tl_admin.yj_data_yjxx b on b.nsrdzdah=a.nsrdzdah and REGEXP_LIKE(b.yjcode,'^14|^15')
+        where t.swjg_dm_sj=#{dto.swjgdm} and a.swjg_dm like #{dto.qxdm}||'%'
+        <if test="dto.startDate != null and dto.startDate!=''">
+            and to_char(b.cj_date,'yyyyMM') >= #{dto.startDate}
+        </if>
+        <if test="dto.endDate != null and dto.endDate!=''">
+            <![CDATA[
+            and to_char(b.cj_date,'yyyyMM') <= #{dto.endDate}
+          ]]>
+        </if>
+        group by substr(t.swjg_dm,1,t.yxws),t.swjg_dm,t.dispsx order by t.swjg_dm
+    </select>
+
+    <select id="selectFxjtGroupSwjg4Tsgz" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.FxtjVo">
+        select substr(t.swjg_dm,1,t.yxws) as qxdm,t.swjg_dm as swjgdm,t.dispsx as swjgjc,
+        count(distinct case when b.yjcode in ('140','150') then b.nsrdzdah else null end )||'/'||sum(decode(b.yjcode,140,1,150,1,0)) as fxdzxx,
+        count(distinct case when b.yjcode in ('101','102','103','104') then b.nsrdzdah else null end )||'/'||sum(decode(b.yjcode,'101',1,'102',1,'103',1,'104',1,0)) as yjxx
+        from tl_admin.dm_swjg t
+        inner join tl_bjts.gs_dj_cktmsdab a on substr(a.swjg_dm,1,t.yxws)=substr(t.swjg_dm,1,t.yxws)
+        inner join tl_admin.yj_data_yjxx b on b.nsrdzdah=a.nsrdzdah and REGEXP_LIKE(b.yjcode,'^14|^15|^101|^102|^103|^104')
+        where t.swjg_dm_sj=#{dto.swjgdm} and a.swjg_dm like #{dto.qxdm}||'%'
+        <if test="dto.startDate != null and dto.startDate!=''">
+            and to_char(b.cj_date,'yyyyMM') >= #{dto.startDate}
+        </if>
+        <if test="dto.endDate != null and dto.endDate!=''">
+            <![CDATA[
+            and to_char(b.cj_date,'yyyyMM') <= #{dto.endDate}
+          ]]>
+        </if>
+        group by substr(t.swjg_dm,1,t.yxws),t.swjg_dm,t.dispsx order by t.swjg_dm
+    </select>
+
+    <select id="selectFxjtGroupNsr" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.FxtjVo">
+        select * from (
+        select t.nsrdzdah as qxdm,nvl(b.shxyno,b.nsrdjno) as swjgdm,b.nsrmc as swjgjc,
+        sum(decode(t.yjcode,140,1,0)) as fxdzxx,
+        sum(decode(t.yjcode,141,1,0)) as fxdzsbxx,
+        sum(decode(t.yjcode,150,1,0)) as fxghxx,
+        sum(decode(t.yjcode,151,1,0)) as fxghsbxx
+        from tl_admin.Yj_Data_Yjxx t,tl_bjts.gs_dj_cktmsdab b
+        where t.nsrdzdah=b.nsrdzdah and b.swjg_dm=#{swjgdm} and b.swjg_dm like #{dto.qxdm}||'%'
+        and REGEXP_LIKE(t.yjcode,'^14|^15')
+        <if test="dto.startDate != null and dto.startDate!=''">
+            and to_char(t.cj_date,'yyyyMM') >= #{dto.startDate}
+        </if>
+        <if test="dto.endDate != null and dto.endDate!=''">
+            <![CDATA[
+            and to_char(t.cj_date,'yyyyMM') <= #{dto.endDate}
+          ]]>
+        </if>
+        group by t.nsrdzdah,nvl(b.shxyno,b.nsrdjno),b.nsrmc) t
+        order by fxdzxx+fxdzsbxx+fxghxx+fxghsbxx desc
+    </select>
+
+    <select id="selectCkyzshwList" resultMap="com.tl.bjts.swgl.cxfw.dao.CktsWbsjCkyzsModelMapper.BaseResultMap">
+        select * from zj_bjts.CKTS_WBSJ_CKYZS t
+        where t.tsswjg_dm_1 like #{qxdm}||'%'
+        <if test="swjgdm != null and swjgdm!=''">
+            and t.tsswjg_dm_1 like #{swjgdm}||'%'
+        </if>
+        <if test="spdm != null and spdm!=''">
+            and t.cksp_dm  like '%'||#{spdm}||'%'
+        </if>
+        <if test="qybs != null and qybs!=''">
+            and (t.nsrsbh like '%'||#{qybs}||'%' or t.nsrmc like '%'||#{qybs}||'%')
+        </if>
+        <if test="startDate != null and startDate!=''">
+            and ckrq_1 >= to_date(#{startDate},'YYYY-MM-DD')
+        </if>
+        <if test="endDate != null and endDate!=''">
+            <![CDATA[
+              and ckrq_1 <= to_date(#{endDate},'YYYY-MM-DD')
+           ]]>
+        </if>
+        order by  t.rkrq desc
+    </select>
+    <select id="selectHdtjGroupSwjg" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.HdtjVo">
+        WITH
+        FZJG AS (
+        SELECT T.SWJG_DM,T.SWJGJC,DECODE(T.JGJC_DM,'31',5,7) AS YXWS
+        FROM HX_DM_ZDY.DM_GY_SWJG T
+        WHERE T.SJSWJG_DM= #{dto.swjgdm}
+        AND T.SWJGBZ='0' AND T.XYBZ='Y'
+        AND T.JGJC_DM>=(SELECT JGJC_DM FROM HX_DM_ZDY.DM_GY_SWJG S WHERE S.SWJG_DM=#{dto.swjgdm})
+        AND T.SWJGMC NOT LIKE '%稽查局%'
+        ),
+        HDMX AS (
+        SELECT FHXXBUUID,FAHDSWJG_DM,FAHDSWJGMC,GHFDJXH,GHQYNSRSBH,GHFQYMC, --发函方
+        GHFZGSWJG_DM,GHFZGSWJGMC,GHFDJXH1,GHQYNSRSBH_1,GHFQYMC_1, --供货方
+        WSBH,QFRQ,FUHJZRQ,FPFS,JEHJ,SEHJ,FAHYY,SJCKTSE, --函调相关内容
+        YQRQ_1,YQFHYY,YQCS, --延期回函相关
+        FHBH,FUHRQ,FHLX_DM,FHLXMC, --回函信息
+        FHCLRQ,FHCLYJ_DM,FHCLYJSM --回函处理信息
+        FROM (SELECT F1.FHXXBUUID,F1.FAHDSWJG_DM,F1.FAHDSWJGMC,F1.GHFDJXH,F1.GHQYNSRSBH,F1.GHFQYMC, --发函方
+        F1.GHFZGSWJG_DM,F1.GHFZGSWJGMC,F1.GHFDJXH1,F1.GHQYNSRSBH_1,F1.GHFQYMC_1, --供货方
+        F1.WSBH,F1.QFRQ,F1.FUHJZRQ,F1.FPFS,F1.JEHJ,F1.SEHJ,F1.FAHYY,F1.SJCKTSE, --函调相关内容
+        H1.YQRQ_1,H1.YQFHYY,
+        CASE WHEN H1.YQRQ_1 IS NULL THEN 0 ELSE ROW_NUMBER() OVER(PARTITION BY F1.FHXXBUUID ORDER BY H1.QFRQ) END AS YQCS,
+        ROW_NUMBER() OVER(PARTITION BY F1.FHXXBUUID ORDER BY H1.YQRQ_1 DESC, H1.FUHXXBUUID) AS RN1, --延期回函相关
+        H2.FHBH,H2.QFRQ AS FUHRQ,H2.FHLX_DM,DM.FHLXMC,
+        ROW_NUMBER() OVER(PARTITION BY F1.FHXXBUUID ORDER BY H2.FHCS DESC) AS RN2, --回函信息
+        H2.FHCLRQ,H2.FHCLYJ_DM,H2.FHCLYJSM
+        FROM HX_ZH.ZH_CKTS_FHXXB F1
+        LEFT JOIN HX_ZH.ZH_CKTS_FUHXXB H1
+        ON H1.FHXXBUUID=F1.FHXXBUUID AND NVL(H1.ZFBZ_1,'N')='N' AND NVL(H1.FHLX_DM,'3')='3' AND H1.FHBH IS NOT NULL
+        LEFT JOIN HX_ZH.ZH_CKTS_FUHXXB H2
+       <![CDATA[
+        ON H2.FHXXBUUID=F1.FHXXBUUID AND NVL(H2.ZFBZ_1,'N')='N' AND NVL(H2.FHLX_DM,'3')<>'3' AND H2.FHBH IS NOT NULL
+       ]]>
+        LEFT JOIN ZJ_BJTS.CKTS_DM_FHLX DM
+        ON DM.FHLX_DM=H2.FHLX_DM
+        WHERE F1.ZFBZ_1 = 'N'
+        AND F1.FAHDSWJG_DM like #{querySwjgQxdm}||'%' --按发函地区统计
+        AND F1.FAHDSWJG_DM like #{dto.qxdm}||'%' --按发函地区统计
+        AND F1.FAHDSWJG_DM NOT LIKE '13302%' --固定，范围为全省时移除宁波税局
+        <if test="dto.rqlx == '0'.toString()">
+            <if test="dto.startDate != null and dto.startDate!=''">
+                and to_char(F1.QFRQ,'yyyyMM') >= #{dto.startDate}
+            </if>
+            <if test="dto.endDate != null and dto.endDate!=''">
+                <![CDATA[
+                and to_char(F1.QFRQ,'yyyyMM') <= #{dto.endDate}
+                ]]>
+            </if>
+        </if>
+        <if test="dto.rqlx == '1'.toString()">
+            <if test="dto.startDate != null and dto.startDate!=''">
+                and to_char(H2.QFRQ,'yyyyMM') >= #{dto.startDate}
+            </if>
+            <if test="dto.endDate != null and dto.endDate!=''">
+                <![CDATA[
+                and to_char(H2.QFRQ,'yyyyMM') <= #{dto.endDate}
+                ]]>
+            </if>
+        </if>
+        )
+        WHERE RN1=1 AND RN2=1)
+        SELECT FZJG.SWJG_DM AS SWJGDM,FZJG.SWJGJC,
+        COUNT(HDMX.FHXXBUUID) AS FHSL, --发函数量
+        COUNT(CASE WHEN HDMX.FHLX_DM IS NULL THEN HDMX.FHXXBUUID ELSE NULL END) AS WHHSL, --未回函数量
+        COUNT(CASE WHEN HDMX.FHLX_DM='1' THEN HDMX.FHXXBUUID ELSE NULL END) AS ZCHHSL, --正常回函数量
+        COUNT(CASE WHEN HDMX.FHLX_DM='2' THEN HDMX.FHXXBUUID ELSE NULL END) AS YCHHSL, --异常回函数量
+        COUNT(CASE WHEN HDMX.FHLX_DM>'2' THEN HDMX.FHXXBUUID ELSE NULL END)  AS QTHHSL --其他回函数量
+        FROM FZJG
+        LEFT JOIN HDMX ON SUBSTR(HDMX.FAHDSWJG_DM,1,FZJG.YXWS)=SUBSTR(FZJG.SWJG_DM,1,FZJG.YXWS)
+        GROUP BY FZJG.SWJG_DM,FZJG.SWJGJC
+        ORDER BY FZJG.SWJG_DM
+    </select>
+    <select id="selectHdtjGroupNsr" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.HdtjVo">
+        WITH
+        HDMX AS (
+        SELECT FHXXBUUID,FAHDSWJG_DM,FAHDSWJGMC,GHFDJXH,GHQYNSRSBH,GHFQYMC, --发函方
+        GHFZGSWJG_DM,GHFZGSWJGMC,GHFDJXH1,GHQYNSRSBH_1,GHFQYMC_1, --供货方
+        WSBH,QFRQ,FUHJZRQ,FPFS,JEHJ,SEHJ,FAHYY,SJCKTSE, --函调相关内容
+        YQRQ_1,YQFHYY,YQCS, --延期回函相关
+        FHBH,FUHRQ,FHLX_DM,FHLXMC, --回函信息
+        FHCLRQ,FHCLYJ_DM,FHCLYJSM --回函处理信息
+        FROM (SELECT F1.FHXXBUUID,F1.FAHDSWJG_DM,F1.FAHDSWJGMC,F1.GHFDJXH,F1.GHQYNSRSBH,F1.GHFQYMC, --发函方
+        F1.GHFZGSWJG_DM,F1.GHFZGSWJGMC,F1.GHFDJXH1,F1.GHQYNSRSBH_1,F1.GHFQYMC_1, --供货方
+        F1.WSBH,F1.QFRQ,F1.FUHJZRQ,F1.FPFS,F1.JEHJ,F1.SEHJ,F1.FAHYY,F1.SJCKTSE, --函调相关内容
+        H1.YQRQ_1,H1.YQFHYY,
+        CASE WHEN H1.YQRQ_1 IS NULL THEN 0 ELSE ROW_NUMBER() OVER(PARTITION BY F1.FHXXBUUID ORDER BY H1.QFRQ) END AS YQCS,
+        ROW_NUMBER() OVER(PARTITION BY F1.FHXXBUUID ORDER BY H1.YQRQ_1 DESC, H1.FUHXXBUUID) AS RN1, --延期回函相关
+        H2.FHBH,H2.QFRQ AS FUHRQ,H2.FHLX_DM,DM.FHLXMC,
+        ROW_NUMBER() OVER(PARTITION BY F1.FHXXBUUID ORDER BY H2.FHCS DESC) AS RN2, --回函信息
+        H2.FHCLRQ,H2.FHCLYJ_DM,H2.FHCLYJSM
+        FROM HX_ZH.ZH_CKTS_FHXXB F1
+        LEFT JOIN HX_ZH.ZH_CKTS_FUHXXB H1
+        ON H1.FHXXBUUID=F1.FHXXBUUID AND NVL(H1.ZFBZ_1,'N')='N' AND NVL(H1.FHLX_DM,'3')='3' AND H1.FHBH IS NOT NULL
+        LEFT JOIN HX_ZH.ZH_CKTS_FUHXXB H2
+       <![CDATA[
+        ON H2.FHXXBUUID=F1.FHXXBUUID AND NVL(H2.ZFBZ_1,'N')='N' AND NVL(H2.FHLX_DM,'3')<>'3' AND H2.FHBH IS NOT NULL
+       ]]>
+        LEFT JOIN ZJ_BJTS.CKTS_DM_FHLX DM
+        ON DM.FHLX_DM=H2.FHLX_DM
+        WHERE F1.ZFBZ_1 = 'N'
+        AND F1.FAHDSWJG_DM like #{querySwjgQxdm}||'%'
+        and F1.FAHDSWJG_DM like #{dto.qxdm}||'%' --按发函地区统计
+        AND F1.FAHDSWJG_DM NOT LIKE '13302%' --固定，范围为全省时移除宁波税局
+        <if test="dto.rqlx == '0'.toString()">
+            <if test="dto.startDate != null and dto.startDate!=''">
+                and to_char(F1.QFRQ,'yyyyMM') >= #{dto.startDate}
+            </if>
+            <if test="dto.endDate != null and dto.endDate!=''">
+                <![CDATA[
+                and to_char(F1.QFRQ,'yyyyMM') <= #{dto.endDate}
+                ]]>
+            </if>
+        </if>
+        <if test="dto.rqlx == '1'.toString()">
+            <if test="dto.startDate != null and dto.startDate!=''">
+                and to_char(H2.QFRQ,'yyyyMM') >= #{dto.startDate}
+            </if>
+            <if test="dto.endDate != null and dto.endDate!=''">
+                <![CDATA[
+                and to_char(H2.QFRQ,'yyyyMM') <= #{dto.endDate}
+                ]]>
+            </if>
+        </if>
+        )
+        WHERE RN1=1 AND RN2=1)
+        SELECT HDMX.GHQYNSRSBH AS SWJGDM,MAX(HDMX.GHFQYMC) AS SWJGJC,
+        COUNT(HDMX.FHXXBUUID) AS FHSL, --发函数量
+        COUNT(CASE WHEN HDMX.FHLX_DM IS NULL THEN HDMX.FHXXBUUID ELSE NULL END) AS WHHSL, --未回函数量
+        COUNT(CASE WHEN HDMX.FHLX_DM='1' THEN HDMX.FHXXBUUID ELSE NULL END) AS ZCHHSL, --正常回函数量
+        COUNT(CASE WHEN HDMX.FHLX_DM='2' THEN HDMX.FHXXBUUID ELSE NULL END) AS YCHHSL, --异常回函数量
+        COUNT(CASE WHEN HDMX.FHLX_DM>'2' THEN HDMX.FHXXBUUID ELSE NULL END)  AS QTHHSL --其他回函数量
+        FROM HDMX
+        GROUP BY HDMX.GHQYNSRSBH
+        ORDER BY HDMX.GHQYNSRSBH
+    </select>
+    <select id="selectSdhctjGroupSwjg" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.SdhctjVo">
+        WITH
+        FZJG AS (
+        SELECT T.SWJG_DM,T.SWJGJC,DECODE(T.JGJC_DM,'31',5,7) AS YXWS
+        FROM HX_DM_ZDY.DM_GY_SWJG T
+        WHERE T.SJSWJG_DM= #{dto.swjgdm}
+        AND T.SWJGBZ='0' AND T.XYBZ='Y'
+        AND T.JGJC_DM>=(SELECT JGJC_DM FROM HX_DM_ZDY.DM_GY_SWJG S WHERE S.SWJG_DM=#{dto.swjgdm})
+        AND T.SWJGMC NOT LIKE '%稽查局%'
+        ),
+        HCMX AS (
+        SELECT T.TSSWJG_DM_1,SW.SWJGJC,T.DJXH,NVL(DJ.SHXYDM,DJ.NSRSBH) AS NSRSBH,DJ.NSRMC,T.UUID,T.LCSLID, -- 税务机关代码、名称、企业登记序号、税号、名称、主键、流程
+        T.HCBH AS HCBH_TZ,T.HCRY AS HCRY_TZ,T.HCRQ AS HCRQ_TZ, --台账核查编号、核查人员、核查日期
+        S.HCBH AS HCBH_BG,S.HCRY AS HCRY_BG,S.HCRQ AS HCRQ_BG, --报告核查编号、核查人员、核查日期
+        T.HCYYSM,S.HCJGSM,S.HCJLSM,S.HCQKSM, --核查原因说明、核查结果说明、核查情况说明
+        S.DCPGRY,S.DCPGCLYJ,S.DCPGCLRQ,S.FHYJ_1 --调查评估人员、调查评估处理意见、调查评估处理日期、复核意见
+        FROM HX_CKTS.CKTS_SDHC_JHSDHCTZ_JGB T
+        INNER JOIN HX_DJ.DJ_NSRXX DJ ON DJ.DJXH=T.DJXH
+        INNER JOIN HX_DM_ZDY.DM_GY_SWJG SW ON SW.SWJG_DM=T.TSSWJG_DM_1
+        LEFT JOIN HX_CKTS.CKTS_SDHC_SDHCBG_JGB S
+        ON S.DJXH=T.DJXH AND S.LCSLID=T.LCSLID
+        WHERE T.TSSWJG_DM_1 like #{querySwjgQxdm}||'%'
+        AND T.TSSWJG_DM_1 like #{dto.qxdm}||'%'
+        <if test="dto.startDate != null and dto.startDate!=''">
+            and to_char(T.LRRQ,'yyyyMM') >= #{dto.startDate}
+        </if>
+        <if test="dto.endDate != null and dto.endDate!=''">
+            <![CDATA[
+              and to_char(T.LRRQ,'yyyyMM') <= #{dto.endDate}
+            ]]>
+        </if>
+        )
+        SELECT FZJG.SWJG_DM AS SWJGDM,FZJG.SWJGJC,
+        COUNT(HCMX.UUID) AS HCSL, --核查中数量
+        COUNT(CASE WHEN HCMX.HCJGSM IS NULL THEN HCMX.UUID ELSE NULL END) AS HCZSL, --核查中数量
+        COUNT(CASE WHEN HCMX.HCJGSM IS NOT NULL AND INSTR(HCMX.HCJGSM,'01-')=0 THEN HCMX.UUID ELSE NULL END) AS HCYWTSL, --核查有问题数量
+        COUNT(CASE WHEN HCMX.HCJGSM IS NOT NULL AND INSTR(HCMX.HCJGSM,'01-')>0 THEN HCMX.UUID ELSE NULL END) AS HCWWTSL --核查无问题数量
+        FROM FZJG
+        LEFT JOIN HCMX ON SUBSTR(HCMX.TSSWJG_DM_1,1,FZJG.YXWS)=SUBSTR(FZJG.SWJG_DM,1,FZJG.YXWS)
+        GROUP BY FZJG.SWJG_DM,FZJG.SWJGJC
+        ORDER BY FZJG.SWJG_DM
+    </select>
+
+    <select id="selectSdhctjGroupNsr" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.SdhctjVo">
+        WITH
+        HCMX AS (
+        SELECT T.TSSWJG_DM_1,SW.SWJGJC,T.DJXH,NVL(DJ.SHXYDM,DJ.NSRSBH) AS NSRSBH,DJ.NSRMC,T.UUID,T.LCSLID, -- 税务机关代码、名称、企业登记序号、税号、名称、主键、流程
+        T.HCBH AS HCBH_TZ,T.HCRY AS HCRY_TZ,T.HCRQ AS HCRQ_TZ, --台账核查编号、核查人员、核查日期
+        S.HCBH AS HCBH_BG,S.HCRY AS HCRY_BG,S.HCRQ AS HCRQ_BG, --报告核查编号、核查人员、核查日期
+        T.HCYYSM,S.HCJGSM,S.HCJLSM,S.HCQKSM, --核查原因说明、核查结果说明、核查情况说明
+        S.DCPGRY,S.DCPGCLYJ,S.DCPGCLRQ,S.FHYJ_1 --调查评估人员、调查评估处理意见、调查评估处理日期、复核意见
+        FROM HX_CKTS.CKTS_SDHC_JHSDHCTZ_JGB T
+        INNER JOIN HX_DJ.DJ_NSRXX DJ ON DJ.DJXH=T.DJXH
+        INNER JOIN HX_DM_ZDY.DM_GY_SWJG SW ON SW.SWJG_DM=T.TSSWJG_DM_1
+        LEFT JOIN HX_CKTS.CKTS_SDHC_SDHCBG_JGB S
+        ON S.DJXH=T.DJXH AND S.LCSLID=T.LCSLID
+        WHERE T.TSSWJG_DM_1 like #{querySwjgQxdm}||'%'
+        AND T.TSSWJG_DM_1 like #{dto.qxdm}||'%'
+        <if test="dto.startDate != null and dto.startDate!=''">
+            and to_char(T.LRRQ,'yyyyMM') >= #{dto.startDate}
+        </if>
+        <if test="dto.endDate != null and dto.endDate!=''">
+            <![CDATA[
+              and to_char(T.LRRQ,'yyyyMM') <= #{dto.endDate}
+            ]]>
+        </if>
+        )
+        SELECT HCMX.NSRSBH AS SWJGDM,HCMX.NSRMC AS SWJGJC,
+        COUNT(HCMX.UUID) AS HCSL, --核查中数量
+        COUNT(CASE WHEN HCMX.HCJGSM IS NULL THEN HCMX.UUID ELSE NULL END) AS HCZSL, --核查中数量
+        COUNT(CASE WHEN HCMX.HCJGSM IS NOT NULL AND INSTR(HCMX.HCJGSM,'01-')=0 THEN HCMX.UUID ELSE NULL END) AS HCYWTSL, --核查有问题数量
+        COUNT(CASE WHEN HCMX.HCJGSM IS NOT NULL AND INSTR(HCMX.HCJGSM,'01-')>0 THEN HCMX.UUID ELSE NULL END) AS HCWWTSL --核查无问题数量
+        FROM HCMX
+        GROUP BY HCMX.NSRSBH,HCMX.NSRMC
+        ORDER BY COUNT(HCMX.UUID) DESC
+    </select>
+    <select id="selectHdtjMx" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.HdtjMxVo">
+        select pt.* from (
+
+        SELECT FHXXBUUID,
+        FAHDSWJG_DM as fahdswjgDm,
+        FAHDSWJGMC,GHFDJXH,GHQYNSRSBH,GHFQYMC, --发函税务机关代码、名称、企业登记序号、税号、名称
+        GHFZGSWJG_DM as ghfzgswjgDm,
+        GHFZGSWJGMC,GHFDJXH1,GHQYNSRSBH_1 as ghqynsrsbh1,GHFQYMC_1 as ghfqymc1, --供货方税务机关代码、名称、供货方登记序号、税号、名称
+        WSBH,QFRQ,FUHJZRQ,FPFS,JEHJ,SEHJ,FAHYY,SJCKTSE, --核实函编号、签发日期、回函截止日期、发票份数、金额合计、税额合计、发函原因、涉及出口退税款
+        YQRQ_1 as yqrq1 ,YQFHYY,YQCS, --延期回函日期、延期回函原因、延期次数
+        FHBH,FUHRQ,FHLX_DM as fhlxDm,FHLXMC, --回函编号、回函日期、回函类型代码、回函类型名称
+        FHCLRQ,FHCLYJ_DM as fhclyjDm,FHCLYJSM --回函处理信息、回函处理意见代码、回函处理意见说明
+        FROM (SELECT F1.FHXXBUUID,
+        F1.FAHDSWJG_DM,F1.FAHDSWJGMC,F1.GHFDJXH,F1.GHQYNSRSBH,F1.GHFQYMC, --发函方
+        F1.GHFZGSWJG_DM,F1.GHFZGSWJGMC,F1.GHFDJXH1,F1.GHQYNSRSBH_1,F1.GHFQYMC_1, --供货方
+        F1.WSBH,F1.QFRQ,F1.FUHJZRQ,F1.FPFS,F1.JEHJ,F1.SEHJ,F1.FAHYY,F1.SJCKTSE, --函调相关内容
+        H1.YQRQ_1,H1.YQFHYY,
+        CASE WHEN H1.YQRQ_1 IS NULL THEN 0 ELSE ROW_NUMBER() OVER(PARTITION BY F1.FHXXBUUID ORDER BY H1.QFRQ) END AS YQCS,
+        ROW_NUMBER() OVER(PARTITION BY F1.FHXXBUUID ORDER BY H1.YQRQ_1 DESC, H1.FUHXXBUUID) AS RN1, --延期回函相关
+        H2.FHBH,H2.QFRQ AS FUHRQ,H2.FHLX_DM,DM.FHLXMC,
+        ROW_NUMBER() OVER(PARTITION BY F1.FHXXBUUID ORDER BY H2.FHCS DESC) AS RN2, --回函信息
+        H2.FHCLRQ,H2.FHCLYJ_DM,H2.FHCLYJSM
+        FROM HX_ZH.ZH_CKTS_FHXXB F1
+        LEFT JOIN HX_ZH.ZH_CKTS_FUHXXB H1
+        ON H1.FHXXBUUID=F1.FHXXBUUID AND NVL(H1.ZFBZ_1,'N')='N' AND NVL(H1.FHLX_DM,'3')='3' AND H1.FHBH IS NOT NULL
+        LEFT JOIN HX_ZH.ZH_CKTS_FUHXXB H2
+        <![CDATA[
+          ON H2.FHXXBUUID=F1.FHXXBUUID AND NVL(H2.ZFBZ_1,'N')='N' AND NVL(H2.FHLX_DM,'3')<>'3' AND H2.FHBH IS NOT NULL
+        ]]>
+        LEFT JOIN ZJ_BJTS.CKTS_DM_FHLX DM
+        ON DM.FHLX_DM=H2.FHLX_DM
+        WHERE F1.ZFBZ_1 = 'N'
+        and F1.FAHDSWJG_DM like #{dto.qxdm}||'%' --按发函地区统计
+        AND F1.FAHDSWJG_DM NOT LIKE '13302%' --固定，范围为全省时移除宁波税局
+        <if test="dto.rqlx == '0'.toString()">
+            <if test="dto.startDate != null and dto.startDate!=''">
+                and to_char(F1.QFRQ,'yyyyMM') >= #{dto.startDate}
+            </if>
+            <if test="dto.endDate != null and dto.endDate!=''">
+                <![CDATA[
+                and to_char(F1.QFRQ,'yyyyMM') <= #{dto.endDate}
+                ]]>
+            </if>
+        </if>
+        <if test="dto.rqlx == '1'.toString()">
+            <if test="dto.startDate != null and dto.startDate!=''">
+                and to_char(H2.QFRQ,'yyyyMM') >= #{dto.startDate}
+            </if>
+            <if test="dto.endDate != null and dto.endDate!=''">
+                <![CDATA[
+                and to_char(H2.QFRQ,'yyyyMM') <= #{dto.endDate}
+                ]]>
+            </if>
+        </if>
+        )
+        WHERE RN1=1 AND RN2=1
+        <choose>
+            <when test="querySwjgQxdm.length() > 7">
+                and GHQYNSRSBH like #{querySwjgQxdm}||'%'
+            </when>
+            <otherwise>
+                and FAHDSWJG_DM like #{querySwjgQxdm}||'%'
+            </otherwise>
+        </choose>
+        <choose>
+            <when test="dto.selectType == '1'.toString()">
+                and fhlx_dm is null
+            </when>
+            <when test="dto.selectType == '2'.toString()">
+                and fhlx_dm='1'
+            </when>
+            <when test="dto.selectType == '3'.toString()">
+                and fhlx_dm='2'
+            </when>
+            <when test="dto.selectType == '4'.toString()">
+                and fhlx_dm!='1' and fhlx_dm!='2' and fhlx_dm is not null
+            </when>
+            <otherwise>
+            </otherwise>
+        </choose>
+        ) pt
+        <if test="dto.orderSql != null and dto.orderSql!=''  ">
+            order by pt.${dto.orderSql}
+        </if>
+    </select>
+    <select id="selectSdhctjMx" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.SdhctjMxVo">
+        select pt.* from (
+        SELECT T.TSSWJG_DM_1 as tsswjgDm1,
+        SW.SWJGJC,T.DJXH,NVL(DJ.SHXYDM,DJ.NSRSBH) AS NSRSBH,DJ.NSRMC,T.UUID,T.LCSLID, -- 税务机关代码、名称、企业登记序号、税号、名称、主键、流程
+        T.HCBH  as hcbhTz,
+        T.HCRY  as hcryTz,
+        T.HCRQ  as hcrqTz, --台账核查编号、核查人员、核查日期
+        S.HCBH  as hcbhBg,
+        S.HCRY  as hcryBg,
+        S.HCRQ  as hcrqBg, --报告核查编号、核查人员、核查日期
+        T.HCYYSM,S.HCJGSM,S.HCJLSM,S.HCQKSM, --核查原因说明、核查结果说明、核查情况说明
+        S.DCPGRY,S.DCPGCLYJ,S.DCPGCLRQ,S.FHYJ_1 as fhyj1 --调查评估人员、调查评估处理意见、调查评估处理日期、复核意见
+        FROM HX_CKTS.CKTS_SDHC_JHSDHCTZ_JGB T
+        INNER JOIN HX_DJ.DJ_NSRXX DJ ON DJ.DJXH=T.DJXH
+        INNER JOIN HX_DM_ZDY.DM_GY_SWJG SW ON SW.SWJG_DM=T.TSSWJG_DM_1
+        LEFT JOIN HX_CKTS.CKTS_SDHC_SDHCBG_JGB S
+        ON S.DJXH=T.DJXH AND S.LCSLID=T.LCSLID
+        WHERE  T.TSSWJG_DM_1 LIKE #{dto.qxdm}||'%'
+        <if test="dto.startDate != null and dto.startDate!=''">
+            and to_char(T.LRRQ,'yyyyMM') >= #{dto.startDate}
+        </if>
+        <if test="dto.endDate != null and dto.endDate!=''">
+            <![CDATA[
+              and to_char(T.LRRQ,'yyyyMM') <= #{dto.endDate}
+            ]]>
+        </if>
+        <if test="dto.nsrsbh != null and dto.nsrsbh!=''">
+            and (DJ.SHXYDM  like '%'||#{dto.nsrsbh}||'%' or DJ.NSRSBH  like '%'||#{dto.nsrsbh}||'%')
+        </if>
+        <if test="dto.nsrmc != null and dto.nsrmc!=''">
+            and DJ.NSRMC  like '%'||#{dto.nsrmc}||'%'
+        </if>
+        <if test="dto.hcyysm != null and dto.hcyysm!=''">
+            and T.HCYYSM  like #{dto.hcyysm}||'%'
+        </if>
+        <choose>
+            <when test="querySwjgQxdm.length() > 7">
+                and (DJ.SHXYDM LIKE #{querySwjgQxdm}||'%' or DJ.NSRSBH LIKE #{querySwjgQxdm}||'%')
+            </when>
+            <otherwise>
+                and T.TSSWJG_DM_1 LIKE #{querySwjgQxdm}||'%'
+            </otherwise>
+        </choose>
+        <choose>
+            <when test="dto.selectType == '1'.toString()">
+                and S.HCJGSM is null
+            </when>
+            <when test="dto.selectType == '2'.toString()">
+                and S.HCJGSM is not null and instr(S.HCJGSM,'01-')=0
+            </when>
+            <when test="dto.selectType == '3'.toString()">
+                and S.HCJGSM is not null and instr(S.HCJGSM,'01-')>0
+            </when>
+            <otherwise>
+            </otherwise>
+        </choose>
+        ) pt
+        <if test="dto.orderSql != null and dto.orderSql!=''  ">
+            order by pt.${dto.orderSql}
+        </if>
+    </select>
+    <select id="selectJclatjGroupSwjg" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.JclatjVo">
+        WITH
+        FZJG AS (
+        SELECT T.SWJG_DM,T.SWJGJC,DECODE(T.JGJC_DM,'31',5,7) AS YXWS
+        FROM HX_DM_ZDY.DM_GY_SWJG T
+        WHERE T.SJSWJG_DM= #{dto.swjgdm}
+        AND T.SWJGBZ='0' AND T.XYBZ='Y'
+        AND T.JGJC_DM>=(SELECT JGJC_DM FROM HX_DM_ZDY.DM_GY_SWJG S WHERE S.SWJG_DM=#{dto.swjgdm})
+        AND T.SWJGMC NOT LIKE '%稽查局%'
+        ),
+        JCMX AS (
+        SELECT BA.TSSWJG_DM_1,SW.SWJGJC,BA.DJXH,AJ.NSRSBH,AJ.NSRMC, -- 税务机关代码、名称、企业登记序号、税号、名称
+        AJ.JCAJXXUUID,AJ.AJMC,AJ.JCXM,AJ.JCSSQJQ,AJ.JCSSQJZ,AJ.LARQ,AJ.JARQ,AJ.AJJCZT_DM,-- 案件名称、稽查项目、稽查所属期间起、稽查所属期间止、立案日期、结案日期、案件稽查状态
+        CF.WSZZRQ,CF.WFSS,CF.CFJD,CF.YJFKJE --处罚文书制作日期、违法事实、处罚决定、应交罚款金额
+        FROM HX_CKTS.CKTS_BA_BAXX_JGB BA
+        INNER JOIN HX_DM_ZDY.DM_GY_SWJG SW ON SW.SWJG_DM=BA.TSSWJG_DM_1
+        INNER JOIN HX_JC.JC_AJXX AJ ON AJ.DJXH=BA.DJXH
+        LEFT JOIN HX_FZ.FZ_SWXZCFJDS CF ON CF.SSWFXWDJUUID=AJ.JCAJXXUUID AND NVL(CF.ZFBZ_1,'N')='N'
+        WHERE NVL(BA.BACHBZ,'N')='N'
+        AND BA.TSSWJG_DM_1 like #{querySwjgQxdm}||'%'
+        AND BA.TSSWJG_DM_1 like #{dto.qxdm}||'%'
+        <if test="dto.startDate != null and dto.startDate!=''">
+            and to_char(AJ.LARQ,'yyyyMM') >= #{dto.startDate}
+        </if>
+        <if test="dto.endDate != null and dto.endDate!=''">
+            <![CDATA[
+              and to_char(AJ.LARQ,'yyyyMM') <= #{dto.endDate}
+            ]]>
+        </if>
+        )
+        SELECT FZJG.SWJG_DM AS SWJGDM,FZJG.SWJGJC,
+        COUNT(JCMX.JCAJXXUUID) AS JCLASL, --稽查立案数量
+        COUNT(CASE WHEN JCMX.JARQ IS NULL THEN JCMX.JCAJXXUUID ELSE NULL END) AS WJASL, --未结案数量
+        COUNT(CASE WHEN JCMX.JARQ IS NOT NULL AND JCMX.WSZZRQ IS NOT NULL THEN JCMX.JCAJXXUUID ELSE NULL END) AS JAYWTSL, --结案有问题数量
+        COUNT(CASE WHEN JCMX.JARQ IS NOT NULL AND JCMX.WSZZRQ IS NULL THEN JCMX.JCAJXXUUID ELSE NULL END) AS JAWWTSL --结案无问题数量
+        FROM FZJG
+        LEFT JOIN JCMX ON SUBSTR(JCMX.TSSWJG_DM_1,1,FZJG.YXWS)=SUBSTR(FZJG.SWJG_DM,1,FZJG.YXWS)
+        GROUP BY FZJG.SWJG_DM,FZJG.SWJGJC
+        ORDER BY FZJG.SWJG_DM
+    </select>
+    <select id="selectJclatjGroupNsr" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.JclatjVo">
+        WITH
+        JCMX AS (
+        SELECT BA.TSSWJG_DM_1,SW.SWJGJC,BA.DJXH,AJ.NSRSBH,AJ.NSRMC, -- 税务机关代码、名称、企业登记序号、税号、名称
+        AJ.JCAJXXUUID,AJ.AJMC,AJ.JCXM,AJ.JCSSQJQ,AJ.JCSSQJZ,AJ.LARQ,AJ.JARQ,AJ.AJJCZT_DM,-- 案件名称、稽查项目、稽查所属期间起、稽查所属期间止、立案日期、结案日期、案件稽查状态
+        CF.WSZZRQ,CF.WFSS,CF.CFJD,CF.YJFKJE --处罚文书制作日期、违法事实、处罚决定、应交罚款金额
+        FROM HX_CKTS.CKTS_BA_BAXX_JGB BA
+        INNER JOIN HX_DM_ZDY.DM_GY_SWJG SW ON SW.SWJG_DM=BA.TSSWJG_DM_1
+        INNER JOIN HX_JC.JC_AJXX AJ ON AJ.DJXH=BA.DJXH
+        LEFT JOIN HX_FZ.FZ_SWXZCFJDS CF ON CF.SSWFXWDJUUID=AJ.JCAJXXUUID AND NVL(CF.ZFBZ_1,'N')='N'
+        WHERE NVL(BA.BACHBZ,'N')='N'
+        AND BA.TSSWJG_DM_1 like #{querySwjgQxdm}||'%'
+        AND BA.TSSWJG_DM_1 like #{dto.qxdm}||'%'
+        <if test="dto.startDate != null and dto.startDate!=''">
+            and to_char(AJ.LARQ,'yyyyMM') >= #{dto.startDate}
+        </if>
+        <if test="dto.endDate != null and dto.endDate!=''">
+            <![CDATA[
+              and to_char(AJ.LARQ,'yyyyMM') <= #{dto.endDate}
+            ]]>
+        </if>
+        )
+        SELECT JCMX.NSRSBH AS SWJGDM,MAX(JCMX.NSRMC) AS SWJGJC,
+        COUNT(JCMX.JCAJXXUUID) AS JCLASL, --稽查立案数量
+        COUNT(CASE WHEN JCMX.JARQ IS NULL THEN JCMX.JCAJXXUUID ELSE NULL END) AS WJASL, --未结案数量
+        COUNT(CASE WHEN JCMX.JARQ IS NOT NULL AND JCMX.WSZZRQ IS NOT NULL THEN JCMX.JCAJXXUUID ELSE NULL END) AS JAYWTSL, --结案有问题数量
+        COUNT(CASE WHEN JCMX.JARQ IS NOT NULL AND JCMX.WSZZRQ IS NULL THEN JCMX.JCAJXXUUID ELSE NULL END) AS JAWWTSL --结案无问题数量
+        FROM JCMX
+        GROUP BY JCMX.NSRSBH
+        ORDER BY COUNT(JCMX.JCAJXXUUID) DESC
+    </select>
+    <select id="selectJclatjMx" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.JclatjMxVo">
+        select pt.* from (
+        SELECT BA.TSSWJG_DM_1 as tsswjgdm,
+        SW.SWJGJC,BA.DJXH,AJ.NSRSBH,AJ.NSRMC, -- 税务机关代码、名称、企业登记序号、税号、名称
+        AJ.AJMC,AJ.JCXM,AJ.JCSSQJQ,AJ.JCSSQJZ,AJ.LARQ,AJ.JARQ,
+        AJZT.AJZTMC as ajjcztDm,-- 案件名称、稽查项目、稽查所属期间起、稽查所属期间止、立案日期、结案日期、案件稽查状态
+        (SELECT TO_CHAR(WM_CONCAT(DISTINCT B.SSWFLX_DM||'-'||B.SSWFLXMC)) FROM HX_JC.JC_AYXX A,HX_DM_QG.DM_GY_SSWFLX B
+        WHERE A.DJXH=BA.DJXH AND A.JCAJXXUUID=AJ.JCAJXXUUID AND A.SSWFLX_DM=B.SSWFLX_DM) AS SSWFLX,
+        CF.WSZZRQ,CF.WFSS,CF.CFJD,CF.YJFKJE --处罚文书制作日期、违法事实、处罚决定、应交罚款金额
+        FROM HX_CKTS.CKTS_BA_BAXX_JGB BA
+        INNER JOIN HX_DM_ZDY.DM_GY_SWJG SW ON SW.SWJG_DM=BA.TSSWJG_DM_1
+        INNER JOIN HX_JC.JC_AJXX AJ ON AJ.DJXH=BA.DJXH
+        INNER JOIN HX_DM_QG.DM_JC_AJZT AJZT ON AJ.AJJCZT_DM=AJZT.AJZT_DM
+        LEFT JOIN HX_FZ.FZ_SWXZCFJDS CF ON CF.SSWFXWDJUUID=AJ.JCAJXXUUID AND NVL(CF.ZFBZ_1,'N')='N'
+        WHERE NVL(BA.BACHBZ,'N')='N'
+        and BA.TSSWJG_DM_1 like #{dto.qxdm}||'%'
+        <if test="dto.startDate != null and dto.startDate!=''">
+            and to_char(AJ.LARQ,'yyyyMM') >= #{dto.startDate}
+        </if>
+        <if test="dto.endDate != null and dto.endDate!=''">
+            <![CDATA[
+              and to_char(AJ.LARQ,'yyyyMM') <= #{dto.endDate}
+            ]]>
+        </if>
+        <choose>
+            <when test="querySwjgQxdm.length() > 7">
+                and AJ.NSRSBH like #{querySwjgQxdm}||'%'
+            </when>
+            <otherwise>
+                and BA.TSSWJG_DM_1 like #{querySwjgQxdm}||'%'
+            </otherwise>
+        </choose>
+        <choose>
+            <when test="dto.selectType == '1'.toString()">
+                and AJ.JARQ is null
+            </when>
+            <when test="dto.selectType == '2'.toString()">
+                and AJ.JARQ is not null and CF.WSZZRQ is not null
+            </when>
+            <when test="dto.selectType == '3'.toString()">
+                and AJ.JARQ is not null and CF.WSZZRQ is null
+            </when>
+            <otherwise>
+            </otherwise>
+        </choose>
+        ) pt
+        <if test="dto.orderSql != null and dto.orderSql!=''  ">
+            order by pt.${dto.orderSql}
+        </if>
+    </select>
+    <select id="selectDjxhByNsrsbh" resultType="java.math.BigDecimal">
+        select djxh_js from glxt_bb_shxt_djxx t where shxyno = #{shxyno} or nsrdjno= #{shxyno}
+    </select>
+    <select id="selectFxlyList" resultType="java.util.Map">
+        select dcode,dname from sys_dict t where t.dtype=#{dtype} order by  t.showorder
+    </select>
+
+    <select id="selectNsrByShxyno" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.FxysNsrVo">
+        <![CDATA[
+          select shxyno,nsrmc,qylx from glxt_bb_shxt_djxx t where shxyno like '%'||#{shxyno}||'%' and ROWNUM<=10
+        ]]>
+    </select>
+
+    <select id="selectBjseByQxdm" resultType="java.math.BigDecimal">
+          select nvl(sum(nvl(s.ybjzzs,0))+sum(nvl(s.ybjsds,0))+sum(nvl(s.ybjqtsz,0)),0) as BJSE
+          FROM  FXGL_DATA_FXYDJG S
+          where S.TSSWJG_DM LIKE #{qxdm}
+            <choose>
+                <when test="dataDate!=null">
+                    AND TO_CHAR(S.TBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+                </when>
+                <otherwise>
+                    AND S.TBRQ >= TRUNC(SYSDATE,'YY')
+                </otherwise>
+            </choose>
+    </select>
+
+    <select id="selectBjseByDjxh" resultType="java.math.BigDecimal">
+          select nvl(sum(nvl(s.ybjzzs,0))+sum(nvl(s.ybjsds,0))+sum(nvl(s.ybjqtsz,0)),0) as BJSE
+          FROM  FXGL_DATA_FXYDJG S
+          where  s.djxh=#{djxh}
+            <choose>
+                <when test="dataDate!=null">
+                    AND TO_CHAR(S.TBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+                </when>
+                <otherwise>
+                    AND S.TBRQ >= TRUNC(SYSDATE,'YY')
+                </otherwise>
+            </choose>
+    </select>
+    <select id="selectFxydData" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.FxydDataVo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, SUBSTR(T.SWJG_DM,1,T.YXWS)||'%' AS SWJG_FW, T.DISPSX
+          FROM TL_ADMIN.DM_SWJG T
+         WHERE T.SWJG_DM=#{swjgDm}
+        )
+        SELECT SUM(NVL(S.BYTS,0)) AS byts,
+               SUM(NVL(S.YZHTS,0)+NVL(S.YZHTSCDFS,0)) AS zhts,
+               SUM(NVL(S.STNXZS,0)+NVL(S.JXSEZC,0)+NVL(S.YBJZZS,0)+NVL(S.YBJSDS,0)+NVL(S.YBJQTSZ,0)) AS bjse
+          FROM TJJG
+         INNER JOIN TL_TSSH.FXGL_DATA_FXYDJG S ON S.TSSWJG_DM LIKE TJJG.SWJG_FW
+        <choose>
+            <when test="dataDate!=null">
+                WHERE TO_CHAR(S.TBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+            </when>
+            <otherwise>
+                WHERE S.TBRQ>=TRUNC(SYSDATE,'YY')
+            </otherwise>
+        </choose>
+    </select>
+    <select id="selectFxydData4Qy" resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectChDFxydQyInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, SUBSTR(T.SWJG_DM,1,T.YXWS)||'%' AS SWJG_FW, T.DISPSX
+          FROM TL_ADMIN.DM_SWJG T
+         WHERE T.SWJG_DM=#{swjgDm}
+        )
+        SELECT S.DJXH,S.SHXYNO,S.NSRMC as unit,
+               SUM(NVL(S.BYTS,0)) AS byts,
+               SUM(NVL(S.YZHTS,0)+NVL(S.YZHTSCDFS,0)) AS zhts,
+               SUM(NVL(S.STNXZS,0)+NVL(S.JXSEZC,0)+NVL(S.YBJZZS,0)+NVL(S.YBJSDS,0)+NVL(S.YBJQTSZ,0)) AS bjse
+          FROM TJJG
+         INNER JOIN TL_TSSH.FXGL_DATA_FXYDJG S ON S.TSSWJG_DM LIKE TJJG.SWJG_FW
+        <choose>
+            <when test="dataDate!=null">
+                WHERE TO_CHAR(S.TBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+            </when>
+            <otherwise>
+                WHERE S.TBRQ>=TRUNC(SYSDATE,'YY')
+            </otherwise>
+        </choose>
+         GROUP BY S.DJXH,S.SHXYNO,S.NSRMC
+    </select>
+    <select id="selectFxydData4Sw" resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectChDFxydSwInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.YXWS, T.DISPSX, SUBSTR(T.SWJG_DM,1,T.YXWS) AS SWJG_FW
+          FROM TL_ADMIN.DM_SWJG T
+         WHERE T.SWJG_DM_SJ=#{swjgDm}
+        )
+        SELECT TJJG.SWJG_FW||'%' as swjgDm,TJJG.DISPSX as unit,
+               SUM(NVL(S.BYTS,0)) AS byts,
+               SUM(NVL(S.YZHTS,0)+NVL(S.YZHTSCDFS,0)) AS zhts,
+               SUM(NVL(S.STNXZS,0)+NVL(S.JXSEZC,0)+NVL(S.YBJZZS,0)+NVL(S.YBJSDS,0)+NVL(S.YBJQTSZ,0)) AS bjse
+          FROM TJJG
+          LEFT JOIN TL_TSSH.FXGL_DATA_FXYDJG S ON SUBSTR(S.TSSWJG_DM,1,TJJG.YXWS)=TJJG.SWJG_FW
+        <choose>
+            <when test="dataDate!=null">
+                WHERE TO_CHAR(S.TBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+            </when>
+            <otherwise>
+                WHERE S.TBRQ>=TRUNC(SYSDATE,'YY')
+            </otherwise>
+        </choose>
+         GROUP BY TJJG.SWJG_FW,TJJG.DISPSX
+         ORDER BY TJJG.SWJG_FW
+    </select>
+    <select id="selectFxydSum" resultMap="com.tl.bjts.swgl.cxfw.dao.FxglDataFxydjgModelMapper.BaseResultMap">
+        select
+            nvl(sum(rwfxqj_mycke),0) as rwfxqj_mycke,
+            nvl(sum(RWFXQJ_SBMYCKE),0) as RWFXQJ_SBMYCKE,
+            nvl(sum(RWFXQJ_BLTSE),0) as RWFXQJ_BLTSE,
+            nvl(sum(BYTS),0) as BYTS,
+            nvl(sum(YZHTS),0) as YZHTS,
+            nvl(sum(STNXZS),0) as STNXZS,
+            nvl(sum(ZHTS),0) as ZHTS,
+            nvl(sum(JXSEZC),0) as JXSEZC,
+            nvl(sum(YBJZZS),0) as YBJZZS,
+            nvl(sum(YBJSDS),0) as YBJSDS,
+            nvl(sum(YBJQTSZ),0) as YBJQTSZ,
+            nvl(sum(BYTSCKE),0) as BYTSCKE,
+            nvl(sum(YZHTSCDFS),0) as YZHTSCDFS,
+            nvl(sum(PSCKE),0) as PSCKE,
+            nvl(sum(PSTSE),0) as PSTSE,
+            nvl(sum(PSZHTSE),0) as PSZHTSE,
+            nvl(sum(JCPSCKE),0) as JCPSCKE,
+            nvl(sum(JCPSTSE),0) as JCPSTSE,
+            nvl(sum(JCQRPSTSE),0) as JCQRPSTSE,
+            nvl(sum(JCRKTSE),0) as JCRKTSE,
+            nvl(sum(JCZHTSE),0) as JCZHTSE,
+            nvl(sum(YBJSDS2),0) as YBJSDS2
+        from FXGL_DATA_FXYDJG t
+        where TSSWJG_DM like #{qxdm}||'%'
+        <if test="swjgdm != null and swjgdm!=''">
+            and TSSWJG_DM like #{swjgdm}||'%'
+        </if>
+        <if test="fxly != null and fxly!=''">
+            and FXRWLY_DM = #{fxly}
+        </if>
+        <if test="shxyno != null and shxyno!=''">
+            and shxyno = #{shxyno}
+        </if>
+        <if test="nsrmc != null and nsrmc!=''">
+            and nsrmc like '%'||#{nsrmc}||'%'
+        </if>
+        <if test="ssny != null and ssny!=''">
+            and ssny like '%'||#{ssny}||'%'
+        </if>
+        <if test="startTbrq != null and startTbrq!=''">
+            and to_char(tbrq,'yyyyMM') >= #{startTbrq}
+        </if>
+        <if test="endTbrq != null and endTbrq!=''">
+            <![CDATA[
+              and to_char(tbrq,'yyyyMM') <= #{endTbrq}
+           ]]>
+        </if>
+        <if test="fxydseQ != null and fxydseQ!=''">
+            and NVL(BYTS,0)+NVL(YZHTS,0)+NVL(YZHTSCDFS,0)+NVL(STNXZS,0)+NVL(JXSEZC,0)+NVL(YBJZZS,0)+NVL(YBJSDS,0)+NVL(YBJQTSZ,0) >= #{fxydseQ}
+        </if>
+        <if test="fxydseZ != null and fxydseZ!=''">
+            <![CDATA[
+            and NVL(BYTS,0)+NVL(YZHTS,0)+NVL(YZHTSCDFS,0)+NVL(STNXZS,0)+NVL(JXSEZC,0)+NVL(YBJZZS,0)+NVL(YBJSDS,0)+NVL(YBJQTSZ,0) <= #{fxydseZ}
+            ]]>
+        </if>
+    </select>
+
+    <select id="selectZxrcjgGroupSwjg" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.FxtjVo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.YXWS, T.DISPSX, SUBSTR(T.SWJG_DM,1,T.YXWS) AS SWJG_FW
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM_SJ=#{dto.swjgdm}
+        )
+        SELECT
+        TJJG.SWJG_DM  as swjgdm,TJJG.DISPSX as swjgjc,
+        count(distinct case when s.hsjglx='1' then s.nsrsbh else null end )||'/'||count(distinct s.nsrsbh) as zxrcjg
+        FROM TJJG
+        LEFT JOIN Fxgl_Data_Zxzb S ON SUBSTR(S.TSSWJG_DM,1,TJJG.YXWS)=TJJG.SWJG_FW
+        where 1=1
+        <if test="dto.startDate != null and dto.startDate!=''">
+            and to_char(s.smrq,'yyyyMM') >= #{dto.startDate}
+        </if>
+        <if test="dto.endDate != null and dto.endDate!=''">
+            <![CDATA[
+            and to_char(s.smrq,'yyyyMM') <= #{dto.endDate}
+          ]]>
+        </if>
+        GROUP BY  TJJG.SWJG_DM,TJJG.DISPSX
+        ORDER BY  TJJG.SWJG_DM
+    </select>
+
+    <select id="selectJkmGroupSwjg" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.FxtjVo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.YXWS, T.DISPSX, SUBSTR(T.SWJG_DM,1,T.YXWS) AS SWJG_FW
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM_SJ= #{dto.swjgdm}
+        )
+        SELECT
+        TJJG.SWJG_DM  as swjgdm,TJJG.DISPSX as swjgjc,
+        count(distinct case when b.jkm_level='3' then b.DJXH else null end)
+        ||'/'
+        || count(distinct case when b.jkm_level='2' then b.DJXH else null end)
+        ||'/'
+        || count(distinct case when b.jkm_level='1' then b.DJXH else null end) as jkmxx
+        from TJJG
+        inner join GLXT_BB_SHXT_DJXX a ON  substr(a.swjgdm,1,TJJG.yxws)=substr(TJJG.swjg_dm,1,TJJG.yxws)
+        inner join JKGL_DATA_QYJKM_JGB b ON b.DJXH = a.CPCODE
+        WHERE  a.ZX_FLAG = 'N'   and  a.swjgdm like #{dto.qxdm}||'%'
+        GROUP BY  TJJG.SWJG_DM,TJJG.DISPSX
+        ORDER BY  TJJG.SWJG_DM
+    </select>
+    <select id="selectFxjtGroupNsr4Tsgz" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.FxtjVo">
+        select * from (
+        select t.nsrdzdah as qxdm,nvl(b.shxyno,b.nsrdjno) as swjgdm,b.nsrmc as swjgjc,
+        sum(decode(t.yjcode,'140',1,'150',1,0)) as fxdzxx,
+        sum(decode(t.yjcode,'101',1,'102',1,'103',1,'104',1,0)) as yjxx
+        from tl_admin.Yj_Data_Yjxx t,tl_bjts.gs_dj_cktmsdab b
+        where t.nsrdzdah=b.nsrdzdah and b.swjg_dm=#{swjgdm} and b.swjg_dm like #{dto.qxdm}||'%'
+        and REGEXP_LIKE(t.yjcode,'^14|^15|^101|^102|^103|^104')
+        <if test="dto.startDate != null and dto.startDate!=''">
+            and to_char(t.cj_date,'yyyyMM') >= #{dto.startDate}
+        </if>
+        <if test="dto.endDate != null and dto.endDate!=''">
+            <![CDATA[
+            and to_char(t.cj_date,'yyyyMM') <= #{dto.endDate}
+          ]]>
+        </if>
+        group by t.nsrdzdah,nvl(b.shxyno,b.nsrdjno),b.nsrmc) t
+        order by fxdzxx+yjxx desc
+    </select>
+
+    <select id="selectZxrcjgGroupNsr" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.FxtjVo">
+        select s.nsrsbh  as swjgdm,s.nsrmc as swjgjc,
+        count(distinct case when s.hsjglx='1' then s.nsrsbh else null end )||'/'||count(distinct s.nsrsbh) as zxrcjg
+        from  Fxgl_Data_Zxzb S
+        where S.TSSWJG_DM like #{dto.qxdm}||'%' and S.TSSWJG_DM like #{swjgdm}||'%'
+        <if test="dto.startDate != null and dto.startDate!=''">
+            and to_char(s.smrq,'yyyyMM') >= #{dto.startDate}
+        </if>
+        <if test="dto.endDate != null and dto.endDate!=''">
+            <![CDATA[
+            and to_char(s.smrq,'yyyyMM') <= #{dto.endDate}
+          ]]>
+        </if>
+        group by s.nsrsbh,s.nsrmc
+    </select>
+
+    <select id="selectJkmGroupNsr" resultType="com.tl.bjts.swgl.cxfw.model.vo.fxgl.FxtjVo">
+        SELECT
+        nvl(a.shxyno,a.nsrdjno) as swjgdm,a.nsrmc as swjgjc,
+        decode(b.jkm_level,'3','红码','2','黄码','1','绿码')  as jkmxx
+        from JKGL_DATA_QYJKM_JGB b
+        inner join GLXT_BB_SHXT_DJXX a ON  b.DJXH = a.CPCODE
+        WHERE  a.ZX_FLAG = 'N'  and  a.swjgdm like #{dto.qxdm}||'%' and a.swjgdm like #{swjgdm}||'%'
+        ORDER BY  nvl(a.shxyno,a.nsrdjno)
+    </select>
+    <select id="selectsdhctjHcyysmDics" resultType="map">
+        select hcyy_dm as hcyyDm,hcyy_dm||'-'||hcyymc as hcyymc from hx_dm_zdy.dm_ckts_hcyy   order by hcyy_dm
+    </select>
+    <select id="selectRecordInterfacePushNsrsbh" resultType="java.lang.String">
+        SELECT distinct B.SCC
+        FROM interface_enterprise_record  b
+        WHERE NOT EXISTS (
+                SELECT 1
+                FROM interface_push_nsrsbh a
+                WHERE a.NSRSBH = b.scc
+        )
+    </select>
+    <select id="selectDeclareInterfacePushNsrsbh" resultType="java.lang.String">
+        SELECT distinct B.SCC
+        FROM interface_enterprise_declare  b
+        WHERE NOT EXISTS (
+                SELECT 1
+                FROM interface_push_nsrsbh a
+                WHERE a.NSRSBH = b.scc
+            )
+    </select>
+
+    <select id="selectDataWithCodeTranslate" resultType="java.util.LinkedHashMap">
+        ${finalSql}
+    </select>
+</mapper>

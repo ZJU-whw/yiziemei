@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.SbQueryMapper">
+
+    <select id="queryScsbsj" resultType="com.tl.bjts.swgl.cxfw.model.vo.sbxxvo.SbScmdtSbsjVO"  parameterType="java.lang.String">
+
+      select usd_amt,usdamtlj,usd_amt_hw,usdamthwlj,
+      (rmb_amt_hw + rmb_amt_lw) as mdtxse, usd_amt_lw, usdamtlwlj,
+      rmb_amt_hw,rmb_amt_lw, rmb_amt_zf, rmbamtzflj,
+      rmb_amt, rmbamtlj, dqdzbq_amt, dqdzbqamtlj, dqdzqq_amt,dqdzqqamtlj,
+      dqdzqq_lw, dqdzqqlwlj,dqdzbq_lw,dqdzbqlwlj,qqdzqq_amt,
+      qqdzsq_amtlj,qqdzqq_lw,qqdzqqlwlj,(DQDZQQ_AMT + QQDZQQ_AMT) as mdtjse_alhw,
+      (DQDZQQAMTLJ + QQDZQQLWLJ) as mdtjse_alhw_lj,(DQDZQQ_LW + QQDZQQ_LW) as mdtjse_allw,
+      (DQDZQQLWLJ + QQDZQQLWLJ) as  mdtjse_allw_lj,
+      ms_usd_amt,msusdamtlj,ms_rmb_amt,msrmbamtlj,(USD_AMT + MS_USD_AMT) as tmsxse_usd,(usdamtlj + msusdamtlj ) as tmsxse_usd_lj ,
+      (RMB_AMT_HW + RMB_AMT_LW + MS_RMB_AMT) as tmsxse,
+      (RMBAMTLJ + MSRMBAMTLJ) as tmsxse_lj,'' as tmsxse_no,'' as tmsxse_no_lj,
+      ztsce,ztscelj,ztsce_hw,ztscehwlj,ztsce_lw,ztscelwlj,
+      sqbmzdkdje,sqbmzdkdjelj,bmzdkdje,bmzdkdjelj,bmzdkse,
+      bmzdkselj,bmzdkse_ce,jzbmzdkdje,
+      jzbmzdkdjelj,ts_amt,tsamtlj,ts_amt_hw,tsamthwlj,ts_amt_lw,
+      tsamtlwlj,sqjzmdtdje,sqjzmdtdjelj,mdtdje,mdtdjelj,mdtse,mdtselj,jzmdtdje,
+      jzmdtdjelj,qmldse,qmldselj,jsqmldse,jsqmldselj,ytse,ytselj,
+      ytse_hw,ytse_lw,mdse,mdselj,mdse_hw,mdse_lw
+      from gc_mdtsb
+      where lcslid = #{lcslid}
+    </select>
+
+
+  <select id="queryGjzyhwSbsj" resultType="com.tl.bjts.swgl.cxfw.model.vo.sbxxvo.SbGjzyhwSbsjVO"  parameterType="java.lang.String">
+  select amt,se,ts_amt,ywlx from tssh.gc_tyz_zyhw
+  where lcslid = #{lcslid}
+
+  </select>
+
+
+  <select id="queryWzfSbsj" resultType="com.tl.bjts.swgl.cxfw.model.vo.sbxxvo.SbWzfSbsjVO"  parameterType="java.lang.String">
+    select sum(pt.zzs_ts_amt) as zzs_ts_amt_hz,sum(a.se) as se_kp_v,sum(b.se) as se_tk_v
+    from tssh.gc_tsspb_sub pt
+    left join tssh.tsths a on (a.no=pt.no and a.ctais_flag='R' and a.sz = 'V')
+    left join tssh.tsths b on (b.no=pt.no and b.tk_flag='2'  and b.sz = 'V')
+    where pt.lcslid=#{lcslid}
+
+
+  </select>
+
+
+  <select id="queryFwmySbsj" resultType="com.tl.bjts.swgl.cxfw.model.vo.sbxxvo.SbFwmySbsjVO"  parameterType="java.lang.String">
+    select usd_amt_lw,rmb_amt_lw,ytse_lw,mdse_lw
+    from tssh.gc_mdtsb
+    where lcslid = #{lcslid}
+    union all
+    select ck_amt*(amt_fw/amt) as usd_amt_lw,amt_fw as rmb_amt_lw,zzs_ts_fw as ytse_lw,0 as mdse_lw
+    from tssh.gc_mts_tshzb
+    where lcslid = #{lcslid}
+
+  </select>
+
+</mapper>
+
+

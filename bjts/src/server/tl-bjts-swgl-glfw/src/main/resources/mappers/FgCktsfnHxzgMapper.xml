@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.FgCktsfnHxzgMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.FgCktsfnHxzg">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="UUID" jdbcType="VARCHAR" property="uuid" />
+    <result column="NSRSBH" jdbcType="VARCHAR" property="nsrsbh" />
+    <result column="NSRMC" jdbcType="VARCHAR" property="nsrmc" />
+    <result column="YZPZXH_CKTS" jdbcType="VARCHAR" property="yzpzxhCkts" />
+    <result column="ZSXM_DM" jdbcType="VARCHAR" property="zsxmDm" />
+    <result column="SE" jdbcType="DECIMAL" property="se" />
+    <result column="YZPZXH" jdbcType="VARCHAR" property="yzpzxh" />
+    <result column="ZSUUID" jdbcType="VARCHAR" property="zsuuid" />
+    <result column="JKQX" jdbcType="DATE" property="jkqx" />
+    <result column="SJYJSE" jdbcType="DECIMAL" property="sjyjse" />
+    <result column="RKRQ" jdbcType="DATE" property="rkrq" />
+    <result column="RKSE" jdbcType="DECIMAL" property="rkse" />
+    <result column="OP_DATE" jdbcType="DATE" property="opDate" />
+    <result column="SJTB_DATE" jdbcType="DATE" property="sjtbDate" />
+    <result column="DZJG" jdbcType="CHAR" property="dzjg" />
+    <result column="SWJG_DM" jdbcType="VARCHAR" property="swjgDm" />
+    <result column="SKSSQQ" jdbcType="DATE" property="skssqq" />
+    <result column="SKSSQZ" jdbcType="DATE" property="skssqz" />
+    <result column="SPUUID" jdbcType="VARCHAR" property="spuuid" />
+    <result column="SKSSSWJG_DM" jdbcType="VARCHAR" property="skssswjgDm" />
+    <result column="DJXH" jdbcType="DECIMAL" property="djxh" />
+    <result column="QYHGDM" jdbcType="VARCHAR" property="qyhgdm" />
+    <result column="DZSPHM" jdbcType="DECIMAL" property="dzsphm" />
+    <result column="DZSPMXXH" jdbcType="DECIMAL" property="dzspmxxh" />
+    <result column="SKSX_DM" jdbcType="CHAR" property="sksxDm" />
+    <result column="YSKM_DM" jdbcType="VARCHAR" property="yskmDm" />
+    <result column="BZ" jdbcType="VARCHAR" property="bz" />
+    <result column="JSYJ" jdbcType="DECIMAL" property="jsyj" />
+    <result column="KJRQ" jdbcType="DATE" property="kjrq" />
+    <result column="SJJE" jdbcType="DECIMAL" property="sjje" />
+    <result column="XGRQ" jdbcType="DATE" property="xgrq" />
+  </resultMap>
+</mapper>

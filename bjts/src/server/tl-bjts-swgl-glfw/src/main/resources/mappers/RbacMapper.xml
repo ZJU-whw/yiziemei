@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.RbacMapper">
+
+
+
+    <!--    查询序列值    -->
+    <select id="selectCurvalue" resultType="long" parameterType="string">
+        select curvalue from sys_sequence
+        where tblname = #{tblname,jdbcType=VARCHAR}
+    </select>
+    <!--    插入序列数据    -->
+    <insert id="insert">
+        insert into sys_sequence (tblname, curvalue)
+        values (#{tblname,jdbcType=VARCHAR}, #{curvalue,jdbcType=BIGINT})
+    </insert>
+
+    <!--   将序列值更新为下一个值   -->
+    <update id="updateToNextVal">
+        update sys_sequence
+        set curvalue = #{curvalue,jdbcType=BIGINT} + 1
+        where tblname = #{tblname,jdbcType=VARCHAR} and curvalue = #{curvalue,jdbcType=BIGINT}
+    </update>
+
+    <!--  插入待同步数据 -->
+    <insert id="insertDbsj" parameterType="com.tl.bjts.swgl.glfw.model.vo.TbsjVo">
+        insert into tl_bjts.tb_dtbsj (id, tblx_dm, mainid,
+        cjsj, tqbz, tqsj,
+        tbcs, sbyy, yxj)
+        values (tl_bjts.SEQ_TB_DTBSJ_ID.nextval, #{tblxDm,jdbcType=VARCHAR}, #{mainid,jdbcType=BIGINT},
+        #{cjsj,jdbcType=TIMESTAMP}, #{tqbz,jdbcType=VARCHAR}, #{tqsj,jdbcType=TIMESTAMP},
+        #{tbcs,jdbcType=INTEGER}, #{sbyy,jdbcType=VARCHAR}, #{yxj,jdbcType=INTEGER})
+    </insert>
+
+    <!--  根据cpcode查询上一年度累计未申报的月份数 -->
+    <select id="getSndLjlgywsbByCpcode" parameterType="Map" resultType="java.lang.Integer">
+        <![CDATA[
+        select (case when (12-count(distinct mon)) < 0 then 0 else   (12-count(distinct mon)) end) as cnt
+        from (select extract(MONTH from sl_date) as mon
+              from tl_tssh.glxt_bb_shxt_lcxx t
+              where t.cpcode = #{cpcode} and sl_date >= to_date(#{slrqq},'yyyy-MM-dd') and sl_date < to_date(#{slrqz},'yyyy-MM-dd'))
+        ]]>
+    </select>
+
+</mapper>
+
+

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.RwglExternalHisProfileMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.RwglExternalHisProfile" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" property="id" jdbcType="DECIMAL" />
+    <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR" />
+    <result column="TASK_TYPE" property="taskType" jdbcType="VARCHAR" />
+    <result column="TASK_NAME" property="taskName" jdbcType="VARCHAR" />
+    <result column="TASK_HASH" property="taskHash" jdbcType="VARCHAR" />
+    <result column="TASK_STATUS" property="taskStatus" jdbcType="CHAR" />
+    <result column="TQBZ" property="tqbz" jdbcType="VARCHAR" />
+    <result column="TQSJ" property="tqsj" jdbcType="TIMESTAMP" />
+    <result column="TQCS" property="tqcs" jdbcType="DECIMAL" />
+    <result column="REQ_COUNT" property="reqCount" jdbcType="DECIMAL" />
+    <result column="LAST_TIME" property="lastTime" jdbcType="TIMESTAMP" />
+    <result column="CREAT_TIME" property="creatTime" jdbcType="TIMESTAMP" />
+    <result column="UPDATE_TIME" property="updateTime" jdbcType="TIMESTAMP" />
+    <result column="FIRST_TIME" property="firstTime" jdbcType="TIMESTAMP" />
+    <result column="FETCH_FLAG" property="fetchFlag" jdbcType="CHAR" />
+    <result column="NOTE" property="note" jdbcType="VARCHAR" />
+    <result column="BUSIKEY" property="busikey" jdbcType="VARCHAR" />
+    <result column="TASK_REQ" property="taskReq" jdbcType="CLOB" />
+    <result column="TASK_RES" property="taskRes" jdbcType="CLOB" />
+  </resultMap>
+</mapper>

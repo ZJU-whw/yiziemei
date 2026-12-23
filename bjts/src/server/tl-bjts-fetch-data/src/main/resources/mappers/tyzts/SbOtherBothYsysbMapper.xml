@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.tyzts.SbOtherBothYsysbMapper" >
+
+  <!--    精细查询过滤条件    -->
+  <sql id="selectFilterPart" >
+    <if test='package_sql!= null  and package_sql !="" '>
+      <![CDATA[
+	            ${package_sql}
+	       ]]>
+    </if>
+  </sql>
+
+
+  <select id="selectHisMx" resultType="map" parameterType="map">
+    SELECT * from HX_CKTS.CKTS_SB_YS_SBMX_JGB
+    WHERE  LCSLID=#{lcslid}
+    <include refid="selectFilterPart" />
+    ORDER by
+    <if test='sortname__ != null and sortname__ != ""'>
+      ${sortname__}
+      <if test='sortorder__ != null and sortorder__ != ""'>
+        ${sortorder__}
+      </if>
+      ,
+    </if>
+    DJXH
+  </select>
+
+  <select id="selectHisMxStat" resultType="map" parameterType="map">
+    select count(*) as reccount__, sum(JSJE) as je_jh, sum(SE) as se_jh,
+          sum(SBZYJZ) as tmsxse, sum(TSE) as dqytse
+    from HX_CKTS.CKTS_SB_YS_SBMX_JGB
+    WHERE  LCSLID=#{lcslid}
+    <include refid="selectFilterPart" />
+  </select>
+
+</mapper>

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.tl.bjts.fetch.data.dao.bayw.SbDzbaCkjymshxbMapper">
+
+
+    <!--    精细查询过滤条件    -->
+    <sql id="selectFilterPart" >
+        <if test='package_sql!= null  and package_sql !="" '>
+            <![CDATA[
+	            ${package_sql}
+	       ]]>
+        </if>
+    </sql>
+
+
+    <select id="selectHisMx" resultType="map" parameterType="map">
+        SELECT * from HX_CKTS.CKTS_ZM_CKJYMSHXSB_JGB
+        WHERE  LCSLID=#{lcslid}
+        <include refid="selectFilterPart" />
+        ORDER by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        sbxh
+    </select>
+
+    <select id="selectHisMxStat" resultType="map" parameterType="map">
+        select count(*) as reccount__, sum(QNT) as sl, sum(MS_USD_AMT) as msxse_usd, sum(MS_RMB_AMT) as msxse
+        from HX_CKTS.CKTS_ZM_CKJYMSHXSB_JGB
+        WHERE  LCSLID=#{lcslid}
+        <include refid="selectFilterPart" />
+    </select>
+
+
+    <!-- 出口卷烟免税核销历史查询-->
+    <select id="selectSbmxls" parameterType="java.util.Map" resultType="java.util.Map">
+        select t.ssq,t.sbpc,t.tbrq_1,t.sbxh,t.jhnd,t.jhbh,t.jysp_dm,t.jyph,t.jldwmc,t.zymsgjckjyzmbh,t.ckjyymszmbh,
+        t.ckhth,t.ckbgdh,t.dlckhwzmhm,t.ckfph,t.ckrq_1,t.cksl,t.ckhwmsxsemy,t.ckhwmsxsermb,t.bz,
+        t.kjbz,t.kjrq,t.zfbz_1,t.zfrq_1
+        from HX_CKTS.CKTS_ZM_CKJYMSHXSB_JGB t
+        where  t.DJXH=#{djxh}
+        <include refid="selectFilterPart" />
+        <include refid="selectSpecialFilterPart" />
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.djxh
+    </select>
+
+    <!--    历史特殊过滤条件    -->
+    <sql id="selectSpecialFilterPart" >
+        <if test='query_sssqStart != null and query_sssqStart != ""'>
+            <![CDATA[
+   	    and ssq >= #{query_sssqStart}
+   	  ]]>
+        </if>
+        <if test='query_sssqEnd != null and query_sssqEnd != ""'>
+            <![CDATA[
+   	    and ssq <= #{query_sssqEnd}
+   	  ]]>
+        </if>
+        <if test='query_sbpc != null and query_sbpc != ""'>
+            and SBPC = #{query_sbpc}
+        </if>
+        <if test='query_rqStart != null'>
+            and tbrq_1  &gt;= #{query_rqStart}
+        </if>
+        <if test='query_rqEnd != null'>
+            and tbrq_1  &lt; #{query_rqEnd}
+        </if>
+        <if test='query_rqStart != null'>
+            and ckrq_1  &gt;= #{query_rq2Start}
+        </if>
+        <if test='query_rqEnd != null'>
+            and ckrq_1  &lt; #{query_rq2End}
+        </if>
+    </sql>
+  
+</mapper>

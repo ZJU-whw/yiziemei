@@ -1,0 +1,402 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.catalog.CatalogScMxbMapper">
+
+    <!--  根据申报id获取18位的报关单列表 (便捷退税4.0版本) -->
+    <select id="entryIdListBjts4Js"  resultType="string">
+        select distinct entryId
+        from (
+            select distinct(case when substr(CKBGDH,0,18) is not null then substr(CKBGDH,0,18) else substr(DLCKHWZMHM,0,18) end) as entryId
+            from hx_ckts.ckts_sb_mdt_tssb_gcb
+              where  djxh = #{djxh} and   ssq =#{sssq,jdbcType=VARCHAR}
+            union all
+            select distinct(case when substr(CKBGDH,0,18) is not null then substr(CKBGDH,0,18) else substr(DLCKHWZMHM,0,18) end) as entryId
+            from hx_ckts.ckts_sb_mdt_tssb_jgb
+              where djxh = #{djxh} and  ssq =#{sssq,jdbcType=VARCHAR}
+        ) T order by entryId
+    </select>
+
+    <!--  获取18位的报关单或者代理证明号对应的申报明细列表(便捷退税4.0版本) -->
+    <select id="oneEntryIdDeclareBjts4Js" resultType="com.tl.bjts.swgl.dzba.model.domain.trigger.EntryIdDeclareInfo">
+      select sbxh,ckfpNo,jhfpNo,je,se,ywlxCode,ywlxName from (
+            select sbxh, ckfph as ckfpNo,'' as jhfpNo,mylaj as je,mdtse as se,CKTMSYWLXDMJH as ywlxCode,CKTMSYWLXMCJH as ywlxName
+            from hx_ckts.ckts_sb_mdt_tssb_gcb
+            where djxh = #{djxh} and  ssq =#{sssq,jdbcType=VARCHAR}
+            and (substr(ckbgdh,0,18) = #{entryId,jdbcType=VARCHAR} or substr(DLCKHWZMHM,0,18) = #{entryId,jdbcType=VARCHAR}) and cksl > 0
+             union all
+            select sbxh, ckfph as ckfpNo,'' as jhfpNo,mylaj as je,mdtse as se,CKTMSYWLXDMJH as ywlxCode,CKTMSYWLXMCJH as ywlxName
+            from hx_ckts.ckts_sb_mdt_tssb_jgb
+            where djxh = #{djxh} and  ssq =#{sssq,jdbcType=VARCHAR}
+            and (substr(ckbgdh,0,18) = #{entryId,jdbcType=VARCHAR} or substr(DLCKHWZMHM,0,18) = #{entryId,jdbcType=VARCHAR}) and cksl > 0
+      )
+    </select>
+
+    <!--  获取可用的出口业务数据(18位报关单或者代理证明号)(便捷退税4.0版本从金三获取) -->
+    <select id="inspectAvailableListBjts4Js" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.edit.InspectAvailableListDTO"
+            resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.edit.InspectAvailableListVO">
+        select entryId,'A0305001' as sbywzl,'生产免抵退税' as sbywzlName,(min(sssq) || '-' || '001') as sbnypc,
+           min(sbrq) as sbrq, min(slrq) as slrq,
+           min(sbxh) as ywgjz, min(ckrq_1) as ckrq,
+           sum(je) as je,sum(se) as se,
+           max(ywlxCode) as ywlxCode,max(ywlxName) as ywlxName from (
+                select substr(case when pt.ckbgdh is null then pt.dlckhwzmhm else pt.ckbgdh end, 0, 18) as entryId,
+                       pt.sbxh,
+                       pt.ckrq_1,
+                       pt.mylaj as je,
+                       pt.mdtse as se,
+                       pt.CKTMSYWLXDMJH as ywlxCode,
+                       pt.CKTMSYWLXMCJH as ywlxName,
+                       pt.ssq as sssq,
+                       trunc(nvl(t.qdsj,pt.lrrq)) as sbrq,
+                       trunc(nvl(t.qdsj,pt.lrrq)) as slrq
+                  from hx_ckts.ckts_sb_mdt_tssb_gcb pt
+                 left join hx_ckts.ckts_ty_ywblxx t
+                    on (pt.lcslid = t.lcslid)
+                 where pt.djxh = #{djxh,jdbcType=VARCHAR} and pt.cksl > 0
+                    <if test="sssq != null and sssq!=''">
+                        and pt.ssq = #{sssq,jdbcType=VARCHAR}
+                    </if>
+                    <!-- 申报年度 -->
+                    <if test="sbnd != null and sbnd!=''">
+                        and pt.ssq like #{sbnd,jdbcType=VARCHAR} || '%'
+                    </if>
+                    <if test="ckbgdh != null and ckbgdh!=''">
+                        and (substr(pt.ckbgdh,0,18) like  '%' ||  #{ckbgdh,jdbcType=VARCHAR} || '%' or substr(pt.DLCKHWZMHM,0,18) like  '%' || #{ckbgdh,jdbcType=VARCHAR} || '%')
+                    </if>
+                    <if test="hth != null and hth!=''">
+                        and pt.ckhth  like  '%' ||  #{hth,jdbcType=VARCHAR} || '%'
+                    </if>
+                    <if test="ckrqq != null">
+                        and pt.ckrq_1 >= #{ckrqq}
+                    </if>
+                    <if test="ckrqz != null">
+                        and #{ckrqz} >=pt.ckrq_1
+                    </if>
+             union all
+                 select substr(case when pt.ckbgdh is null then pt.dlckhwzmhm else pt.ckbgdh end, 0, 18) as entryId,
+                       pt.sbxh,
+                       pt.ckrq_1,
+                       pt.mylaj as je,
+                       pt.mdtse as se,
+                       pt.CKTMSYWLXDMJH as ywlxCode,
+                       pt.CKTMSYWLXMCJH as ywlxName,
+                       pt.ssq as sssq,
+                       trunc(nvl(t.qdsj,pt.lrrq)) as sbrq,
+                       trunc(nvl(t.qdsj,pt.lrrq)) as slrq
+                  from hx_ckts.ckts_sb_mdt_tssb_jgb pt
+                 left join hx_ckts.ckts_ty_ywblxx t
+                    on (pt.lcslid = t.lcslid)
+                 where pt.djxh = #{djxh,jdbcType=VARCHAR} and pt.cksl > 0
+                    <if test="sssq != null and sssq!=''">
+                        and pt.ssq = #{sssq,jdbcType=VARCHAR}
+                    </if>
+                    <!-- 申报年度 -->
+                    <if test="sbnd != null and sbnd!=''">
+                        and pt.ssq like #{sbnd,jdbcType=VARCHAR} || '%'
+                    </if>
+                    <if test="ckbgdh != null and ckbgdh!=''">
+                        and (substr(pt.ckbgdh,0,18) like  '%' ||  #{ckbgdh,jdbcType=VARCHAR} || '%' or substr(pt.DLCKHWZMHM,0,18) like  '%' || #{ckbgdh,jdbcType=VARCHAR} || '%')
+                    </if>
+                    <if test="hth != null and hth!=''">
+                        and pt.ckhth  like  '%' ||  #{hth,jdbcType=VARCHAR} || '%'
+                    </if>
+                    <if test="ckrqq != null">
+                        and pt.ckrq_1 >= #{ckrqq}
+                    </if>
+                    <if test="ckrqz != null">
+                        and #{ckrqz}  >=pt.ckrq_1
+                    </if>
+           ) Z
+           group by Z.entryid
+    </select>
+
+    <!--  获取某个年度下所有的出口业务数据 -->
+    <select id="listAllEntryIdByYear" resultType="com.tl.bjts.swgl.dzba.model.domain.inspect.InspectBusinessCollect">
+       select 'A0305001' as sbywzl,
+           (min(ssq) || '-' || '001') as sbnypc,
+           substr(ST.ckbgdh, 1, 18) as entryId,
+           sum(ST.je) as je,
+           sum(ST.se) as se,
+           max(ST.ywlxCode) as ywlxCode,
+           max(ST.spdm) as spdm,
+           min(ST.sbrq) as sbrq,
+           max(hg.mygdqsz_dm) as mygdqsz
+      from (select ckbgdh,
+                   sbxh,
+                   mylaj as je,
+                   mdtse as se,
+                   CKTMSYWLXDMJH as ywlxCode,
+                   trunc(pt.lrrq) as sbrq,
+                   pt.cksp_dm as spdm,
+                   pt.ssq
+              from hx_ckts.ckts_sb_mdt_tssb_jgb pt
+             where pt.djxh = #{djxh}
+               and to_char(pt.lrrq, 'yyyy') = #{year,jdbcType=VARCHAR}
+               and pt.cksl > 0
+               and pt.ckbgdh is not null
+           ) ST
+      left join hx_ckts.ckts_wbsj_hg_bgd201 hg on hg.djxh =  #{djxh}
+                                              and hg.ckbgdh = ST.ckbgdh
+     group by substr(ST.ckbgdh, 1, 18)
+     order by min(ST.sbxh)
+    </select>
+
+    <!--  依据报关单号获取出口业务明细 -->
+    <select id="listBusinessBasedBgdh" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.edit.InspectAvailableListDTO"
+            resultType="com.tl.bjts.swgl.dzba.model.domain.inspect.InspectBusinessDB">
+        select
+            PT.*,
+            jgfs.jgfsmc as supvModeCodeName,
+            gb.gjhdqjc as cusTradeNationCodeName,
+            ysfs.ysfsmc as cusTrafModeName,
+            cjfs.hgcjfsmc as transModeName
+        from (
+            select
+            'A0305001' as sbywzl,
+            '生产免抵退税' as sbywzlName,
+            (min(ST.ssq) || '-' || '001') as sbnypc,
+            min(ST.sbrq) as sbrq,
+            min(ST.sbrq) as slrq,
+            min(ST.sbxh) as ywgjz,
+            substr(ST.ckbgdh, 1, 18) as entryId,
+            min(ST.sbxh) as sbxh,
+            min(ckfpNo) as ckfpNo,
+            min(jhfpNo) as jhfpNo,
+            sum(je) as je,
+            sum(se) as se,
+            max(ywlxCode) as ywlxCode,
+            max(ywlxName) as ywlxName,
+            min(ST.ckrq_1) as eDate,
+            min(hg.hzdwdm) as ownerScc,
+            min(hg.hzdwmc) as ownerName,
+            min(hg.jgfs_dm) as supvModeCode,
+            min(hg.mygdqsz_dm) as cusTradeNationCode,
+            min(hg.hgcjfs_dm) as transMode,
+            min(hg.ckhth) as contrNo,
+            min(hg.bah) as manualNo,
+            min(hg.ysfs_dm) as cusTrafMode,
+            min(hg.ysgjmc) as trafName,
+            min(hg.tydh) as billNo,
+            min(hg.sbdwdm) as sbdwdm,
+            min(hg.sbdwmc) as sbdwmc,
+            min(hg.HGCKHWBGDSBRQ) as bgdsbrq,
+            '' as dlzmh
+            from (select ckbgdh,
+            sbxh,
+            ckfph as ckfpNo,
+            '' as jhfpNo,
+            mylaj as je,
+            mdtse as se,
+            CKTMSYWLXDMJH as ywlxCode,
+            CKTMSYWLXMCJH as ywlxName,
+            trunc(lrrq) as sbrq,
+            ssq,
+            ckrq_1
+            from hx_ckts.ckts_sb_mdt_tssb_jgb pt
+            where djxh = #{djxh}
+            <if test="sssq != null and sssq!=''">
+                and pt.ssq = #{sssq,jdbcType=VARCHAR}
+            </if>
+            <!-- 申报年度 -->
+            <if test="sbnd != null and sbnd!=''">
+                and pt.ssq like #{sbnd,jdbcType=VARCHAR} || '%'
+            </if>
+            <if test="ckbgdh != null and ckbgdh!=''">
+                and substr(pt.ckbgdh,0,18) like #{ckbgdh,jdbcType=VARCHAR} || '%'
+            </if>
+            <if test="ckrqq != null">
+                and pt.ckrq_1 >= #{ckrqq}
+            </if>
+            <if test="ckrqz != null">
+                and #{ckrqz} >=pt.ckrq_1
+            </if>
+            <if test="sbxh != null and sbxh!=''">
+                and pt.sbxh = #{sbxh,jdbcType=VARCHAR}
+            </if>
+            <if test="spdm != null and spdm!=''">
+                and pt.cksp_dm = #{spdm,jdbcType=VARCHAR}
+            </if>
+            and cksl > 0
+            and ckbgdh is not null
+            <if test='includeGcb == "Y" '>
+                union all
+                select ckbgdh,
+                sbxh,
+                ckfph as ckfpNo,
+                '' as jhfpNo,
+                mylaj as je,
+                mdtse as se,
+                CKTMSYWLXDMJH as ywlxCode,
+                CKTMSYWLXMCJH as ywlxName,
+                trunc(lrrq) as sbrq,
+                ssq,
+                ckrq_1
+                from hx_ckts.ckts_sb_mdt_tssb_gcb pt
+                where djxh = #{djxh}
+                <if test="sssq != null and sssq!=''">
+                    and pt.ssq = #{sssq,jdbcType=VARCHAR}
+                </if>
+                <!-- 申报年度 -->
+                <if test="sbnd != null and sbnd!=''">
+                    and pt.ssq like #{sbnd,jdbcType=VARCHAR} || '%'
+                </if>
+                <if test="ckbgdh != null and ckbgdh!=''">
+                    and substr(pt.ckbgdh,0,18) like #{ckbgdh,jdbcType=VARCHAR} || '%'
+                </if>
+                <if test="ckrqq != null">
+                    and pt.ckrq_1 >= #{ckrqq}
+                </if>
+                <if test="ckrqz != null">
+                    and #{ckrqz} >=pt.ckrq_1
+                </if>
+                <if test="sbxh != null and sbxh!=''">
+                    and pt.sbxh = #{sbxh,jdbcType=VARCHAR}
+                </if>
+                <if test="spdm != null and spdm!=''">
+                    and pt.cksp_dm = #{spdm,jdbcType=VARCHAR}
+                </if>
+                and cksl > 0
+                and ckbgdh is not null
+            </if>
+            ) ST
+            left join hx_ckts.ckts_wbsj_hg_bgd201 hg on hg.djxh = #{djxh}  and hg.ckbgdh = ST.ckbgdh
+            group by substr(ST.ckbgdh, 1, 18)
+        ) PT
+        left join hx_dm_zdy.dm_ckts_hgjgfs jgfs on PT.supvModeCode = jgfs.jgfs_dm
+        left join hx_dm_zdy.dm_ckts_hgysfs ysfs on PT.cusTrafMode = ysfs.ysfs_dm
+        left join hx_dm_zdy.dm_ckts_hggjhdq gb on PT.cusTradeNationCode = gb.hggjhdqsz_dm
+        left join hx_dm_zdy.dm_ckts_hgcjfs cjfs on PT.transMode = cjfs.hgcjfs_dm
+        order by PT.sbxh
+    </select>
+
+    <!--  依据代理证明号获取出口业务明细 -->
+    <select id="listBusinessBasedDlzmh" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.edit.InspectAvailableListDTO"
+            resultType="com.tl.bjts.swgl.dzba.model.domain.inspect.InspectBusinessDB">
+        select
+            PT.*,
+            jgfs.jgfsmc as supvModeCodeName,
+            gb.gjhdqjc as cusTradeNationCodeName,
+            ysfs.ysfsmc as cusTrafModeName,
+            cjfs.hgcjfsmc as transModeName
+        from (
+            select
+               'A0305001' as sbywzl,
+               '生产免抵退税' as sbywzlName,
+               (min(ST.ssq) || '-' || '001') as sbnypc,
+                min(ST.sbrq) as sbrq,
+                min(ST.sbrq) as slrq,
+                min(ST.sbxh) as ywgjz,
+               substr(zm.ckbgdh, 1, 18) as entryId,
+               min(ST.sbxh) as sbxh,
+               min(ckfpNo) as ckfpNo,
+               min(jhfpNo) as jhfpNo,
+               sum(je) as je,
+               sum(se) as se,
+               max(ywlxCode) as ywlxCode,
+               max(ywlxName) as ywlxName,
+               min(ST.ckrq_1) as eDate,
+               min(zm.hzdwdm) as ownerScc,
+               min(zm.hzdwmc) as ownerName,
+               min(zm.jgfs_dm) as supvModeCode,
+               min(zm.mygdqsz_dm) as cusTradeNationCode,
+               min(zm.hgcjfs_dm) as transMode,
+               min(zm.ckhth) as contrNo,
+               min(zm.bah) as manualNo,
+               min(zm.ysfs_dm) as cusTrafMode,
+               min(zm.ysgjmc) as trafName,
+               min(zm.tydh) as billNo,
+               min(zm.sbdwdm) as sbdwdm,
+               min(zm.sbdwmc) as sbdwmc,
+               min(zm.HGCKHWBGDSBRQ) as bgdsbrq,
+               max(zm.dlckhwzmhm) as dlzmh
+          from (select dlckhwzmhm,
+                       sbxh,
+                       ckfph as ckfpNo,
+                       '' as jhfpNo,
+                       mylaj as je,
+                       mdtse as se,
+                       CKTMSYWLXDMJH as ywlxCode,
+                       CKTMSYWLXMCJH as ywlxName,
+                       trunc(lrrq) as sbrq,
+                       ssq,
+                       ckrq_1
+                  from hx_ckts.ckts_sb_mdt_tssb_jgb pt
+                 where djxh = #{djxh}
+                    <if test="sssq != null and sssq!=''">
+                        and pt.ssq = #{sssq,jdbcType=VARCHAR}
+                    </if>
+                    <!-- 申报年度 -->
+                    <if test="sbnd != null and sbnd!=''">
+                        and pt.ssq like #{sbnd,jdbcType=VARCHAR} || '%'
+                    </if>
+                    <if test="ckbgdh != null and ckbgdh!=''">
+                        and pt.dlckhwzmhm like #{ckbgdh,jdbcType=VARCHAR} || '%'
+                    </if>
+                    <if test="ckrqq != null">
+                        and pt.ckrq_1 >= #{ckrqq}
+                    </if>
+                    <if test="ckrqz != null">
+                        and #{ckrqz} >=pt.ckrq_1
+                    </if>
+                    <if test="sbxh != null and sbxh!=''">
+                        and pt.sbxh = #{sbxh,jdbcType=VARCHAR}
+                    </if>
+                    <if test="spdm != null and spdm!=''">
+                        and pt.cksp_dm = #{spdm,jdbcType=VARCHAR}
+                    </if>
+                    and cksl > 0
+                    and ckbgdh is null
+                    and dlckhwzmhm is not null
+            <if test='includeGcb == "Y" '>
+                union all
+                select dlckhwzmhm,
+                sbxh,
+                ckfph as ckfpNo,
+                '' as jhfpNo,
+                mylaj as je,
+                mdtse as se,
+                CKTMSYWLXDMJH as ywlxCode,
+                CKTMSYWLXMCJH as ywlxName,
+                trunc(lrrq) as sbrq,
+                ssq,
+                ckrq_1
+                from hx_ckts.ckts_sb_mdt_tssb_gcb pt
+                where djxh = #{djxh}
+                    <if test="sssq != null and sssq!=''">
+                        and pt.ssq = #{sssq,jdbcType=VARCHAR}
+                    </if>
+                    <!-- 申报年度 -->
+                    <if test="sbnd != null and sbnd!=''">
+                        and pt.ssq like #{sbnd,jdbcType=VARCHAR} || '%'
+                    </if>
+                    <if test="ckbgdh != null and ckbgdh!=''">
+                        and pt.dlckhwzmhm like #{ckbgdh,jdbcType=VARCHAR} || '%'
+                    </if>
+                    <if test="ckrqq != null">
+                        and pt.ckrq_1 >= #{ckrqq}
+                    </if>
+                    <if test="ckrqz != null">
+                        and #{ckrqz} >=pt.ckrq_1
+                    </if>
+                    <if test="sbxh != null and sbxh!=''">
+                        and pt.sbxh = #{sbxh,jdbcType=VARCHAR}
+                    </if>
+                    <if test="spdm != null and spdm!=''">
+                        and pt.cksp_dm = #{spdm,jdbcType=VARCHAR}
+                    </if>
+                    and cksl > 0
+                    and ckbgdh is null
+                    and dlckhwzmhm is not null
+            </if>
+             ) ST
+            left join hx_ckts.ckts_wbsj_zj_dlckhwzm zm on zm.djxh = #{djxh} and zm.dlckhwzmhm =ST.dlckhwzmhm
+            group by substr(zm.ckbgdh, 1, 18)
+        ) PT
+        left join hx_dm_zdy.dm_ckts_hgjgfs jgfs on PT.supvModeCode = jgfs.jgfs_dm
+        left join hx_dm_zdy.dm_ckts_hgysfs ysfs on PT.cusTrafMode = ysfs.ysfs_dm
+        left join hx_dm_zdy.dm_ckts_hggjhdq gb on PT.cusTradeNationCode = gb.hggjhdqsz_dm
+        left join hx_dm_zdy.dm_ckts_hgcjfs cjfs on PT.transMode = cjfs.hgcjfs_dm
+        order by PT.sbxh
+    </select>
+
+</mapper>

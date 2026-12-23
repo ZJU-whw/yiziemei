@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JkglPzJkmModelMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.JkglPzJkmModel">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="YWFL_DM" jdbcType="CHAR" property="ywflDm" />
+    <id column="TSJSFS" jdbcType="CHAR" property="tsjsfs" />
+    <result column="YWFL_MC" jdbcType="VARCHAR" property="ywflMc" />
+    <result column="ZB_TOTAL" jdbcType="DECIMAL" property="zbTotal" />
+    <result column="JKM_TOTAL" jdbcType="DECIMAL" property="jkmTotal" />
+    <result column="LINE_RED" jdbcType="DECIMAL" property="lineRed" />
+    <result column="LINE_YELLOW" jdbcType="DECIMAL" property="lineYellow" />
+    <result column="YWFL_JC" jdbcType="VARCHAR" property="ywflJc" />
+  </resultMap>
+
+</mapper>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.RcglSdqyModelMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.cxfw.model.domain.RcglSdqyModel">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="NSRSBH" jdbcType="VARCHAR" property="nsrsbh" />
+    <result column="NSRMC" jdbcType="VARCHAR" property="nsrmc" />
+    <result column="SWJGDM" jdbcType="VARCHAR" property="swjgdm" />
+    <result column="QYBJ" jdbcType="CHAR" property="qybj" />
+    <result column="CJR" jdbcType="VARCHAR" property="cjr" />
+    <result column="CRTIME" jdbcType="TIMESTAMP" property="crtime" />
+    <result column="UPTIME" jdbcType="TIMESTAMP" property="uptime" />
+    <result column="DJXH" jdbcType="DECIMAL" property="djxh" />
+  </resultMap>
+
+  <select id="query9810YtsList" resultType="com.tl.bjts.swgl.cxfw.model.vo.GlxtBbShxtDjxxVO">
+    select jg.swjg_dm swjgdm,jg.swjg_jc swjgmc,nvl(b.shxyno,b.nsrdjno) nsrsbh,b.nsrmc,
+    (select min(trunc(sbrq)) from tl_tssh.ckts_wbsj_bgd_9x10 s where s.djxh=a.djxh and tdcode='9810' and cktmsywlxdmjh ='HWC-YT') as sbrq,
+    a.*
+    from (
+    select djxh, count(1) cnt, count(distinct ssq+sbpc) sbpcs,sum(mylaj) mylaj,sum(tse) tse
+    from tl_tssh.ckts_wbsj_bgd_9x10
+    where tsswjg_dm like concat(#{qxdm},'%')
+    <if test="swjgdm != null and swjgdm!=''">
+      and tsswjg_dm like concat(#{swjgdm},'%')
+    </if>
+    <if test="sbrqq != null">
+      and sbrq>= #{sbrqq}
+    </if>
+    <if test="sbrqz != null ">
+      and #{sbrqz}>=trunc(sbrq)
+    </if>
+    and tdcode='9810'
+    and cktmsywlxdmjh='HWC-YT'
+    group by djxh) a
+    inner join tl_tssh.glxt_bb_shxt_djxx b on b.djxh_js=a.djxh
+    inner join tl_admin.dm_swjg jg on jg.swjg_dm=b.swjgdm
+  </select>
+
+</mapper>

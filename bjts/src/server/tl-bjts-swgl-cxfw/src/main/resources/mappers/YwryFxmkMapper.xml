@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.YwryFxmkMapper">
+
+    <!--
+        说明：风险名库（税务端第四个菜单）Mapper
+        说明：查询范围=本机关已备案业务员关联的全部名库记录（含异地录入）；归并口径按证件号码
+        说明：FXMK「有效」判定与菜单三 tab2、DA.FXMKSL 完全一致：FXZT='1' AND FXJSRQ >= TRUNC(SYSDATE)
+        说明：所有 String 字段的 OGNL 比较统一使用 'x'.toString()，规避单字符比较坑（M-006）
+    -->
+
+    <resultMap id="fxmkPersonResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryFxmkListVO">
+        <result column="ZJHM" property="zjhm" jdbcType="VARCHAR"/>
+        <result column="YWYXM" property="ywyxm" jdbcType="VARCHAR"/>
+        <result column="ZJLX" property="zjlx" jdbcType="VARCHAR"/>
+        <result column="FXMKSL" property="fxmksl" jdbcType="INTEGER"/>
+        <result column="LATEST_SWJGDM" property="latestSwjgdm" jdbcType="VARCHAR"/>
+        <result column="LATEST_SWJGMC" property="latestSwjgmc" jdbcType="VARCHAR"/>
+        <result column="LATEST_LRSJ" property="latestLrsj" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="fxmkRowResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryFxmkRowVO">
+        <id column="FXMKID" property="fxmkid" jdbcType="VARCHAR"/>
+        <result column="ZJHM" property="zjhm" jdbcType="VARCHAR"/>
+        <result column="YWYXM" property="ywyxm" jdbcType="VARCHAR"/>
+        <result column="FXLX" property="fxlx" jdbcType="VARCHAR"/>
+        <result column="FXLXMC" property="fxlxMc" jdbcType="VARCHAR"/>
+        <result column="FXMS" property="fxms" jdbcType="VARCHAR"/>
+        <result column="BAQYBS" property="baqybs" jdbcType="VARCHAR"/>
+        <result column="QYMC" property="qymc" jdbcType="VARCHAR"/>
+        <result column="QYGLLX" property="qygllx" jdbcType="VARCHAR"/>
+        <result column="SWJGDM" property="swjgdm" jdbcType="VARCHAR"/>
+        <result column="QYSWJGDM" property="qyswjgdm" jdbcType="VARCHAR"/>
+        <result column="SWJGMC" property="swjgmc" jdbcType="VARCHAR"/>
+        <result column="FXKSRQ" property="fxksrq" jdbcType="VARCHAR"/>
+        <result column="FXJSRQ" property="fxjsrq" jdbcType="VARCHAR"/>
+        <result column="BZQX" property="bzqx" jdbcType="INTEGER"/>
+        <result column="FXZT" property="fxzt" jdbcType="VARCHAR"/>
+        <result column="LRR" property="lrr" jdbcType="VARCHAR"/>
+        <result column="LRSJ" property="lrsj" jdbcType="VARCHAR"/>
+        <result column="JCYY" property="jcyy" jdbcType="VARCHAR"/>
+        <result column="ZJLX" property="zjlx" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="fxmkLookupResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryFxmkLookupVO">
+        <result column="ZJHM" property="zjhm" jdbcType="VARCHAR"/>
+        <result column="YWYXM" property="ywyxm" jdbcType="VARCHAR"/>
+        <result column="ZJLX" property="zjlx" jdbcType="VARCHAR"/>
+        <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR"/>
+        <result column="QYMC" property="qymc" jdbcType="VARCHAR"/>
+        <result column="QYGLLX" property="qygllx" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="fxmkLsResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryFxmkLsVO">
+        <id column="LSID" property="lsid" jdbcType="VARCHAR"/>
+        <result column="FXMKID" property="fxmkid" jdbcType="VARCHAR"/>
+        <result column="ZJHM" property="zjhm" jdbcType="VARCHAR"/>
+        <result column="CZLX" property="czlx" jdbcType="VARCHAR"/>
+        <result column="CZYY" property="czyy" jdbcType="VARCHAR"/>
+        <result column="CZR" property="czr" jdbcType="VARCHAR"/>
+        <result column="CZSJ" property="czsj" jdbcType="VARCHAR"/>
+        <result column="CJJGDM" property="cjjgdm" jdbcType="VARCHAR"/>
+        <result column="CJJGMC" property="cjjgmc" jdbcType="VARCHAR"/>
+        <result column="XGQNR" property="xgqnr" jdbcType="CLOB"/>
+        <result column="XGHNR" property="xghnr" jdbcType="CLOB"/>
+    </resultMap>
+
+    <resultMap id="fxmkModelResultMap" type="com.tl.bjts.swgl.cxfw.model.domain.YwryFxmkModel">
+        <id column="FXMKID" property="fxmkid" jdbcType="DECIMAL"/>
+        <result column="ZJHM" property="zjhm" jdbcType="VARCHAR"/>
+        <result column="YWYXM" property="ywyxm" jdbcType="VARCHAR"/>
+        <result column="ZJLX" property="zjlx" jdbcType="VARCHAR"/>
+        <result column="BAQYBS" property="baqybs" jdbcType="VARCHAR"/>
+        <result column="NSRMC" property="nsrmc" jdbcType="VARCHAR"/>
+        <result column="SWJGDM" property="swjgdm" jdbcType="VARCHAR"/>
+        <result column="FXLX" property="fxlx" jdbcType="VARCHAR"/>
+        <result column="FXMS" property="fxms" jdbcType="VARCHAR"/>
+        <result column="BZQX" property="bzqx" jdbcType="DECIMAL"/>
+        <result column="FXKSRQ" property="fxksrq" jdbcType="DATE"/>
+        <result column="FXJSRQ" property="fxjsrq" jdbcType="DATE"/>
+        <result column="FXZT" property="fxzt" jdbcType="VARCHAR"/>
+        <result column="JCYY" property="jcyy" jdbcType="VARCHAR"/>
+        <result column="JCSJ" property="jcsj" jdbcType="DATE"/>
+        <result column="JCYXR" property="jcyxr" jdbcType="VARCHAR"/>
+        <result column="LRR" property="lrr" jdbcType="VARCHAR"/>
+        <result column="LRSJ" property="lrsj" jdbcType="DATE"/>
+        <result column="GXSJ" property="gxsj" jdbcType="DATE"/>
+    </resultMap>
+
+    <!-- ==================== 列表（按证件号码归并） ==================== -->
+
+    <select id="queryFxmkPersonList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ywry.FxmkQueryDTO"
+            resultMap="fxmkPersonResultMap">
+        SELECT p.ZJHM AS ZJHM,
+               p.YWYXM AS YWYXM,
+               p.ZJLX AS ZJLX,
+               NVL(v.FXMKSL, 0) AS FXMKSL,
+               lr.SWJGDM AS LATEST_SWJGDM,
+               swjg.SWJG_MC AS LATEST_SWJGMC,
+               TO_CHAR(lr.LRSJ, 'YYYY-MM-DD HH24:MI:SS') AS LATEST_LRSJ
+        FROM (
+            SELECT f.ZJHM AS ZJHM, MAX(f.YWYXM) AS YWYXM, MAX(f.ZJLX) AS ZJLX
+            FROM TL_TSSH.YWRY_FXMK f
+            WHERE EXISTS (
+                SELECT 1 FROM TL_TSSH.YWRY_BA b
+                WHERE b.ZJHM = f.ZJHM AND b.BAZT = '2'
+                <choose>
+                    <when test="swjgdm != null and swjgdm != ''">
+                        AND b.SWJGDM LIKE CONCAT(#{swjgdm, jdbcType=VARCHAR}, '%')
+                        AND b.SWJGDM LIKE CONCAT(#{qxdm, jdbcType=VARCHAR}, '%')
+                    </when>
+                    <otherwise>
+                        AND b.SWJGDM LIKE CONCAT(#{qxdm, jdbcType=VARCHAR}, '%')
+                    </otherwise>
+                </choose>
+                <!-- 企业分组：限定到所选分组内的企业，口径同菜单二 -->
+                <if test="null != qyfzdm and '' != qyfzdm">
+                    AND EXISTS (
+                        SELECT 1 FROM tl_bjts.gs_dj_cktmsdab qf
+                        WHERE qf.zs_swjg_dm = #{qyfzdm, jdbcType=VARCHAR}
+                          AND qf.cpcode = TO_CHAR(b.DJXH)
+                    )
+                </if>
+            )
+            <if test="null != entKey and '' != entKey">
+                AND EXISTS (
+                    SELECT 1 FROM TL_TSSH.YWRY_BA be
+                    WHERE be.ZJHM = f.ZJHM
+                      AND (be.NSRSBH LIKE CONCAT(CONCAT('%', #{entKey, jdbcType=VARCHAR}), '%')
+                           OR be.QYMC LIKE CONCAT(CONCAT('%', #{entKey, jdbcType=VARCHAR}), '%'))
+                )
+            </if>
+            <if test="null != zjhm and '' != zjhm">
+                AND UPPER(f.ZJHM) LIKE CONCAT(CONCAT('%', UPPER(#{zjhm, jdbcType=VARCHAR})), '%')
+            </if>
+            <if test="null != ywyxm and '' != ywyxm">
+                AND f.YWYXM LIKE CONCAT(CONCAT('%', #{ywyxm, jdbcType=VARCHAR}), '%')
+            </if>
+            GROUP BY f.ZJHM
+        ) p
+        LEFT JOIN (
+            SELECT z.ZJHM AS ZJHM, COUNT(1) AS FXMKSL
+            FROM TL_TSSH.YWRY_FXMK z
+            WHERE z.FXZT = '1' AND z.FXJSRQ &gt;= TRUNC(SYSDATE)
+            GROUP BY z.ZJHM
+        ) v ON v.ZJHM = p.ZJHM
+        LEFT JOIN (
+            SELECT t.ZJHM AS ZJHM, t.SWJGDM AS SWJGDM, t.LRSJ AS LRSJ FROM (
+                SELECT ZJHM, SWJGDM, LRSJ,
+                       ROW_NUMBER() OVER (PARTITION BY ZJHM ORDER BY LRSJ DESC, FXMKID DESC) AS RN
+                FROM TL_TSSH.YWRY_FXMK
+            ) t WHERE t.RN = 1
+        ) lr ON lr.ZJHM = p.ZJHM
+        LEFT JOIN TL_ADMIN.DM_SWJG swjg ON swjg.SWJG_DM = lr.SWJGDM
+        ORDER BY p.ZJHM ASC
+    </select>
+
+    <!-- ==================== 展开明细（含全部有效状态、含异地录入） ==================== -->
+
+    <select id="queryFxmkRowsByZjhmList" resultMap="fxmkRowResultMap">
+        SELECT TO_CHAR(f.FXMKID) AS FXMKID,
+               f.ZJHM AS ZJHM,
+               f.YWYXM AS YWYXM,
+               f.FXLX AS FXLX,
+               f.FXLX AS fxlxMc,
+                f.ZJLX AS ZJLX,
+               f.FXMS AS FXMS,
+               f.BAQYBS AS BAQYBS,
+               f.NSRMC AS QYMC,
+               (SELECT MAX(b3.QYGLLX) FROM TL_TSSH.YWRY_BA b3
+                 WHERE b3.ZJHM = f.ZJHM AND b3.NSRSBH = f.BAQYBS) AS QYGLLX,
+               f.SWJGDM AS SWJGDM,
+               swjg.SWJG_MC AS SWJGMC,
+               TO_CHAR(f.FXKSRQ, 'YYYY-MM-DD') AS FXKSRQ,
+               TO_CHAR(f.FXJSRQ, 'YYYY-MM-DD') AS FXJSRQ,
+               f.BZQX AS BZQX,
+               f.FXZT AS FXZT,
+               f.LRR AS LRR,
+               TO_CHAR(f.LRSJ, 'YYYY-MM-DD HH24:MI:SS') AS LRSJ,
+               f.JCYY AS JCYY,d.swjgdm as qyswjgdm
+        FROM TL_TSSH.YWRY_FXMK f
+        LEFT JOIN TL_ADMIN.DM_SWJG swjg ON swjg.SWJG_DM = f.SWJGDM
+        left join tl_tssh.glxt_bb_shxt_djxx d on (d.nsrdjno=f.baqybs or f.baqybs=d.shxyno)
+        WHERE f.ZJHM IN
+        <foreach collection="zjhmList" item="item" open="(" close=")" separator=",">
+            #{item, jdbcType=VARCHAR}
+        </foreach>
+        ORDER BY f.ZJHM ASC, f.LRSJ DESC, f.FXMKID DESC
+    </select>
+
+    <!-- ==================== 录入弹窗带出（本辖区已备案企业清单，一行一企业供选定单一企业） ==================== -->
+
+    <select id="lookupBaByZjhm" resultMap="fxmkLookupResultMap">
+        SELECT b.ZJHM AS ZJHM,
+               b.YWYXM AS YWYXM,
+               b.ZJLX AS ZJLX,
+               b.NSRSBH AS NSRSBH,
+               b.QYMC AS QYMC,
+               b.QYGLLX AS QYGLLX
+        FROM TL_TSSH.YWRY_BA b
+        WHERE b.ZJHM = #{zjhm, jdbcType=VARCHAR} AND b.BAZT = '2'
+          AND b.SWJGDM LIKE CONCAT(#{qxdm, jdbcType=VARCHAR}, '%')
+        ORDER BY b.QYMC ASC
+    </select>
+
+    <!-- ==================== 单条查询（状态校验/快照） ==================== -->
+
+    <select id="selectFxmkById" resultMap="fxmkModelResultMap">
+        SELECT FXMKID, ZJHM, YWYXM, ZJLX, BAQYBS,
+               f.NSRMC,
+               f.SWJGDM,
+               FXLX, FXMS, BZQX,
+               FXKSRQ, FXJSRQ, FXZT, JCYY, JCSJ, JCYXR, LRR, LRSJ, GXSJ
+        FROM TL_TSSH.YWRY_FXMK f
+        inner join tl_tssh.glxt_bb_shxt_djxx d on (d.nsrdjno=f.baqybs or f.baqybs=d.shxyno)
+        WHERE FXMKID = #{fxmkid, jdbcType=DECIMAL} and (d.swjgdm = #{swjgDm} or f.SWJGDM = #{swjgDm})
+    </select>
+
+    <!-- ==================== 主键序列 ==================== -->
+
+    <select id="nextFxmkId" resultType="java.math.BigDecimal">
+        SELECT TL_TSSH.SEQ_YWRY_FXMK.NEXTVAL FROM DUAL
+    </select>
+
+    <select id="nextLsId" resultType="java.math.BigDecimal">
+        SELECT TL_TSSH.SEQ_YWRY_FXMK_LS.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- ==================== 新增 ==================== -->
+
+    <insert id="insertFxmk" parameterType="com.tl.bjts.swgl.cxfw.model.domain.YwryFxmkModel">
+        INSERT INTO TL_TSSH.YWRY_FXMK
+        (FXMKID, ZJHM, YWYXM, ZJLX, BAQYBS, NSRMC, SWJGDM, FXLX, FXMS, BZQX,
+         FXKSRQ, FXJSRQ, FXZT, LRR, LRSJ, GXSJ)
+        VALUES
+        (#{fxmkid, jdbcType=DECIMAL}, #{zjhm, jdbcType=VARCHAR}, #{ywyxm, jdbcType=VARCHAR},
+         #{zjlx, jdbcType=VARCHAR}, #{baqybs, jdbcType=VARCHAR}, #{nsrmc, jdbcType=VARCHAR}, #{swjgdm, jdbcType=VARCHAR},
+         #{fxlx, jdbcType=VARCHAR}, #{fxms, jdbcType=VARCHAR}, #{bzqx, jdbcType=DECIMAL},
+         #{fxksrq, jdbcType=DATE}, #{fxjsrq, jdbcType=DATE}, #{fxzt, jdbcType=VARCHAR},
+         #{lrr, jdbcType=VARCHAR}, SYSDATE, SYSDATE)
+    </insert>
+
+    <!-- ==================== 修改（仅有效记录） ==================== -->
+
+    <update id="updateFxmk" parameterType="com.tl.bjts.swgl.cxfw.model.domain.YwryFxmkModel">
+        UPDATE TL_TSSH.YWRY_FXMK
+        SET YWYXM = #{ywyxm, jdbcType=VARCHAR},
+            ZJLX = #{zjlx, jdbcType=VARCHAR},
+            BAQYBS = #{baqybs, jdbcType=VARCHAR},
+            NSRMC = #{nsrmc, jdbcType=VARCHAR},
+            FXLX = #{fxlx, jdbcType=VARCHAR},
+            FXMS = #{fxms, jdbcType=VARCHAR},
+            BZQX = #{bzqx, jdbcType=DECIMAL},
+            FXKSRQ = #{fxksrq, jdbcType=DATE},
+            FXJSRQ = #{fxjsrq, jdbcType=DATE},
+            GXSJ = SYSDATE
+        WHERE FXMKID = #{fxmkid, jdbcType=DECIMAL}
+          AND FXZT = '1'
+    </update>
+
+    <!-- ==================== 解除/撤销（统一 FXZT='3'） ==================== -->
+
+    <update id="updateFxmkRelease">
+        UPDATE TL_TSSH.YWRY_FXMK
+        SET FXZT = '3',
+            JCYY = #{jcyy, jdbcType=VARCHAR},
+            JCSJ = SYSDATE,
+            JCYXR = #{jcyxr, jdbcType=VARCHAR},
+            GXSJ = SYSDATE
+        WHERE FXMKID = #{fxmkid, jdbcType=DECIMAL}
+          AND FXZT = '1'
+    </update>
+
+    <!-- ==================== 操作留痕 ==================== -->
+
+    <insert id="insertFxmkLs" parameterType="com.tl.bjts.swgl.cxfw.model.domain.YwryFxmkLsModel">
+        INSERT INTO TL_TSSH.YWRY_FXMK_LS
+        (LSID, FXMKID, ZJHM, CZLX, XGQNR, XGHNR, CZYY, CZR, CZSJ, CJJGDM)
+        VALUES
+        (#{lsid, jdbcType=DECIMAL}, #{fxmkid, jdbcType=DECIMAL}, #{zjhm, jdbcType=VARCHAR},
+         #{czlx, jdbcType=VARCHAR}, #{xgqnr, jdbcType=CLOB}, #{xghnr, jdbcType=CLOB},
+         #{czyy, jdbcType=VARCHAR}, #{czr, jdbcType=VARCHAR}, SYSDATE, #{cjjgdm, jdbcType=VARCHAR})
+    </insert>
+
+    <select id="queryFxmkLsByZjhm" resultMap="fxmkLsResultMap">
+        SELECT TO_CHAR(l.LSID) AS LSID,
+               TO_CHAR(l.FXMKID) AS FXMKID,
+               l.ZJHM AS ZJHM,
+               l.CZLX AS CZLX,
+               l.CZYY AS CZYY,
+               l.CZR AS CZR,
+               TO_CHAR(l.CZSJ, 'YYYY-MM-DD HH24:MI:SS') AS CZSJ,
+               l.CJJGDM AS CJJGDM,
+               swjg.SWJG_MC AS CJJGMC,
+               l.XGQNR AS XGQNR,
+               l.XGHNR AS XGHNR
+        FROM TL_TSSH.YWRY_FXMK_LS l
+        LEFT JOIN TL_ADMIN.DM_SWJG swjg ON swjg.SWJG_DM = l.CJJGDM
+        WHERE l.ZJHM = #{zjhm, jdbcType=VARCHAR}
+        ORDER BY l.FXMKID desc, l.CZSJ desc, l.LSID ASC
+    </select>
+
+    <!-- ==================== 期满自动退出 ==================== -->
+
+    <select id="selectOverdueFxmkZjhm" resultType="java.lang.String">
+        SELECT DISTINCT f.ZJHM
+        FROM TL_TSSH.YWRY_FXMK f
+        WHERE f.FXZT = '1' AND f.FXJSRQ &lt; TRUNC(SYSDATE)
+    </select>
+
+    <update id="expireOverdueFxmk">
+        UPDATE TL_TSSH.YWRY_FXMK
+        SET FXZT = '4',
+            GXSJ = SYSDATE
+        WHERE FXZT = '1' AND FXJSRQ &lt; TRUNC(SYSDATE)
+    </update>
+
+</mapper>

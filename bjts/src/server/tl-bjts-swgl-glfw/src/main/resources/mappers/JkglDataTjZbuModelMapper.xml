@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JkglDataTjZbuModelMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.shfhfz.JkglDataTjZbuModel">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="BGQID" jdbcType="DECIMAL" property="bgqid" />
+    <result column="CK_BGDSL" jdbcType="DECIMAL" property="ckBgdsl" />
+    <result column="CK_CKEUSD" jdbcType="DECIMAL" property="ckCkeusd" />
+    <result column="CK_CKERMB" jdbcType="DECIMAL" property="ckCkermb" />
+    <result column="CK_SBDW_SL" jdbcType="DECIMAL" property="ckSbdwSl" />
+    <result column="CK_GB_SL" jdbcType="DECIMAL" property="ckGbSl" />
+    <result column="CK_BGDSL_DE" jdbcType="DECIMAL" property="ckBgdslDe" />
+    <result column="CK_CKEUSD_DE" jdbcType="DECIMAL" property="ckCkeusdDe" />
+    <result column="CK_BGDSL_ST" jdbcType="DECIMAL" property="ckBgdslSt" />
+    <result column="CK_PXBGDSL" jdbcType="DECIMAL" property="ckPxbgdsl" />
+    <result column="CK_ZXBGDSL" jdbcType="DECIMAL" property="ckZxbgdsl" />
+    <result column="CK_PJDBHGZ" jdbcType="DECIMAL" property="ckPjdbhgz" />
+    <result column="CK_CKEUSD_LASTYEAR" jdbcType="DECIMAL" property="ckCkeusdLastyear" />
+    <result column="ZZS_XSE_QB" jdbcType="DECIMAL" property="zzsXseQb" />
+    <result column="ZZS_XSE_MDT" jdbcType="DECIMAL" property="zzsXseMdt" />
+    <result column="ZZS_XSE_MS" jdbcType="DECIMAL" property="zzsXseMs" />
+    <result column="ZZS_XXSE" jdbcType="DECIMAL" property="zzsXxse" />
+    <result column="ZZS_JXSE" jdbcType="DECIMAL" property="zzsJxse" />
+    <result column="ZZS_JXSEZC" jdbcType="DECIMAL" property="zzsJxsezc" />
+    <result column="ZZS_MDTBDDKJXSE" jdbcType="DECIMAL" property="zzsMdtbddkjxse" />
+    <result column="ZZS_YNSE" jdbcType="DECIMAL" property="zzsYnse" />
+    <result column="DZ_XXFS_QB" jdbcType="DECIMAL" property="dzXxfsQb" />
+    <result column="DZ_XXJE_QB" jdbcType="DECIMAL" property="dzXxjeQb" />
+    <result column="DZ_XXSE_QB" jdbcType="DECIMAL" property="dzXxseQb" />
+    <result column="DZ_XXFS_ZY" jdbcType="DECIMAL" property="dzXxfsZy" />
+    <result column="DZ_XXJE_ZY" jdbcType="DECIMAL" property="dzXxjeZy" />
+    <result column="DZ_XXSE_ZY" jdbcType="DECIMAL" property="dzXxseZy" />
+    <result column="DZ_XXFS_PT" jdbcType="DECIMAL" property="dzXxfsPt" />
+    <result column="DZ_XXJE_PT" jdbcType="DECIMAL" property="dzXxjePt" />
+    <result column="DZ_XXSE_PT" jdbcType="DECIMAL" property="dzXxsePt" />
+    <result column="DZ_XXFS_CK" jdbcType="DECIMAL" property="dzXxfsCk" />
+    <result column="DZ_XXJE_CK" jdbcType="DECIMAL" property="dzXxjeCk" />
+    <result column="DZ_JXFS_QB" jdbcType="DECIMAL" property="dzJxfsQb" />
+    <result column="DZ_JXJE_QB" jdbcType="DECIMAL" property="dzJxjeQb" />
+    <result column="DZ_JXSE_QB" jdbcType="DECIMAL" property="dzJxseQb" />
+    <result column="DZ_JXFS_ZY" jdbcType="DECIMAL" property="dzJxfsZy" />
+    <result column="DZ_JXJE_ZY" jdbcType="DECIMAL" property="dzJxjeZy" />
+    <result column="DZ_JXSE_ZY" jdbcType="DECIMAL" property="dzJxseZy" />
+    <result column="DZ_JXFS_PT" jdbcType="DECIMAL" property="dzJxfsPt" />
+    <result column="DZ_JXJE_PT" jdbcType="DECIMAL" property="dzJxjePt" />
+    <result column="DZ_JXSE_PT" jdbcType="DECIMAL" property="dzJxsePt" />
+    <result column="DZ_JXFS_DGKJ" jdbcType="DECIMAL" property="dzJxfsDgkj" />
+    <result column="DZ_JXJE_DGKJ" jdbcType="DECIMAL" property="dzJxjeDgkj" />
+    <result column="DZ_JXSE_DGKJ" jdbcType="DECIMAL" property="dzJxseDgkj" />
+    <result column="DZ_JXSE_JKS" jdbcType="DECIMAL" property="dzJxseJks" />
+    <result column="DZ_JXJE_NCP" jdbcType="DECIMAL" property="dzJxjeNcp" />
+    <result column="DZ_JXSE_NCP" jdbcType="DECIMAL" property="dzJxseNcp" />
+    <result column="DZ_DFJE_SR" jdbcType="DECIMAL" property="dzDfjeSr" />
+    <result column="DZ_DFJE_ZC" jdbcType="DECIMAL" property="dzDfjeZc" />
+    <result column="DZ_WTJG" jdbcType="DECIMAL" property="dzWtjg" />
+    <result column="DZ_YFJE" jdbcType="DECIMAL" property="dzYfje" />
+    <result column="DZ_JXJE_SN" jdbcType="DECIMAL" property="dzJxjeSn" />
+    <result column="DZ_JXJE_SW" jdbcType="DECIMAL" property="dzJxjeSw" />
+    <result column="TS_CKEUSD" jdbcType="DECIMAL" property="tsCkeusd" />
+    <result column="TS_CKERMB" jdbcType="DECIMAL" property="tsCkermb" />
+    <result column="TS_TSE_SB" jdbcType="DECIMAL" property="tsTseSb" />
+    <result column="TS_MDE_SB" jdbcType="DECIMAL" property="tsMdeSb" />
+    <result column="TS_TSE_HZ" jdbcType="DECIMAL" property="tsTseHz" />
+    <result column="TS_MDE_HZ" jdbcType="DECIMAL" property="tsMdeHz" />
+    <result column="TS_TSE_BL" jdbcType="DECIMAL" property="tsTseBl" />
+    <result column="TS_MDE_BL" jdbcType="DECIMAL" property="tsMdeBl" />
+    <result column="TS_CKERMB_STZC" jdbcType="DECIMAL" property="tsCkermbStzc" />
+    <result column="TS_JSJE" jdbcType="DECIMAL" property="tsJsje" />
+    <result column="TS_HHCB" jdbcType="DECIMAL" property="tsHhcb" />
+    <result column="TS_JHFP_JE_DG" jdbcType="DECIMAL" property="tsJhfpJeDg" />
+    <result column="TS_JHFP_FS_DG" jdbcType="DECIMAL" property="tsJhfpFsDg" />
+    <result column="TS_JHFP_JE" jdbcType="DECIMAL" property="tsJhfpJe" />
+    <result column="TS_JHFP_FS" jdbcType="DECIMAL" property="tsJhfpFs" />
+    <result column="TS_JHFP_JE_CQ1" jdbcType="DECIMAL" property="tsJhfpJeCq1" />
+    <result column="TS_JHFP_FS_CQ1" jdbcType="DECIMAL" property="tsJhfpFsCq1" />
+    <result column="TS_JHFP_JE_CQ2" jdbcType="DECIMAL" property="tsJhfpJeCq2" />
+    <result column="TS_JHFP_FS_CQ2" jdbcType="DECIMAL" property="tsJhfpFsCq2" />
+    <result column="TS_GHS_NUM" jdbcType="DECIMAL" property="tsGhsNum" />
+    <result column="ZC_YSZK_QC" jdbcType="DECIMAL" property="zcYszkQc" />
+    <result column="ZC_YSZK_QM" jdbcType="DECIMAL" property="zcYszkQm" />
+    <result column="ZC_YFZK_QC" jdbcType="DECIMAL" property="zcYfzkQc" />
+    <result column="ZC_YFZK_QM" jdbcType="DECIMAL" property="zcYfzkQm" />
+    <result column="ZC_GDZC_QC" jdbcType="DECIMAL" property="zcGdzcQc" />
+    <result column="ZC_GDZC_QM" jdbcType="DECIMAL" property="zcGdzcQm" />
+    <result column="ZC_CH_QC" jdbcType="DECIMAL" property="zcChQc" />
+    <result column="ZC_CH_QM" jdbcType="DECIMAL" property="zcChQm" />
+    <result column="ZC_ZCZE_QC" jdbcType="DECIMAL" property="zcZczeQc" />
+    <result column="ZC_ZCZE_QM" jdbcType="DECIMAL" property="zcZczeQm" />
+    <result column="ZC_FZZE_QC" jdbcType="DECIMAL" property="zcFzzeQc" />
+    <result column="ZC_FZZE_QM" jdbcType="DECIMAL" property="zcFzzeQm" />
+    <result column="LR_YYSR" jdbcType="DECIMAL" property="lrYysr" />
+    <result column="LR_YYCB" jdbcType="DECIMAL" property="lrYycb" />
+    <result column="LR_XSFY" jdbcType="DECIMAL" property="lrXsfy" />
+    <result column="LR_GLFY" jdbcType="DECIMAL" property="lrGlfy" />
+    <result column="LR_LRZE" jdbcType="DECIMAL" property="lrLrze" />
+    <result column="CW_MLL" jdbcType="DECIMAL" property="cwMll" />
+    <result column="CW_HYSFL" jdbcType="DECIMAL" property="cwHysfl" />
+  </resultMap>
+</mapper>

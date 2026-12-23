@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.FgFlglpdzbJcxxtjMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.flglpdzb.FgFlglpdzbJcxxtj">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="NSRSBH" jdbcType="VARCHAR" property="nsrsbh" />
+    <result column="SSNY" jdbcType="VARCHAR" property="ssny" />
+    <result column="SWJG_DM" jdbcType="VARCHAR" property="swjgDm" />
+    <result column="QYLX" jdbcType="VARCHAR" property="qylx" />
+    <result column="FLGLCD" jdbcType="CHAR" property="flglcd" />
+    <result column="SND_QMJZC" jdbcType="DECIMAL" property="sndQmjzc" />
+    <result column="SND_CKTSE" jdbcType="DECIMAL" property="sndCktse" />
+    <result column="NSXYDJ" jdbcType="CHAR" property="nsxydj" />
+    <result column="FLGL_HG" jdbcType="CHAR" property="flglHg" />
+    <result column="FLGL_WG" jdbcType="CHAR" property="flglWg" />
+    <result column="SCSBZJLJYS" jdbcType="DECIMAL" property="scsbzjljys" />
+    <result column="SWDJRQ" jdbcType="DATE" property="swdjrq" />
+    <result column="JCAJ_NUM" jdbcType="DECIMAL" property="jcajNum" />
+    <result column="JCAJ_WH" jdbcType="VARCHAR" property="jcajWh" />
+    <result column="SLQYFR_ALL" jdbcType="VARCHAR" property="slqyfrAll" />
+    <result column="SLQYFR_NEW" jdbcType="VARCHAR" property="slqyfrNew" />
+    <result column="LHCJSXQY" jdbcType="CHAR" property="lhcjsxqy" />
+    <result column="LRRQ" jdbcType="DATE" property="lrrq" />
+    <result column="CLBZ" jdbcType="CHAR" property="clbz" />
+    <result column="CLRQ" jdbcType="DATE" property="clrq" />
+    <result column="SHXTBAZT" jdbcType="VARCHAR" property="shxtbazt" />
+    <result column="JSXTQYZT" jdbcType="VARCHAR" property="jsxtqyzt" />
+    <result column="CPCODE" jdbcType="VARCHAR" property="cpcode" />
+    <result column="SND_LJLGYWSB" jdbcType="DECIMAL" property="sndLjlgywsb" />
+  </resultMap>
+
+</mapper>

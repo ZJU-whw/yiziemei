@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JcfxDmCksptreeModelMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.shfhfz.JcfxDmCksptreeModel">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="CKSP_JC" jdbcType="CHAR" property="ckspJc" />
+    <id column="CKSP_DM" jdbcType="VARCHAR" property="ckspDm" />
+    <result column="CKSP_MC" jdbcType="VARCHAR" property="ckspMc" />
+    <result column="PID" jdbcType="VARCHAR" property="pid" />
+    <result column="PID_JC" jdbcType="CHAR" property="pidJc" />
+  </resultMap>
+
+  <select id="getCkspMcByDm" parameterType="String" resultType="String">
+    SELECT CKSP_MC ckspMc FROM JCFX_DM_CKSPTREE WHERE CKSP_DM = #{ckspDm} AND PID_JC IN ('2','1','0')
+  </select>
+</mapper>

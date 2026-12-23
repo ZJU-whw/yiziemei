@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JkglFxZhzbsxMbqyModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.shfhfz.JkglFxZhzbsxMbqyModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ZID" property="zid" jdbcType="DECIMAL" />
+    <id column="DJXH" property="djxh" jdbcType="DECIMAL" />
+  </resultMap>
+
+  <select id="mbqyyl" resultType="com.tl.bjts.swgl.glfw.model.vo.xmgl.XmglMbqyylVO"
+          parameterType="com.tl.bjts.swgl.glfw.model.dto.xmgl.XmglMbqyylDTO">
+    SELECT NVL(SHXYNO,NSRDJNO) NSRSBH ,NSRMC ,
+    DECODE(JSMODE ,'1','生产','2','生产','3','外贸','4','外贸','9','外贸','') as tsjsfs,
+    FLGLCD ,NSRZT_JS nsrzt,DJZCLX_JS djzclx,HYDM hy,CKGM_DM ckgm
+    FROM tl_tssh.glxt_bb_shxt_djxx
+    WHERE 1=1
+    <if test='tsjsfs != null and tsjsfs == "1"'>
+      and JSMODE in ('1','2')
+    </if>
+    <if test='tsjsfs != null and tsjsfs == "2"'>
+      and JSMODE in ('3','4','9')
+    </if>
+    <choose>
+      <when test="swjg != null and swjg != ''">
+        AND (
+        NVL(SHXYNO,NSRDJNO) IN (SELECT NSRSBH FROM JKGL_FX_YBQY_TMP WHERE ZID = #{id})
+        OR
+        SWJGDM LIKE CONCAT(#{swjg},'%')
+        )
+      </when>
+      <otherwise>
+        AND NVL(SHXYNO,NSRDJNO) IN (SELECT NSRSBH FROM JKGL_FX_YBQY_TMP WHERE ZID = #{id})
+      </otherwise>
+    </choose>
+    <if test="flglcd != null and flglcd != ''">
+      AND FLGLCD IN
+      <foreach collection="flglcd.trim().split(','.toString())" index="index"
+               item="flglcdItem" close=")" open="(" separator=",">
+        #{flglcdItem}
+      </foreach>
+    </if>
+    <if test="djzclx != null and djzclx != ''">
+      AND DJZCLX_JS IN
+      <foreach collection="djzclx.trim().split(','.toString())" index="index"
+               item="djzclxItem" close=")" open="(" separator=",">
+        #{djzclxItem}
+      </foreach>
+    </if>
+    <if test="hy != null and hy != ''">
+      AND HYDM IN
+      <foreach collection="hy.trim().split(','.toString())" index="index"
+               item="hyItem" close=")" open="(" separator=",">
+        #{hyItem}
+      </foreach>
+    </if>
+    <if test="nsrzt != null and nsrzt != ''">
+      AND NSRZT_JS IN
+      <foreach collection="nsrzt.trim().split(','.toString())" index="index"
+               item="nsrztItem" close=")" open="(" separator=",">
+        #{nsrztItem}
+      </foreach>
+    </if>
+    <if test="ckgm != null and ckgm != ''">
+      AND CKGM_DM IN
+      <foreach collection="ckgm.trim().split(','.toString())" index="index"
+               item="ckgmItem" close=")" open="(" separator=",">
+        #{ckgmItem}
+      </foreach>
+    </if>
+  </select>
+</mapper>

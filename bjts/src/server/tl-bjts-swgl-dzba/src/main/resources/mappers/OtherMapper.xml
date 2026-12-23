@@ -1,0 +1,517 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.OtherMapper">
+    <insert id="insertBgdwl">
+        INSERT INTO TL_TSSH.CKLLFX_DATA_BGDWL(
+            DJXH, BGDHGBH, DLZMH, TMSJSFF_DM, MYLAJ, SPDL_DM, CKRQ_1,
+            YSFS_DM, HZDWDQ_DM, HGGQKA_DM, ZZMDGDQSZ_DM, JZXH, FHMS_DM,
+            GHFNSRSBH_1, GHFNSRMC, GHFNSRSWJG, QYCODE_HYD, QYCODE_HG, QYCODE_MDG,
+            FXDJ_DM, FXDJ_GXRQ, WLXXLY_DM, CKFPH, CPH, QYRQ, QYD,
+            TYDH, QYD_XZQH, TDLX_DM, GJEWMZT_DM, BZ, SJGXSJ,FXDJ_ZHFXZS,JHPZH,CKFPBZ,CKMXBZ
+        ) VALUES (
+                     #{djxh}, #{bgdhgbh}, #{dlzmh}, #{tmsjsffDm}, #{mylaj}, #{spdlDm}, #{ckrq},
+                     #{ysfsDm}, #{hzdwdqDm}, #{hggqkaDm}, #{zzmdgdqszDm}, #{jzxh}, #{fhmsDm},
+                     #{ghfnsrsbh}, #{ghfnsrmc}, #{ghfnsrswjg}, #{qycodeHyd}, #{qycodeHg}, #{qycodeMdg},
+                     #{fxdjDm}, #{fxdjgxrq}, #{wlxxlyDm}, #{ckfph}, #{cph}, #{yqrq}, #{qyd},
+                     #{tydh}, #{qydXzqh}, #{tdlxDm}, #{gjewmztDm}, #{bz}, SYSDATE,#{zhfxzs},#{jhpzh},#{ckfpbz},#{ckmxbz}
+                 )
+    </insert>
+    <update id="updateSwshInfo">
+        UPDATE TL_TSSH.RCGL_CQWSB_DATA
+        SET SWSH_HTYJ = '',SWSH_RY = '',ZMS_BZ='',
+            ZS_YSXSE=null,ZS_JTXXSE=null,ZMS_CKFPHM=null,JS_RQ=null,JS_YD='',
+            MS_MSXSE=null,MS_JHPZHBZ='',MS_JHPZH=null,MS_JXZCBZ='',MS_JXZCSSQ='',MS_JXZCJE=null,
+            SWSH_RQ=null,JS_ZT='0',JS_DM=null,ZMS_SBSSQ=null,WSB_YYLX=null,WSB_YYSM=null,ZMS_CKFPBZ='',TQBZ=null
+        WHERE djxh = #{model.djxh} and ckbgdh = #{model.ckbgdh}
+    </update>
+    <!--  根据汇率年月查询税务汇率信息 -->
+    <select id="listGsHbzlHlv"  resultType="com.tl.bjts.swgl.dzba.model.vo.qt.GsHbzlHlvVO">
+        select
+            hl_ym as hlYm,
+            code,
+            hl_rmb as hlRmb,
+            hl_usd as hlUsd,
+            hl_range as hlRange
+        from tl_bjts.gs_hbzl_hlv
+        where hl_ym = #{hlYm,jdbcType=VARCHAR}
+    </select>
+
+    <select id="selectCqwsbDataList" resultMap="com.tl.bjts.swgl.dzba.dao.profile.RcglCqwsbDataModelMapper.BaseResultMap">
+        select a.*,nvl(g.jgfsmc,a.JGFS_DM) jgfsMc,nvl(d.HGJLDWMC,a.DYJLDW_DM) jldwmc
+        from tl_tssh.RCGL_CQWSB_DATA a ,tl_tssh.glxt_bb_shxt_djxx b,tl_bjts.CKTS_DM_HGJGFS g,TL_BJTS.CKTS_DM_HGJLDW d
+        where a.djxh = b.djxh_js and a.djxh= #{djxh} and a.JGFS_DM = g.JGFS_DM(+) and a.DYJLDW_DM=d.HGJLDW_DM(+)
+        and a.zmtbz in ('0','W','2','3','4','5','6')
+        <include refid="CqwsbQueryFilterPart"/>
+        <if test="sqlParamList != null and sqlParamList.size > 0">
+            <include refid="otherSel"/>
+        </if>
+        <choose>
+            <when test="orderSql != null and orderSql!=''">
+                order by ${orderSql},a.ckbgdh
+            </when>
+            <otherwise>
+                order by a.CKRQ_1,a.ckbgdh
+            </otherwise>
+        </choose>
+    </select>
+    <select id="selectSyslCkbgd" resultType="java.math.BigDecimal">
+        select cksl-tysl-tssbsl-dlsbsl as sysl
+        from HX_CKTS.CKTS_WBSJ_HG_BGD201 where djxh = #{djxh} and ckbgdh=#{ckbgdh}
+    </select>
+
+    <select id="selectSyslDlzm" resultType="java.math.BigDecimal">
+          select cksl-tysl-tssbsl as sysl
+          from HX_CKTS.CKTS_WBSJ_ZJ_DLCKHWZM where djxh = #{djxh} and (ckbgdh=#{ckbgdh} or dlckhwzmhm=#{ckbgdh})
+    </select>
+
+    <select id="selectFjDocList" resultType="com.tl.bjts.swgl.dzba.model.vo.cqwsb.DocQueryVO">
+        select id,filename,fmcode,title,filesize,note,dycs,note2,islock,crtime,zmbh,fjlx from tl_bjts.doc_fileinfo pt
+        where nsrsbh = #{nsrsbh}  and busitype = #{busitype}
+        <if test="lcslid != null and lcslid!=''">
+            and exists (select 1 from tl_bjts.sb_sbxx_hz a where a.id=pt.busikey and a.lcslid=#{lcslid})
+        </if>
+        <if test="title != null and title!=''">
+            and title like '%'||#{title}||'%'
+        </if>
+        <if test="filename != null and filename!=''">
+            and filename like '%'||#{filename}||'%'
+        </if>
+        <if test="note != null and note!=''">
+            and note like '%'||#{note}||'%'
+        </if>
+        <if test="ckpzhm != null and ckpzhm!=''">
+            <choose>
+                <when test="ckpzhm.length()==18">
+                    and SUBSTR(zmbh, 1, 18) = #{ckpzhm}
+                </when>
+                <otherwise>
+                    and zmbh = #{ckpzhm}
+                </otherwise>
+            </choose>
+        </if>
+        <if test="fjlx != null and fjlx!=''">
+            and fjlx in
+            <foreach collection="fjlxList" item="item" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <choose>
+            <when test='czflag=="0"'>
+                and (dycs is null or dycs = 0)
+            </when>
+            <when test='czflag=="1"'>
+                and dycs>0
+            </when>
+            <otherwise></otherwise>
+        </choose>
+        order by crtime desc
+    </select>
+    <select id="selectCountFjsl" resultType="java.lang.Integer">
+        select count(1) from tl_bjts.doc_fileinfo a,tl_bjts.sb_sbxx_hz b
+        where a.busikey = b.id and b.lcslid=#{lcslid}  and a.busitype='sbxx' and a.nsrdzdah = b.nsrdzdah
+    </select>
+
+    <!-- 通用查询组件，需要将查询sql内容放入sqlParamList(List<SqlParam>) -->
+    <!-- 通用查询组件，需要将查询sql内容放入sqlParamList(List<SqlParam>) -->
+    <sql id="otherSel">
+        <if test="sqlParamList != null and sqlParamList.size > 0">
+            and (
+            <foreach collection="sqlParamList" item="item" index="index" separator="and">
+                <choose>
+                    <!-- 处理in -->
+                    <when test='"in" == item.relator'>
+                        ${item.key} in
+                        <foreach collection="item.values" item="v" index="index1" separator="," open="(" close=")">
+                            <choose>
+                                <when test='"date" == item.type'>
+                                    TO_DATE(#{v}, 'YYYY-MM-DD')
+                                </when>
+                                <when test='"datetime" == item.type or "timestamp" == item.type'>
+                                    TO_DATE(#{v}, 'YYYY-MM-DD HH24:MI:SS')
+                                </when>
+                                <otherwise>
+                                    #{v}
+                                </otherwise>
+                            </choose>
+                        </foreach>
+                    </when>
+                    <!-- 处理like -->
+                    <when test='"llike" == item.relator'>
+                        ${item.key} like '%'||#{item.value, jdbcType=VARCHAR})
+                    </when>
+                    <when test='"rlike" == item.relator'>
+                        ${item.key} like #{item.value, jdbcType=VARCHAR}||'%'
+                    </when>
+                    <when test='"like" == item.relator'>
+                        ${item.key} like '%'||#{item.value, jdbcType=VARCHAR}||'%'
+                    </when>
+                    <otherwise>
+                        <!-- 其他关系符 -->
+                        ${item.key} ${item.relator}
+                        <choose>
+                            <!-- 时间类型特殊处理 -->
+                            <when test='"date" == item.type'>
+                                TO_DATE(#{item.value}, 'YYYY-MM-DD')
+                            </when>
+                            <when test='"datetime" == item.type or "timestamp" == item.type'>
+                                TO_DATE(#{item.value}, 'YYYY-MM-DD HH24:MI:SS')
+                            </when>
+                            <otherwise>
+                                #{item.value}
+                            </otherwise>
+                        </choose>
+                    </otherwise>
+                </choose>
+            </foreach>
+            )
+        </if>
+    </sql>
+
+    <sql id="CqwsbQueryFilterPart" >
+        <choose>
+            <when test='qyqrFlag=="0"'>
+                and a.QYQR_ZT ='0'
+            </when>
+            <when test='qyqrFlag=="1"'>
+                and a.QYQR_ZT !='0'
+            </when>
+            <otherwise></otherwise>
+        </choose>
+        <choose>
+            <when test='bsytmsFlag=="0"'>
+                and a.sjly ='SYSTEM'
+            </when>
+            <when test='bsytmsFlag=="1"'>
+                and a.sjly!='SYSTEM'
+            </when>
+            <otherwise></otherwise>
+        </choose>
+        <if test="jgfsdm != null and jgfsdm.size > 0">
+            and a.jgfs_dm IN
+            <foreach item="item" index="index" collection="jgfsdm" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="zmtbz != null and zmtbz!=''">
+            and a.zmtbz = #{zmtbz}
+        </if>
+        <if test="swjgdm != null and swjgdm!=''">
+            and a.swjgdm like #{swjgdm}||'%'
+        </if>
+        <if test="nsrsbh != null and nsrsbh!=''">
+            and a.nsrsbh like '%'||#{nsrsbh}||'%'
+        </if>
+        <if test="nsrmc != null and nsrmc!=''">
+            and a.nsrmc like '%'||#{nsrmc}||'%'
+        </if>
+        <if test="ckpzhm != null and ckpzhm!=''">
+            and a.ckbgdh like '%'||#{ckpzhm}||'%'
+        </if>
+        <if test="qyhgdm != null and qyhgdm!=''">
+            and b.qyhgdm like '%'||#{qyhgdm}||'%'
+        </if>
+        <if test="ckrqQ != null and ckrqQ!=''">
+            and a.ckrq_1 >= to_date(#{ckrqQ},'YYYY-MM-DD')
+        </if>
+        <if test="ckrqZ != null and ckrqZ!=''">
+            <![CDATA[
+                  and a.ckrq_1 <= to_date(#{ckrqZ},'YYYY-MM-DD')
+             ]]>
+        </if>
+        <if test="qrrqQ != null and qrrqQ!=''">
+            and a.QYQR_RQ >= to_date(#{qrrqQ},'YYYY-MM-DD')
+        </if>
+        <if test="qrrqZ != null and qrrqZ!=''">
+            <![CDATA[
+                  and a.QYQR_RQ <= to_date(#{qrrqZ},'YYYY-MM-DD')
+             ]]>
+        </if>
+        <if test="qyqrzt != null and qyqrzt!=''">
+            and a.QYQR_ZT in
+            <foreach collection="qyqrztList" item="item" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="swshzt != null and swshzt!=''">
+            and a.SWSH_ZT in
+            <foreach collection="swshztList" item="item" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </sql>
+
+    <select id="selectCqwsbSummaryData" resultType="java.util.Map">
+        select nvl(sum(a.mylaj),0) as mylaj,
+               nvl(sum(a.rmblaj),0) as rmblaj
+        from tl_tssh.RCGL_CQWSB_DATA a ,
+        tl_tssh.glxt_bb_shxt_djxx b
+        where a.djxh = b.djxh_js and a.djxh= #{djxh}
+        and a.zmtbz in ('0','W','2','3','4','5','6')
+        <include refid="CqwsbQueryFilterPart"/>
+        <if test="sqlParamList != null and sqlParamList.size > 0">
+            <include refid="otherSel"/>
+        </if>
+    </select>
+
+    <select id="queryCkfprq" resultType="java.lang.String">
+        SELECT *
+        FROM (
+            select TO_CHAR(kprq, 'YYYY-MM-DD') kprq from GT4_YYZC_ZR_SJTB.Dzfp_Kpyw_Fpjcxxb  t  where t.xsfnsrsbh=#{nsrsbh} and fphm=#{ckpzhm}
+        )
+        WHERE ROWNUM = 1
+    </select>
+
+    <select id="queryJxfpxx" resultType="com.tl.bjts.swgl.dzba.model.vo.cqwsb.JxfpxxVo">
+        SELECT *
+        FROM (
+            select t.fppz_dm fppzDm,hxyt_dm hxytDm, TO_CHAR(YGXRZSJ, 'YYYY-MM-DD') YGXRZSJ
+                 from GT4_YYZC_ZR_SJTB.Dzfp_Kpyw_Fpjcxxb t
+                          left join
+                      GT4_YYZC_ZR_SJTB.Dzfp_ypyw_fpxx_yrz y on (y.gfsbh=t.gmfnsrsbh and y.fphm=t.fphm)
+                 where t.gmfnsrsbh=#{nsrsbh} and t.fphm=#{ckpzhm}
+             )
+        WHERE ROWNUM = 1
+    </select>
+
+    <select id="selectSyslCkbgdInfo" resultType="com.tl.bjts.swgl.dzba.model.vo.cqwsb.CkbgdSyslVo">
+        select tssbsl, dlsbsl, cksl-tysl as sysl
+        from HX_CKTS.CKTS_WBSJ_HG_BGD201 where djxh = #{djxh} and ckbgdh=#{ckbgdh}
+    </select>
+    <select id="selectSyslDlzmInfo" resultType="com.tl.bjts.swgl.dzba.model.vo.cqwsb.CkbgdSyslVo">
+        select cksl,tysl,tssbsl,sysl,cytssbjl
+        from (select nvl(cksl,0) as cksl,
+                     nvl(tysl,0) as tysl,
+                     nvl(tssbsl,0) as tssbsl,
+                     nvl(cksl,0)-nvl(tysl,0) as sysl,
+                     cytssbjl
+              from HX_CKTS.CKTS_WBSJ_ZJ_DLCKHWZM
+              where djxh=#{djxh} and dlckhwzmhm=#{ckbgdh}
+              order by nvl(tssbsl,0) desc,nvl(cksl,0)-nvl(tysl,0)
+             )
+        where rownum=1
+    </select>
+
+    <select id="queryCkfprq4Dzdz" resultType="java.lang.String">
+        select * from (
+              Select TO_CHAR(kprq, 'YYYY-MM-DD') kprq from dzdz.Dzdz_Fpxx_Dzfp t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.xfsbh=#{nsrsbh}
+              union
+              Select TO_CHAR(kprq, 'YYYY-MM-DD') kprq from dzdz.Dzdz_Fpxx_Dzfp_YD t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.xfsbh=#{nsrsbh}
+              union
+              Select TO_CHAR(kprq, 'YYYY-MM-DD') kprq from dzdz.Dzdz_Fpxx_Dzzp t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.xsfsbh=#{nsrsbh}
+              union
+              Select TO_CHAR(kprq, 'YYYY-MM-DD') kprq from dzdz.Dzdz_Fpxx_Dzzp_YD t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.xsfsbh=#{nsrsbh}
+              union
+              Select TO_CHAR(kprq, 'YYYY-MM-DD') kprq from dzdz.Dzdz_Fpxx_ptfp t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.xfsbh=#{nsrsbh}
+              union
+              Select TO_CHAR(kprq, 'YYYY-MM-DD') kprq from dzdz.Dzdz_Fpxx_ptfp_YD t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.xfsbh=#{nsrsbh}
+              union
+              Select TO_CHAR(kprq, 'YYYY-MM-DD') kprq from dzdz.Dzdz_Fpxx_zzsfp t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.xfsbh=#{nsrsbh}
+              union
+              Select TO_CHAR(kprq, 'YYYY-MM-DD') kprq from dzdz.Dzdz_Fpxx_zzsfp_YD t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.xfsbh=#{nsrsbh}
+        ) where rownum=1
+    </select>
+
+    <select id="queryJxfpxxFromSzdp" resultType="com.tl.bjts.swgl.dzba.model.vo.cqwsb.JxfpxxVo">
+        Select t.fppz_dm fppzDm
+            from GT4_YYZC_ZR_SJTB.Dzfp_Kpyw_Fpjcxxb t
+        Where t.fphm=#{ckpzhm} and t.gmfnsrsbh=#{nsrsbh}
+    </select>
+
+    <select id="queryRzxxFromSzdp" resultType="com.tl.bjts.swgl.dzba.model.vo.cqwsb.JxfpxxVo">
+        select TO_CHAR(t.gxrzsj, 'YYYY-MM-DD') YGXRZSJ,
+               t.hxyt_dm hxytDm from GT4_YYZC_ZR_SJTB.Dzfp_ypyw_fpxx_yrz t
+        Where t.GFSBH=#{nsrsbh} and t.fphm=#{fphm} and rownum=1
+    </select>
+
+    <select id="queryRzxxFromDzdz" resultType="com.tl.bjts.swgl.dzba.model.vo.cqwsb.JxfpxxVo">
+        select TO_CHAR(t.gxsj, 'YYYY-MM-DD') YGXRZSJ,
+               t.hxyt_dm hxytDm from dzdz.QRPT_FPXX_YRZ t
+        Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.gfsbh=#{nsrsbh} and rownum=1
+    </select>
+
+    <select id="queryJxfpxx4Dzdz" resultType="com.tl.bjts.swgl.dzba.model.vo.cqwsb.JxfpxxVo">
+        select * from (
+              Select '02' fppzDm  from dzdz.Dzdz_Fpxx_Dzfp t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.gfsbh=#{nsrsbh}
+              union
+              Select '02' fppzDm  from dzdz.Dzdz_Fpxx_Dzfp_YD t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.gfsbh=#{nsrsbh}
+              union
+              Select '01' fppzDm  from dzdz.Dzdz_Fpxx_Dzzp t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.gmfsbh=#{nsrsbh}
+              union
+              Select '01' fppzDm  from dzdz.Dzdz_Fpxx_Dzzp_YD t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.gmfsbh=#{nsrsbh}
+              union
+              Select '02' fppzDm  from dzdz.Dzdz_Fpxx_ptfp t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.gfsbh=#{nsrsbh}
+              union
+              Select '02' fppzDm  from dzdz.Dzdz_Fpxx_ptfp_YD t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.gfsbh=#{nsrsbh}
+              union
+              Select '01' fppzDm  from dzdz.Dzdz_Fpxx_zzsfp t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.gfsbh=#{nsrsbh}
+              union
+              Select '01' fppzDm  from dzdz.Dzdz_Fpxx_zzsfp_YD t
+              Where t.fpdm=#{fpdm} and t.fphm=#{fphm} and t.gfsbh=#{nsrsbh}
+          ) where rownum=1
+    </select>
+
+    <select id="queryCqwsbSumary" resultType="com.tl.bjts.swgl.dzba.model.vo.cqwsb.CqwsbSumaryInfo">
+        <![CDATA[
+        select count(case when t.qyqr_zt='0' and t.swsh_zt='0' and t.ckrq_1<TO_DATE(#{queryDate}, 'YYYY-MM-DD') then t.uuid else null end) as dqrBeforeNum,
+               nvl(sum(case when t.qyqr_zt='0' and t.swsh_zt='0' and t.ckrq_1<TO_DATE(#{queryDate}, 'YYYY-MM-DD') then t.mylaj else 0 end),0) as dqrBeforeMy,
+               count(case when t.qyqr_zt='0' and t.swsh_zt='0' and t.ckrq_1>=TO_DATE(#{queryDate}, 'YYYY-MM-DD') then t.uuid else null end) as dqrLatestNum,
+               nvl(sum(case when t.qyqr_zt='0' and t.swsh_zt='0' and t.ckrq_1>=TO_DATE(#{queryDate}, 'YYYY-MM-DD') then t.mylaj else 0 end),0) as dqrLatestMy,
+               count(case when t.swsh_zt='2' then t.uuid else null end) as shthNum,
+               nvl(sum(case when t.swsh_zt='2' then t.mylaj else 0 end),0) as shthMy,
+               count(case when t.qyqr_zt='1' and t.swsh_zt='0' then t.uuid else null end) as qrzsWshNum,
+               nvl(sum(case when t.qyqr_zt='1' and t.swsh_zt='0' then t.mylaj else 0 end),0) as qrzsWshMy,
+               count(case when t.qyqr_zt='1' and t.swsh_zt='1' then t.uuid else null end) as qrzsYshNum,
+               nvl(sum(case when t.qyqr_zt='1' and t.swsh_zt='1' then t.mylaj else 0 end),0) as qrzsYshMy,
+               count(case when t.qyqr_zt='2' and t.swsh_zt='0' then t.uuid else null end) as qrmsWshNum,
+               nvl(sum(case when t.qyqr_zt='2' and t.swsh_zt='0' then t.mylaj else 0 end),0) as qrmsWshMy,
+               count(case when t.qyqr_zt='2' and t.swsh_zt='1' then t.uuid else null end) as qrmsYshNum,
+               nvl(sum(case when t.qyqr_zt='2' and t.swsh_zt='1' then t.mylaj else 0 end),0) as qrmsYshMy,
+               count(case when t.qyqr_zt='4' and t.swsh_zt='0' then t.uuid else null end) as qrdsbWshNum,
+               nvl(sum(case when t.qyqr_zt='4' and t.swsh_zt='0' then t.mylaj else 0 end),0) as qrdsbWshMy,
+               count(case when t.qyqr_zt='4' and t.swsh_zt='1' then t.uuid else null end) as qrdsbYshNum,
+               nvl(sum(case when t.qyqr_zt='4' and t.swsh_zt='1' then t.mylaj else 0 end),0) as qrdsbYshMy,
+               count(case when t.qyqr_zt='3' and t.swsh_zt='0' then t.uuid else null end) as qrysbWshNum,
+               nvl(sum(case when t.qyqr_zt='3' and t.swsh_zt='0' then t.mylaj else 0 end),0) as qrysbWshMy,
+               count(case when t.qyqr_zt='3' and t.swsh_zt='1' then t.uuid else null end) as qrysbYshNum,
+               nvl(sum(case when t.qyqr_zt='3' and t.swsh_zt='1' then t.mylaj else 0 end),0) as qrysbYshMy,
+               count(case when t.qyqr_zt='5' and t.swsh_zt='0' then t.uuid else null end) as fxsywWshNum,
+               nvl(sum(case when t.qyqr_zt='5' and t.swsh_zt='0' then t.mylaj else 0 end),0) as fxsywWshMy,
+               count(case when t.qyqr_zt='5' and t.swsh_zt='1' then t.uuid else null end) as fxsywYshNum,
+               nvl(sum(case when t.qyqr_zt='5' and t.swsh_zt='1' then t.mylaj else 0 end),0) as fxsywYshMy,
+               count(case when t.sjly<>'SYSTEM' and t.zmtbz='1' then t.uuid else null end) as bsytmsZsNum,
+               nvl(sum(case when t.sjly<>'SYSTEM' and t.zmtbz='1' then t.mylaj else 0 end),0) as bsytmsZsMy,
+               count(case when t.sjly<>'SYSTEM' and t.zmtbz='2' then t.uuid else null end) as bsytmsMsNum,
+               nvl(sum(case when t.sjly<>'SYSTEM' and t.zmtbz='2' then t.mylaj else 0 end),0) as bsytmsMsMy
+        from tl_tssh.rcgl_cqwsb_data t
+        where t.djxh=#{djxh}  and t.zmtbz in ('0','W','2','3','4','5','6')
+        ]]>
+    </select>
+
+    <select id="selectDmXzqhModels" resultType="com.tl.bjts.swgl.dzba.model.domain.inspect.DmXzqhModel">
+        select * from TL_ADMIN.Dm_Xzqh where NVL(qybz,'Y')='Y' order by dm
+    </select>
+    <select id="selectHgcodeXzqhModels" resultType="com.tl.bjts.swgl.dzba.model.domain.inspect.HgcodeXzqhModel">
+        select hgcode,hgmc,XZQH_DM as xzqhDm ,XZQH_MC as xzqhMc from TL_ADMIN.Dm_HGCODE where NVL(qybz,'Y')='Y' order by hgcode
+    </select>
+
+    <select id="selectGbcodeXzqhModels" resultType="com.tl.bjts.swgl.dzba.model.domain.inspect.DmGbcodeModel">
+        SELECT
+            GB_CODE      AS gbCode,
+            GB_NAME      AS gbName,
+            GB_ENAME     AS gbEname,
+            QYCODE       AS qycode,
+            QYNAME       AS qyname,
+            QYBZ         AS qybz
+        FROM TL_ADMIN.DM_GBCODE where NVL(qybz,'Y')='Y' order by GB_CODE
+    </select>
+    <select id="selectXzqhHydDm" resultType="java.lang.String">
+        select xzqh_dm from tl_admin.dm_hghyd t where hghyd_dm= #{hghydDm}
+    </select>
+    <select id="getRiskInfo" resultType="java.util.Map">
+        SELECT tmp.*,f.FXDJ_MC as FXDJMC
+        FROM (
+                 SELECT NVL(t.FXDJ_TZ, m.FXDJ_DM) AS FXDJ,m.fxdj_zhfxzs as ZHFXZS,
+                        ROW_NUMBER() OVER(ORDER BY t.SWJG_DM DESC) AS RN
+                 FROM TL_TSSH.CKLLFX_CS_WMQYLSLL m
+                          LEFT JOIN TL_TSSH.CKLLFX_CS_SWJGYJTZ t
+                                    ON t.YSFS_DM = m.YSFS_DM
+                                        AND t.SPDL_DM = m.SPDL_DM
+                                        AND t.QYCODE_HYD = m.QYCODE_HYD
+                                        AND t.QYCODE_HG = m.QYCODE_HG
+                                        AND t.QYCODE_MDG = m.QYCODE_MDG
+                                        AND t.SWJG_DM IN (#{swjgdm}, SUBSTR(#{swjgdm}, 1, 5) || '000000')
+                                        AND t.TSJSFF_DM = '2'
+                 WHERE m.YSFS_DM = #{ysfsDm}
+                   AND m.SPDL_DM = #{spdlDm}
+                   AND m.QYCODE_HYD = #{qycodeHyd}
+                   AND m.QYCODE_HG = #{qycodeHg}
+                   AND m.QYCODE_MDG = #{qycodeMdg}
+             ) tmp
+                 INNER JOIN TL_TSSH.CKLLFX_CS_FXDJSZ f ON f.FXDJ_DM = tmp.FXDJ
+        WHERE tmp.RN = 1
+    </select>
+
+    <!-- 更新文件表的业务类型 -->
+    <update id="updateDocfileinfoBusitype">
+        update tl_bjts.doc_fileinfo
+        set busitype=#{busiTypeNew,jdbcType=VARCHAR},
+            uptime = sysdate
+        where nsrdzdah=#{nsrdzdah,jdbcType=BIGINT}
+          and busitype=#{busiTypeOld,jdbcType=VARCHAR}
+          and busikey=#{busiKey,jdbcType=BIGINT}
+    </update>
+
+    <!-- 更新文件表的业务主键 -->
+    <update id="updateDocfileinfoBusiKey">
+        update tl_bjts.doc_fileinfo
+        set busikey=#{busiKeyNew,jdbcType=BIGINT},
+            uptime = sysdate
+        where nsrdzdah=#{nsrdzdah,jdbcType=BIGINT}
+          and busitype=#{busiType,jdbcType=VARCHAR}
+          and busikey=#{busiKeyOld,jdbcType=BIGINT}
+    </update>
+
+    <update id="updateSbSbxxHz" parameterType="com.tl.bjts.swgl.dzba.model.domain.SbSbxxHzProfile">
+        update tl_bjts.sb_sbxx_hz
+        set sbzt_dm=#{sbztDm,jdbcType=VARCHAR},
+            sbrq=#{sbrq,jdbcType=DATE},
+            xgrq=#{xgrq,jdbcType=DATE},
+            <if test="lcslid != null and lcslid!=''">
+                lcslid = #{lcslid,jdbcType=VARCHAR},
+            </if>
+            sssq=#{sssq,jdbcType=VARCHAR},
+            sbpc=#{sbpc,jdbcType=INTEGER}
+        where nsrdzdah = #{nsrdzdah,jdbcType=BIGINT}
+           and id = #{id,jdbcType=BIGINT}
+    </update>
+
+
+    <!-- 更新物流信息（企业端报送的物流信息覆盖更新） -->
+    <update id="updateWlxx" parameterType="com.tl.bjts.swgl.dzba.model.vo.interchange.WlxxVO">
+        UPDATE TL_TSSH.CKLLFX_DATA_BGDWL
+        SET CPH = #{cph,jdbcType=VARCHAR},
+            QYRQ = #{qyrq,jdbcType=DATE},
+            QYD = #{qyd,jdbcType=VARCHAR},
+            QYD_XZQH = #{qydXzqh,jdbcType=VARCHAR},
+            WLXXLY_DM = #{wlxxlyDm,jdbcType=VARCHAR},
+            WLDH = #{wldh,jdbcType=VARCHAR},
+            WLXXLY_BZ = #{wlxxlyBz,jdbcType=VARCHAR},
+            CPYS_CODE = #{cpysCode,jdbcType=VARCHAR},
+            CPYS_NAME = #{cpysName,jdbcType=VARCHAR},
+            WLLX = #{wllx,jdbcType=VARCHAR},
+            SJGXSJ = SYSDATE
+        WHERE DJXH = #{djxh,jdbcType=VARCHAR}
+          AND BGDHGBH = #{bgdhgbh,jdbcType=VARCHAR}
+    </update>
+
+    <!-- 插入物流信息历史表 -->
+    <insert id="insertWlxxHistory" parameterType="com.tl.bjts.swgl.dzba.model.vo.interchange.WlxxVO">
+        INSERT INTO TL_TSSH.CKLLFX_DATA_BGDWL_HIS(
+            DJXH, BGDHGBH, WLXXLY_DM, CPH, QYRQ, QYD,WLXXLY_BZ,
+            SJGXSJ, CPYS_CODE, CPYS_NAME, WLLX, WLDH,CRTIME
+        ) VALUES (
+            #{djxh,jdbcType=VARCHAR}, #{bgdhgbh,jdbcType=VARCHAR},
+            #{wlxxlyDm,jdbcType=VARCHAR}, #{cph,jdbcType=VARCHAR},
+            #{qyrq,jdbcType=DATE}, #{qyd,jdbcType=VARCHAR},#{wlxxlyBz,jdbcType=VARCHAR},
+            #{sjgxsj,jdbcType=DATE}, #{cpysCode,jdbcType=VARCHAR},
+            #{cpysName,jdbcType=VARCHAR}, #{wllx,jdbcType=VARCHAR},
+            #{wldh,jdbcType=VARCHAR},sysdate
+        )
+    </insert>
+
+</mapper>

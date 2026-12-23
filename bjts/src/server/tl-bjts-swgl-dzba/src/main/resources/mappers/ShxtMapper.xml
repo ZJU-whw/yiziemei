@@ -1,0 +1,546 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.ShxtMapper">
+
+    <!--  获取报关单数据(便捷退税3.0版本) -->
+    <select id="getBgdDataBjts3" parameterType="string" resultType="com.tl.bjts.swgl.dzba.model.domain.trigger.HgbgdInfo">
+        select lj_date as eDate,hzdw_dm as qyhgdm,hzdwmc as ownerName,
+               tdcode as supvModeCode,gbcode as cusTradeNationCode,
+               htxy_no as contrNo,ba_no as manualNo,ysfs as cusTrafMode,
+               transport_name as trafName,tydh as billNo
+        from tssh.history_hg
+        where bgd_no like #{bgdh} || '%' and rownum = 1
+    </select>
+
+    <!--  获取报关单数据(便捷退税4.0版本) -->
+    <select id="getBgdDataBjts4"  resultType="com.tl.bjts.swgl.dzba.model.domain.trigger.HgbgdInfo">
+        select substr(ckbgdh,0,18) as entryId,ckrq_1 as eDate,hzdwdm as qyhgdm,hzdwdm as ownerScc,
+            hzdwmc as ownerName,jgfs_dm as supvModeCode,mygdqsz_dm as cusTradeNationCode,ckhth as contrNo,
+            bah as manualNo,ysfs_dm as cusTrafMode,ysgjmc as trafName,tydh as billNo,sbdwdm,sbdwmc,
+            hgcjfs_dm as transMode,HGCKHWBGDSBRQ as bgdsbrq
+        from hx_ckts.ckts_wbsj_hg_bgd201 t
+        where
+        <if test="djxh != null and djxh!=''">
+            djxh = #{djxh,jdbcType=VARCHAR} and
+        </if>
+         ckbgdh like #{bgdh,jdbcType=VARCHAR} || '%' and rownum = 1
+    </select>
+
+    <!--  从代理证明表中获取报关单数据(便捷退税4.0版本) -->
+    <select id="getBgdDataBjts4FromDlzm"  resultType="com.tl.bjts.swgl.dzba.model.domain.trigger.HgbgdInfo">
+        select substr(ckbgdh,0,18) as entryId,ckrq_1 as eDate,t.hzdwdm as qyhgdm,t.hzdwdm as ownerScc,
+              t.hzdwmc as ownerName,jgfs_dm as supvModeCode,mygdqsz_dm as cusTradeNationCode,
+             ckhth as contrNo,bah as manualNo,ysfs_dm as cusTrafMode,ysgjmc as trafName,tydh as billNo,
+             sbdwdm,sbdwmc,hgcjfs_dm as transMode,HGCKHWBGDSBRQ as bgdsbrq
+        from   hx_ckts.ckts_wbsj_zj_dlckhwzm t
+        where
+        <if test="djxh != null and djxh!=''">
+            djxh = #{djxh,jdbcType=VARCHAR} and
+        </if>
+        dlckhwzmhm like #{dlzmhm,jdbcType=VARCHAR} || '%' and rownum = 1
+    </select>
+
+    <!--  根据申报年月获取申报批次 -->
+    <select id="getSbpcsBySssq" resultType="string" >
+        select distinct substr('000'|| nvl(sbpc,'001'),-3,3) as sbpc
+        from  hx_ckts.ckts_ty_ywblxx t
+        where   t.djxh = #{djxh} and t.ssq = #{sssq,jdbcType=VARCHAR} and nvl(t.zfbz_1,'N')='N'
+        <if test='sbywzl == "A0301001" '>
+           and t.lcswsx_dm = 'LCSXA081039001'
+        </if>
+        <if test='sbywzl == "A0305001" '>
+            and t.lcswsx_dm = 'LCSXA081038001'
+        </if>
+        order by sbpc
+    </select>
+
+    <!--  根据登记序号和申报业务种类获取申报年月批次列表 -->
+    <select id="listSbnypcByDjxh" resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.InspectSbnypcVO" >
+        select * from (
+            select distinct (ssq || '-' || substr('000'|| nvl(sbpc,'001'),-3,3)) as sbnypc
+            from  hx_ckts.ckts_ty_ywblxx t
+            where   t.djxh = #{djxh} and nvl(t.zfbz_1,'N')='N'
+            <if test='sbywzl == "A0301001" '>
+                and t.lcswsx_dm = 'LCSXA081039001'
+            </if>
+            <if test='sbywzl == "A0305001" '>
+                and t.lcswsx_dm = 'LCSXA081038001'
+            </if>
+            order by sbnypc desc
+        ) where    <![CDATA[ rownum <= #{limit}   ]]>
+    </select>
+
+    <!--  根据登记序号和申报业务种类获取申报年月批次列表(某个年度) -->
+    <select id="listSbnypcByDjxhSbnd" resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.InspectSbnypcVO" >
+        select * from (
+        select distinct (ssq || '-' || substr('000'|| nvl(sbpc,'001'),-3,3)) as sbnypc
+        from  hx_ckts.ckts_ty_ywblxx t
+        where   t.djxh = #{djxh} and nvl(t.zfbz_1,'N')='N' and t.ssq like #{sbnd,jdbcType=VARCHAR} || '%'
+        <if test='sbywzl == "A0301001" '>
+            and t.lcswsx_dm = 'LCSXA081039001'
+        </if>
+        <if test='sbywzl == "A0305001" '>
+            and t.lcswsx_dm = 'LCSXA081038001'
+        </if>
+        order by sbnypc desc
+        )
+    </select>
+
+    <!--  是否存在不予退税(生产) -->
+    <select id="bytsCheck4Sc" parameterType="com.tl.bjts.swgl.dzba.model.dto.interchange.RecordEliminateDTO$EliminateQueryDTO" resultType="int">
+         select count(1) as cnt
+         from (select 1
+               from hx_ckts.ckts_sb_mdt_tssb_gcb t
+               where djxh = #{djxh} and ssq = #{sssq,jdbcType=VARCHAR}
+               and case
+                     when substr(CKBGDH, 0, 18) is not null then
+                      substr(CKBGDH, 0, 18)
+                     else
+                      substr(DLCKHWZMHM, 0, 20)
+                   end = #{entryId,jdbcType=VARCHAR}
+               and nvl(t.byblbz, 'N') = 'N'
+               and nvl(t.bytsbz, 'N') = 'N'
+            union
+            select 1
+              from hx_ckts.ckts_sb_mdt_tssb_jgb t
+               where djxh = #{djxh} and ssq = #{sssq,jdbcType=VARCHAR}
+               and case
+                     when substr(CKBGDH, 0, 18) is not null then
+                      substr(CKBGDH, 0, 18)
+                     else
+                      substr(DLCKHWZMHM, 0, 20)
+                   end = #{entryId,jdbcType=VARCHAR}
+               and nvl(t.byblbz, 'N') = 'N'
+               and nvl(t.bytsbz, 'N') = 'N')
+
+    </select>
+
+    <!--  是否存在不予退税(外贸) -->
+    <select id="bytsCheck4Wm" parameterType="com.tl.bjts.swgl.dzba.model.dto.interchange.RecordEliminateDTO$EliminateQueryDTO" resultType="int">
+         select count(1) as cnt
+         from (select 1
+               from hx_ckts.ckts_sb_mts_tssb_gcb t
+               where djxh = #{djxh} and ssq = #{sssq,jdbcType=VARCHAR} and to_number(sbpc) = #{sbpc,jdbcType=INTEGER}
+               and case
+                     when substr(CKBGDH, 0, 18) is not null then
+                      substr(CKBGDH, 0, 18)
+                     else
+                      substr(dlzmh, 0, 20)
+                   end = #{entryId,jdbcType=VARCHAR}
+               and nvl(t.byblbz, 'N') = 'N'
+               and nvl(t.bytsbz, 'N') = 'N'
+            union
+               select 1
+               from hx_ckts.ckts_sb_mts_tssb_jgb t
+               where djxh = #{djxh} and ssq = #{sssq,jdbcType=VARCHAR} and to_number(sbpc) = #{sbpc,jdbcType=INTEGER}
+               and case
+                     when substr(CKBGDH, 0, 18) is not null then
+                      substr(CKBGDH, 0, 18)
+                     else
+                      substr(dlzmh, 0, 20)
+                   end = #{entryId,jdbcType=VARCHAR}
+               and nvl(t.byblbz, 'N') = 'N'
+               and nvl(t.bytsbz, 'N') = 'N')
+    </select>
+
+    <!--  是否存在不予退税(外贸) -->
+    <select id="bytsCheck4WmGlJhmx" parameterType="com.tl.bjts.swgl.dzba.model.dto.interchange.RecordEliminateDTO$EliminateQueryDTO" resultType="int">
+        select count(1) as cnt
+        from (select 1
+              from hx_ckts.ckts_sb_mts_tssb_gcb ck,
+                   hx_ckts.ckts_sb_mts_tsjh_gcb jh
+              where ck.djxh=jh.djxh and ck.glh = jh.glh
+                 and ck.djxh = #{djxh} and ck.ssq = #{sssq,jdbcType=VARCHAR} and to_number(ck.sbpc) = #{sbpc,jdbcType=INTEGER}
+                and case
+                        when substr(ck.CKBGDH, 0, 18) is not null then
+                            substr(ck.CKBGDH, 0, 18)
+                        else
+                            substr(ck.dlzmh, 0, 20)
+                        end = #{entryId,jdbcType=VARCHAR}
+                and nvl(jh.byblbz, 'N') = 'N'
+                and nvl(jh.bytsbz, 'N') = 'N'
+              union
+              select 1
+              from hx_ckts.ckts_sb_mts_tssb_jgb ck,
+                   hx_ckts.ckts_sb_mts_tsjh_jgb jh
+              where ck.djxh=jh.djxh and ck.glh = jh.glh
+                and ck.djxh = #{djxh} and ck.ssq = #{sssq,jdbcType=VARCHAR} and to_number(ck.sbpc) = #{sbpc,jdbcType=INTEGER}
+                and case
+                        when substr(ck.CKBGDH, 0, 18) is not null then
+                            substr(ck.CKBGDH, 0, 18)
+                        else
+                            substr(ck.dlzmh, 0, 20)
+                        end = #{entryId,jdbcType=VARCHAR}
+                and nvl(jh.byblbz, 'N') = 'N'
+                and nvl(jh.bytsbz, 'N') = 'N')
+    </select>
+
+    <!--  获取外贸免退税预警信息需要的重要数据(商品代码)  -->
+    <select id="listDailyYjxxWmmts4Spdm" resultType="string">
+          SELECT distinct a.CKSP_DM as spdm
+          FROM hx_ckts.ckts_sb_mts_tssb_gcb a
+          where a.djxh = #{djxh}
+            and a.ssq = #{sssq,jdbcType=VARCHAR}
+            and (case when substr(a.sbpc, 1, 1) between 'A' and 'Z'
+                 then(ascii(substr(a.sbpc, 1, 1)) - ascii('A') + 10) * 10 +
+                 to_number(substr(a.sbpc, 2)) else to_number(a.sbpc) end) = #{sbpc}
+            and (substr(a.ckbgdh,0,18) = #{entryId,jdbcType=VARCHAR} or substr(a.dlzmh,0,18) = #{entryId,jdbcType=VARCHAR})
+            and a.cksl > 0
+         union
+         SELECT distinct a.CKSP_DM as spdm
+         FROM hx_ckts.ckts_sb_mts_tssb_jgb a
+          where a.djxh = #{djxh}
+            and a.ssq = #{sssq,jdbcType=VARCHAR}
+            and (case when substr(a.sbpc, 1, 1) between 'A' and 'Z'
+                 then(ascii(substr(a.sbpc, 1, 1)) - ascii('A') + 10) * 10 +
+                 to_number(substr(a.sbpc, 2)) else to_number(a.sbpc) end) = #{sbpc}
+            and (substr(a.ckbgdh,0,18) = #{entryId,jdbcType=VARCHAR} or substr(a.dlzmh,0,18) = #{entryId,jdbcType=VARCHAR})
+            and a.cksl > 0
+    </select>
+
+    <!--  获取外贸免退税预警信息需要的重要数据(供货方税号)  -->
+    <select id="listDailyYjxxWmmts4Ghfnsrsbh" resultType="string">
+          SELECT distinct b.GHFNSRSBH_1 as ghfnsrsbh
+          FROM hx_ckts.ckts_sb_mts_tssb_gcb a
+          inner join hx_ckts.ckts_sb_mts_tsjh_gcb b on (a.djxh = b.djxh and
+                                                       a.ssq = b.ssq and
+                                                       a.sbpc = b.sbpc and
+                                                       a.glh = b.glh)
+          where a.djxh = #{djxh}
+            and a.ssq = #{sssq,jdbcType=VARCHAR}
+            and (case when substr(a.sbpc, 1, 1) between 'A' and 'Z'
+                 then(ascii(substr(a.sbpc, 1, 1)) - ascii('A') + 10) * 10 +
+                 to_number(substr(a.sbpc, 2)) else to_number(a.sbpc) end) = #{sbpc}
+            and (substr(a.ckbgdh,0,18) = #{entryId,jdbcType=VARCHAR} or substr(a.dlzmh,0,18) = #{entryId,jdbcType=VARCHAR})
+            and a.cksl > 0
+         union
+         SELECT distinct  b.GHFNSRSBH_1 as ghfnsrsbh
+         FROM hx_ckts.ckts_sb_mts_tssb_jgb a
+        inner join hx_ckts.ckts_sb_mts_tsjh_jgb b on (a.djxh = b.djxh and
+                                                       a.ssq = b.ssq and
+                                                       a.sbpc = b.sbpc and
+                                                       a.glh = b.glh)
+          where a.djxh = #{djxh}
+            and a.ssq = #{sssq,jdbcType=VARCHAR}
+            and (case when substr(a.sbpc, 1, 1) between 'A' and 'Z'
+                 then(ascii(substr(a.sbpc, 1, 1)) - ascii('A') + 10) * 10 +
+                 to_number(substr(a.sbpc, 2)) else to_number(a.sbpc) end) = #{sbpc}
+            and (substr(a.ckbgdh,0,18) = #{entryId,jdbcType=VARCHAR} or substr(a.dlzmh,0,18) = #{entryId,jdbcType=VARCHAR})
+            and a.cksl > 0
+    </select>
+
+    <!--  获取生产免抵退预警信息需要的重要数据 -->
+    <select id="listDailyYjxxScmts" resultType="string">
+         select distinct  pt.cksp_dm as spdm
+         from hx_ckts.ckts_sb_mdt_tssb_gcb pt
+         where djxh = #{djxh}
+           and ssq = #{sssq,jdbcType=VARCHAR}
+           and (substr(ckbgdh,0,18) = #{entryId,jdbcType=VARCHAR} or substr(DLCKHWZMHM,0,18) = #{entryId,jdbcType=VARCHAR})
+           and cksl > 0
+        union
+        select distinct pt.cksp_dm as spdm
+          from hx_ckts.ckts_sb_mdt_tssb_jgb pt
+         where djxh = #{djxh}
+           and ssq = #{sssq,jdbcType=VARCHAR}
+           and (substr(ckbgdh,0,18) = #{entryId,jdbcType=VARCHAR} or substr(DLCKHWZMHM,0,18) = #{entryId,jdbcType=VARCHAR})
+           and cksl > 0
+    </select>
+
+    <!-- 从金三系统中,根据18位报关单号查询代理证明号  -->
+    <select id="listDlzmhByCkbgdhFromJsxt" resultType="string">
+        select substr(dlckhwzmhm,0,18) as dlzmh
+        from hx_ckts.ckts_wbsj_zj_dlckhwzm
+        where djxh = #{djxh,jdbcType=VARCHAR} and ckbgdh like  #{ckbgdh,jdbcType=VARCHAR} || '%'
+    </select>
+
+    <!-- 根据税号从金三系统获取纳税人登记信息  -->
+    <select id="getNsrDjxxFromJsxt" resultType="com.tl.bjts.swgl.dzba.model.bo.ShxtDjxxBO">
+        SELECT t.tsswjg_dm_1 as swjgdm,
+               d.zgswj_dm as zgswjgdm,
+               to_char(d.djxh) as cpcode,
+               d.djxh as djxhJs,
+               t.hgqy_dm as qyhgdm,
+               d.nsrsbh as nsrdjno,
+               d.shxydm as shxyno,
+               d.nsrmc,
+               d.zcdz as addressZc,
+               d.scjydz as addressJy,
+               null as bsy,
+               null as bsyNo,
+               null as bsyTel,
+               null as bsy2,
+               null as bsy2No,
+               null as bsy2Tel,
+               t.ckhwtmsjsff_dm as jsmode,
+               t.cktsqylx_dm as qylx,
+               d.djzclx_dm as djzclxJs,
+               <!-- 分类管理登记,赋值空字符串  -->
+               '' as flglcd,
+               '' as nsxydjJs,
+               d.hy_dm as hydm,
+               t.tskhyhmc as bkname,
+               t.tskhyhzh as accno,
+               t.tglslysfwbz as ysfw,
+               t.lslysfw as ysfwcode,
+               t.gjysfwysfs as ysfs,
+               t.yfsjfw,
+               <!-- 无纸化企业,赋值空字符串  -->
+               '' as wzhqy,
+               <!-- 水电气企业,赋值空字符串  -->
+               '' as sdqqy,
+               <!-- 研发机构,赋值空字符串  -->
+               '' as yfjg,
+               NVL(t.WMZHFWQYBZ, 'N') AS wzfqy,
+               'N' AS wzfqy13,
+               t.barq as sqDate,
+               t.bachbz as zxFlag,
+               TO_DATE(DECODE(t.bachbz, 'Y', t.bachrq, NULL)) as zxDate,
+               d.nsrzt_dm as nsrztJs,
+               '' as firstSbYm,
+               nvl(p.kyslrq, d.djrq) as swdjDate,
+               null as ybnsrDate,
+               d.fddbrxm as frdbMc,
+               d.fddbrsfzjlx_dm as frdbZjlx,
+               d.fddbrsfzjhm as frdbZjhm,
+               d.jdxz_dm as jdxzDm,
+               d.zgswskfj_dm as zgswskfjDm
+        FROM hx_ckts.ckts_ba_baxx_jgb t
+                 inner join hx_dj.dj_nsrxx d on t.djxh = d.djxh
+                 inner join hx_dj.dj_nsrxx_kz k on t.djxh = k.djxh
+                 left join hx_dj.dj_pzjgxx p on p.djxh = t.djxh
+        WHERE d.nsrsbh = #{nsrsbh,jdbcType=VARCHAR} or d.shxydm = #{nsrsbh,jdbcType=VARCHAR}
+    </select>
+
+    <!-- 根据登记序号和扩展类型从金三系统获取扩展内容 -->
+    <select id="getKznrFromJsxt" resultType="com.tl.bjts.swgl.dzba.model.bo.NsrxxKzxxBO">
+        select cktmsbakzlx_dm as kzlx, kznr
+        from  HX_CKTS.CKTS_BA_KZ_JGB
+        where djxh = #{djxh}
+          and cktmsbakzlx_dm in
+          <foreach collection="kzlxList" item="value" index="index" open="(" close=")" separator=",">
+            #{value}
+          </foreach>
+          and yxbz = 'Y'
+          and  TRUNC(SYSDATE) BETWEEN yxqq AND yxqz
+    </select>
+
+    <resultMap id="mdtBgxx121ResultMap" type="com.tl.bjts.swgl.dzba.model.vo.inspect.daily.Bgxx121VO" autoMapping="true">
+        <!-- autoMapping=true 会自动映射同名字段，只需声明下划线转驼峰的字段 -->
+        <result column="tmsjsff_dm" property="tmsjsffDm"/>
+        <result column="spdl_dm" property="spdlDm"/>
+        <result column="ckrq_1" property="ckrq1"/>
+        <result column="ysfs_dm" property="ysfsDm"/>
+        <result column="hzdwdq_dm" property="hzdwdqDm"/>
+        <result column="hggqka_dm" property="hggqkaDm"/>
+        <result column="zzmdgdqsz_dm" property="zzmdgdqszDm"/>
+    </resultMap>
+
+    <!-- 未申报物流信息 - 免抵退申报提取报关单信息（SQL14） -->
+    <select id="selectMdtBgxx121" resultMap="mdtBgxx121ResultMap">
+        <![CDATA[
+        WITH
+            mx AS (
+            -- gcb + bgd
+                SELECT t.djxh, ck.ckbgdh, SUBSTR(ck.ckbgdh,1,18) AS bgdhgbh, t.dlckhwzmhm, '2' AS tmsjsff_dm, t.mylaj,
+                       SUBSTR(t.cksp_dm,1,2) AS spdl_dm, t.ckrq_1, t.ckfph, t.bz,
+                       ck.ysfs_dm, NVL(ck.hzdwdq_dm,SUBSTR(ck.hzdwdm,1,5)) AS hzdwdq_dm,
+                       CASE WHEN ck.qygbz='Y' THEN SUBSTR(ck.ckbgdh,1,4) ELSE ck.hggqka_dm END AS hggqka_dm,
+                       ck.zzmdgdqsz_dm, ck.tydh,
+                       ROW_NUMBER() OVER (PARTITION BY SUBSTR(ck.ckbgdh,1,18) ORDER BY t.sbxh) AS pm3 -- 提取用于最终输出的行次
+                FROM hx_ckts.ckts_sb_mdt_tssb_gcb t
+                         INNER JOIN hx_ckts.ckts_wbsj_hg_bgd201 ck
+                                    ON ck.djxh=t.djxh AND ck.ckbgdh=t.ckbgdh
+                WHERE ck.ckbgdh like #{entryId}||'%' and t.djxh=#{djxh}
+                  AND t.ckbgdh IS NOT NULL
+                UNION ALL
+                -- jgb + bgd
+                SELECT t.djxh, ck.ckbgdh, SUBSTR(ck.ckbgdh,1,18) AS bgdhgbh, t.dlckhwzmhm, '2' AS tmsjsff_dm, t.mylaj,
+                       SUBSTR(t.cksp_dm,1,2) AS spdl_dm, t.ckrq_1, t.ckfph, t.bz,
+                       ck.ysfs_dm, NVL(ck.hzdwdq_dm,SUBSTR(ck.hzdwdm,1,5)) AS hzdwdq_dm,
+                       CASE WHEN ck.qygbz='Y' THEN SUBSTR(ck.ckbgdh,1,4) ELSE ck.hggqka_dm END AS hggqka_dm,
+                       ck.zzmdgdqsz_dm, ck.tydh,
+                       ROW_NUMBER() OVER (PARTITION BY SUBSTR(ck.ckbgdh,1,18) ORDER BY t.sbxh) AS pm3 -- 提取用于最终输出的行次
+                FROM hx_ckts.ckts_sb_mdt_tssb_jgb t
+                         INNER JOIN hx_ckts.ckts_wbsj_hg_bgd201 ck
+                                    ON ck.djxh=t.djxh AND ck.ckbgdh=t.ckbgdh
+                WHERE ck.ckbgdh like #{entryId}||'%' and t.djxh=#{djxh}
+                  AND t.ckbgdh IS NOT NULL
+            -- gcb + dlzm
+                UNION ALL
+                SELECT t.djxh, ck.ckbgdh, SUBSTR(ck.ckbgdh,1,18) AS bgdhgbh, t.dlckhwzmhm, '2' AS tmsjsff_dm, t.mylaj,
+                       SUBSTR(t.cksp_dm,1,2) AS spdl_dm, t.ckrq_1, t.ckfph, t.bz,
+                       ck.ysfs_dm, nvl(ck.jnhyd_dm,substr(ck.hzdwdm,1,5)) as hzdwdq_dm, ck.hggqka_dm, ck.zzmdgdqsz_dm, ck.tydh,
+                       ROW_NUMBER() OVER (PARTITION BY SUBSTR(ck.ckbgdh,1,18) ORDER BY t.sbxh) AS pm3 -- 提取用于最终输出的行次
+                FROM hx_ckts.ckts_sb_mdt_tssb_gcb t
+                         INNER JOIN hx_ckts.ckts_wbsj_zj_dlckhwzm ck
+                                    ON ck.djxh=t.djxh AND ck.tsswjg_dm_1=t.tsswjg_dm_1 AND ck.dlckhwzmhm=t.dlckhwzmhm
+                WHERE ck.ckbgdh like #{entryId}||'%' and t.djxh=#{djxh}
+                  AND t.ckbgdh IS NULL
+                UNION ALL
+            -- jgb + dlzm
+                SELECT t.djxh, ck.ckbgdh, SUBSTR(ck.ckbgdh,1,18) AS bgdhgbh, t.dlckhwzmhm, '2' AS tmsjsff_dm, t.mylaj,
+                       SUBSTR(t.cksp_dm,1,2) AS spdl_dm, t.ckrq_1, t.ckfph, t.bz,
+                       ck.ysfs_dm, nvl(ck.jnhyd_dm,substr(ck.hzdwdm,1,5)) as hzdwdq_dm, ck.hggqka_dm, ck.zzmdgdqsz_dm, ck.tydh,
+                       ROW_NUMBER() OVER (PARTITION BY SUBSTR(ck.ckbgdh,1,18) ORDER BY t.sbxh) AS pm3 -- 提取用于最终输出的行次
+                FROM hx_ckts.ckts_sb_mdt_tssb_jgb t
+                         INNER JOIN hx_ckts.ckts_wbsj_zj_dlckhwzm ck
+                                    ON ck.djxh=t.djxh AND ck.tsswjg_dm_1=t.tsswjg_dm_1 AND ck.dlckhwzmhm=t.dlckhwzmhm
+                WHERE ck.ckbgdh like #{entryId}||'%' and t.djxh=#{djxh}
+                  AND t.ckbgdh IS NULL
+            ),
+            cke AS (
+            -- 统计出口额，每个关联号下仅统计一次mylaj
+                SELECT djxh, bgdhgbh, SUM(mylaj) AS mylaj
+                FROM mx
+                GROUP BY djxh, bgdhgbh
+            ),
+            zysp AS (
+            -- 主要商品，每个关联号下仅统计一次mylaj，同时分商品按SUM(mylaj)倒序
+                SELECT djxh, bgdhgbh, spdl_dm,
+                       ROW_NUMBER() OVER (PARTITION BY djxh, bgdhgbh ORDER BY SUM(mylaj) DESC) AS pm1
+                FROM mx
+                GROUP BY djxh, bgdhgbh, spdl_dm
+            )
+            SELECT mx.djxh, mx.bgdhgbh, mx.dlckhwzmhm, mx.tmsjsff_dm,
+                   TO_CHAR(mx.ckrq_1, 'YYYY-MM-DD') AS ckrq_1, mx.ysfs_dm, mx.hzdwdq_dm, mx.hggqka_dm,
+                   mx.zzmdgdqsz_dm, mx.ckfph, mx.tydh, mx.bz,
+                   cke.mylaj, zysp.spdl_dm
+            FROM mx
+                     INNER JOIN cke ON cke.bgdhgbh=mx.bgdhgbh
+                     INNER JOIN zysp ON zysp.bgdhgbh=mx.bgdhgbh AND zysp.pm1=1
+            WHERE pm3=1
+        ]]>
+    </select>
+
+    <resultMap id="mtsBgxx121ResultMap" type="com.tl.bjts.swgl.dzba.model.vo.inspect.daily.Bgxx121VO" autoMapping="true">
+        <!-- autoMapping=true 会自动映射同名字段，只需声明下划线转驼峰的字段 -->
+        <result column="tmsjsff_dm" property="tmsjsffDm"/>
+        <result column="spdl_dm" property="spdlDm"/>
+        <result column="ckrq_1" property="ckrq1"/>
+        <result column="ysfs_dm" property="ysfsDm"/>
+        <result column="hzdwdq_dm" property="hzdwdqDm"/>
+        <result column="hggqka_dm" property="hggqkaDm"/>
+        <result column="zzmdgdqsz_dm" property="zzmdgdqszDm"/>
+        <result column="ghfnsrsbh_1" property="ghfnsrsbh1"/>
+    </resultMap>
+
+    <!-- 未申报物流信息 - 免退税申报提取报关单信息（SQL15） -->
+    <select id="selectMtsBgxx121" resultMap="mtsBgxx121ResultMap">
+        <![CDATA[
+        WITH
+            mx AS (
+                SELECT t.djxh, t.glh, ck.ckbgdh, SUBSTR(ck.ckbgdh,1,18) AS bgdhgbh, t.dlzmh, '2' AS tmsjsff_dm, t.mylaj,
+                       SUBSTR(t.cksp_dm,1,2) AS spdl_dm, t.ckrq_1, t.ckfph, t.bz,
+                       s.jhpzh, s.ghfnsrsbh_1, s.jsje, s.tse,
+                       ck.ysfs_dm, NVL(ck.hzdwdq_dm,SUBSTR(ck.hzdwdm,1,5)) AS hzdwdq_dm,
+                       CASE WHEN ck.qygbz='Y' THEN SUBSTR(ck.ckbgdh,1,4) ELSE ck.hggqka_dm END AS hggqka_dm,
+                       ck.zzmdgdqsz_dm, ck.tydh,
+                       ROW_NUMBER() OVER (PARTITION BY t.glh ORDER BY s.sbxh) AS pm, -- 提取用于统计出口额的行次
+                       ROW_NUMBER() OVER (PARTITION BY SUBSTR(ck.ckbgdh,1,18) ORDER BY t.sbxh,s.sbxh) AS pm3 -- 提取用于最终输出的行次
+                FROM hx_ckts.ckts_sb_mts_tssb_gcb t
+                         INNER JOIN hx_ckts.ckts_sb_mts_tsjh_gcb s
+                                    ON s.djxh=t.djxh and s.glh=t.glh and  s.cktmspzlx_dm='02'
+                         INNER JOIN hx_ckts.ckts_wbsj_hg_bgd201 ck
+                                    ON ck.djxh=t.djxh AND ck.ckbgdh=t.ckbgdh
+                WHERE ck.ckbgdh like #{entryId}||'%' and t.djxh=#{djxh}
+                  AND t.ckbgdh IS NOT NULL
+                UNION ALL
+                SELECT t.djxh, t.glh, ck.ckbgdh, SUBSTR(ck.ckbgdh,1,18) AS bgdhgbh, t.dlzmh, '2' AS tmsjsff_dm, t.mylaj,
+                       SUBSTR(t.cksp_dm,1,2) AS spdl_dm, t.ckrq_1, t.ckfph, t.bz,
+                       s.jhpzh, s.ghfnsrsbh_1, s.jsje, s.tse,
+                       ck.ysfs_dm, NVL(ck.hzdwdq_dm,SUBSTR(ck.hzdwdm,1,5)) AS hzdwdq_dm,
+                       CASE WHEN ck.qygbz='Y' THEN SUBSTR(ck.ckbgdh,1,4) ELSE ck.hggqka_dm END AS hggqka_dm,
+                       ck.zzmdgdqsz_dm, ck.tydh,
+                       ROW_NUMBER() OVER (PARTITION BY t.glh ORDER BY s.sbxh) AS pm, -- 提取用于统计出口额的行次
+                       ROW_NUMBER() OVER (PARTITION BY SUBSTR(ck.ckbgdh,1,18) ORDER BY t.sbxh,s.sbxh) AS pm3 -- 提取用于最终输出的行次
+                FROM hx_ckts.ckts_sb_mts_tssb_jgb t
+                         INNER JOIN hx_ckts.ckts_sb_mts_tsjh_jgb s
+                                    ON s.djxh=t.djxh and s.glh=t.glh and  s.cktmspzlx_dm='02'
+                         INNER JOIN hx_ckts.ckts_wbsj_hg_bgd201 ck
+                                    ON ck.djxh=t.djxh AND ck.ckbgdh=t.ckbgdh
+                WHERE ck.ckbgdh like #{entryId}||'%' and t.djxh=#{djxh}
+                  AND t.ckbgdh IS NOT NULL
+                UNION ALL
+                SELECT t.djxh, t.glh, ck.ckbgdh, SUBSTR(ck.ckbgdh,1,18) AS bgdhgbh, t.dlzmh, '2' AS tmsjsff_dm, t.mylaj,
+                       SUBSTR(t.cksp_dm,1,2) AS spdl_dm, t.ckrq_1, t.ckfph, t.bz,
+                       s.jhpzh, s.ghfnsrsbh_1, s.jsje, s.tse,
+                       ck.ysfs_dm, nvl(ck.jnhyd_dm,substr(ck.hzdwdm,1,5)) as hzdwdq_dm, ck.hggqka_dm, ck.zzmdgdqsz_dm, ck.tydh,
+                       ROW_NUMBER() OVER (PARTITION BY t.glh ORDER BY s.sbxh) AS pm, -- 提取用于统计出口额的行次
+                       ROW_NUMBER() OVER (PARTITION BY SUBSTR(ck.ckbgdh,1,18) ORDER BY t.sbxh,s.sbxh) AS pm3 -- 提取用于最终输出的行次
+                FROM hx_ckts.ckts_sb_mts_tssb_gcb t
+                         INNER JOIN hx_ckts.ckts_sb_mts_tsjh_gcb s
+                                    ON s.djxh=t.djxh and s.glh=t.glh and  s.cktmspzlx_dm='02'
+                         INNER JOIN hx_ckts.ckts_wbsj_zj_dlckhwzm ck
+                                    ON ck.djxh=t.djxh AND ck.tsswjg_dm_1=t.tsswjg_dm_1 AND ck.dlckhwzmhm=t.dlzmh
+                WHERE ck.ckbgdh like #{entryId}||'%' and t.djxh=#{djxh}
+                  AND t.ckbgdh IS NULL
+                UNION ALL
+                SELECT t.djxh, t.glh, ck.ckbgdh, SUBSTR(ck.ckbgdh,1,18) AS bgdhgbh, t.dlzmh, '2' AS tmsjsff_dm, t.mylaj,
+                       SUBSTR(t.cksp_dm,1,2) AS spdl_dm, t.ckrq_1, t.ckfph, t.bz,
+                       s.jhpzh, s.ghfnsrsbh_1, s.jsje, s.tse,
+                       ck.ysfs_dm, nvl(ck.jnhyd_dm,substr(ck.hzdwdm,1,5)) as hzdwdq_dm, ck.hggqka_dm, ck.zzmdgdqsz_dm, ck.tydh,
+                       ROW_NUMBER() OVER (PARTITION BY t.glh ORDER BY s.sbxh) AS pm, -- 提取用于统计出口额的行次
+                       ROW_NUMBER() OVER (PARTITION BY SUBSTR(ck.ckbgdh,1,18) ORDER BY t.sbxh,s.sbxh) AS pm3 -- 提取用于最终输出的行次
+                FROM hx_ckts.ckts_sb_mts_tssb_jgb t
+                         INNER JOIN hx_ckts.ckts_sb_mts_tsjh_jgb s
+                                    ON s.djxh=t.djxh and s.glh=t.glh and  s.cktmspzlx_dm='02'
+                         INNER JOIN hx_ckts.ckts_wbsj_zj_dlckhwzm ck
+                                    ON ck.djxh=t.djxh AND ck.tsswjg_dm_1=t.tsswjg_dm_1 AND ck.dlckhwzmhm=t.dlzmh
+                WHERE ck.ckbgdh like #{entryId}||'%' and t.djxh=#{djxh}
+                  AND t.ckbgdh IS NULL
+            ),
+            cke AS (
+            -- 统计出口额，每个关联号下仅统计一次mylaj
+                SELECT djxh, bgdhgbh, SUM(mylaj) AS mylaj
+                FROM mx
+                WHERE pm=1
+                GROUP BY djxh, bgdhgbh
+            ),
+            zysp AS (
+            -- 主要商品，每个关联号下仅统计一次mylaj，同时分商品按SUM(mylaj)倒序
+                SELECT djxh, bgdhgbh, spdl_dm,
+                       ROW_NUMBER() OVER (PARTITION BY djxh, bgdhgbh ORDER BY SUM(mylaj) DESC) AS pm1
+                FROM mx
+                WHERE pm=1
+                GROUP BY djxh, bgdhgbh, spdl_dm
+            ),
+            zygys AS (
+            -- 主要商品的主要供应商，按对主要商品分供应商按SUM(mx.jsje)倒序
+                SELECT mx.djxh, mx.bgdhgbh, mx.ghfnsrsbh_1, -- 供应商
+                       MIN(mx.jhpzh) AS jhpzh, SUM(mx.jsje) AS ghje,
+                       ROW_NUMBER() OVER (PARTITION BY mx.djxh, mx.bgdhgbh ORDER BY SUM(mx.jsje) DESC) AS pm2
+                FROM zysp
+                         INNER JOIN mx ON mx.djxh=zysp.djxh AND mx.bgdhgbh=zysp.bgdhgbh AND mx.spdl_dm=zysp.spdl_dm
+                WHERE zysp.pm1=1
+                GROUP BY mx.djxh, mx.bgdhgbh, mx.ghfnsrsbh_1
+            )
+            SELECT mx.djxh, mx.bgdhgbh, mx.dlzmh, mx.tmsjsff_dm,
+                   TO_CHAR(mx.ckrq_1, 'YYYY-MM-DD') AS ckrq_1, mx.ysfs_dm, mx.hzdwdq_dm, mx.hggqka_dm,
+                   mx.zzmdgdqsz_dm, mx.ckfph, mx.tydh, mx.bz,
+                   cke.mylaj, zysp.spdl_dm, zygys.ghfnsrsbh_1, zygys.jhpzh
+            FROM mx
+                     INNER JOIN cke ON cke.bgdhgbh=mx.bgdhgbh
+                     INNER JOIN zysp ON zysp.bgdhgbh=mx.bgdhgbh AND zysp.pm1=1
+                     INNER JOIN zygys ON zygys.bgdhgbh=mx.bgdhgbh AND zygys.pm2=1
+            WHERE pm3=1
+        ]]>
+    </select>
+    <select id="selectGysxx121" resultType="java.util.Map">
+        SELECT t.xsfmc, t.xsfzgswj_dm, SUBSTR(t.xsfdsjswjg_dm,2,4) AS xzqh_dm
+        FROM gt4_yyzc_zr_sjtb.dzfp_kpyw_fpjcxxb t
+        WHERE fphm=#{fphm}
+          AND ROWNUM=1
+    </select>
+    <select id="selectJzxh121" resultType="java.util.Map">
+        SELECT MIN(t.jzxh) AS jzxh, COUNT(1) AS jzxsl
+        FROM tl_tssh.CKTS_WBSJ_HG_BGD204 t
+        WHERE t.bgdhgbh=#{bgdhgbh}
+    </select>
+    <select id="selectFhms121" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT s.bgdhgbh) AS fhms
+        FROM tl_tssh.CKTS_WBSJ_HG_BGD204 t
+                 INNER JOIN CKTS_WBSJ_HG_BGD204 s ON s.jzxh=t.jzxh AND s.ckrq_1=t.ckrq_1
+        WHERE t.bgdhgbh=#{bgdhgbh}
+    </select>
+
+</mapper>

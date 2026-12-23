@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.DmGt3TblConfigMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.fetch.data.model.domain.DmGt3TblConfig" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" property="id" jdbcType="DECIMAL" />
+    <result column="SBYW_DM" property="sbywDm" jdbcType="VARCHAR" />
+    <result column="SBB_DM" property="sbbDm" jdbcType="VARCHAR" />
+    <result column="TBL_NAME" property="tblName" jdbcType="VARCHAR" />
+    <result column="QUERY_SERVICE" property="queryService" jdbcType="VARCHAR" />
+    <result column="QUERY_SQLID" property="querySqlid" jdbcType="VARCHAR" />
+    <result column="TAG_NAME" property="tagName" jdbcType="VARCHAR" />
+    <result column="TAG_CHILD_SUFFIX" property="tagChildSuffix" jdbcType="VARCHAR" />
+    <result column="QYBZ" property="qybz" jdbcType="CHAR" />
+    <result column="FKSQLID" property="fksqlid" jdbcType="VARCHAR" />
+    <result column="SBBFB" property="sbbfb" jdbcType="VARCHAR" />
+    <result column="SBB_MC" property="sbbMc" jdbcType="VARCHAR" />
+    <result column="GT3TBL_NAME" property="gt3tblName" jdbcType="VARCHAR" />
+  </resultMap>
+</mapper>

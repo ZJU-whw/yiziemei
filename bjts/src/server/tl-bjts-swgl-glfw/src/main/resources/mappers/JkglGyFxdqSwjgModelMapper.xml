@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JkglGyFxdqSwjgModelMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.shfhfz.JkglGyFxdqSwjgModel">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="SWJG_DM" jdbcType="VARCHAR" property="swjgDm" />
+    <result column="SWJG_SYFW" jdbcType="VARCHAR" property="swjgSyfw" />
+    <result column="XZQH_DM" jdbcType="VARCHAR" property="xzqhDm" />
+    <result column="XZQH_MC" jdbcType="VARCHAR" property="xzqhMc" />
+    <result column="YXQ_Q" jdbcType="DATE" property="yxqQ" />
+    <result column="YXQ_Z" jdbcType="DATE" property="yxqZ" />
+    <result column="FXMS" jdbcType="VARCHAR" property="fxms" />
+    <result column="QYBZ" jdbcType="CHAR" property="qybz" />
+    <result column="CR_CZRYMC" jdbcType="VARCHAR" property="crCzrymc" />
+    <result column="CR_TIME" jdbcType="DATE" property="crTime" />
+    <result column="UP_CZRYMC" jdbcType="VARCHAR" property="upCzrymc" />
+    <result column="UP_TIME" jdbcType="DATE" property="upTime" />
+  </resultMap>
+
+  <select id="list" parameterType="com.tl.bjts.swgl.glfw.model.dto.fxdq.FxdqListDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.fxdq.FxdqListVO">
+    SELECT a.id,a.SWJG_DM swjgDm,b.SWJG_MC swjgMc,
+    a.XZQH_DM xzqhDm,a.XZQH_MC xzqhMc,TO_CHAR(a.YXQ_Q,'YYYY-MM-DD') yxqQ,
+    TO_CHAR(a.YXQ_Z,'YYYY-MM-DD') yxqZ,a.FXMS ,a.QYBZ ,DECODE(a.QYBZ ,'Y','启用','N','注销') qybzMc,
+    a.CR_CZRYMC crCzrymc,TO_CHAR(a.CR_TIME ,'YYYY-MM-DD  HH24:MI:SS') crTime,
+    a.UP_CZRYMC upCzrymc,TO_CHAR(a.UP_TIME ,'YYYY-MM-DD  HH24:MI:SS') upTime
+    FROM JKGL_GY_FXDQ_SWJG a LEFT JOIN tl_bjts.dm_swjg b ON a.SWJG_DM = b.SWJG_DM
+    WHERE 1=1
+    <if test="preSwjgList != null and preSwjgList.size() != 0">
+      AND a.SWJG_SYFW IN
+      <foreach close=")" collection="preSwjgList" index="index" item="preSwjg" open="(" separator=",">
+        #{preSwjg}
+      </foreach>
+    </if>
+    <if test="swjgDm != null and swjgDm !=''">
+      AND a.SWJG_DM = #{swjgDm}
+    </if>
+    <if test="xzqh != null and xzqh !=''">
+      AND (a.XZQH_DM LIKE CONCAT('%',CONCAT(#{xzqh},'%')) OR  a.XZQH_MC LIKE CONCAT('%',CONCAT(#{xzqh},'%')))
+    </if>
+    <if test="yxqQ != null and yxqQ !=''">
+      AND a.YXQ_Q <![CDATA[ >= ]]> TO_DATE(#{yxqQ},'YYYY-MM-DD')
+    </if>
+    <if test="yxqZ != null and yxqZ !=''">
+      AND a.YXQ_Z <![CDATA[ <= ]]> TO_DATE(#{yxqZ},'YYYY-MM-DD')
+    </if>
+    <if test="fxms != null and fxms !=''">
+      AND a.FXMS LIKE CONCAT('%',CONCAT(#{fxms},'%'))
+    </if>
+    <if test="qybz != null and qybz !=''">
+      AND a.qybz = #{qybz}
+    </if>
+    ORDER BY a.XZQH_DM ,a.SWJG_DM
+  </select>
+
+  <select id="cancel" parameterType="com.tl.bjts.swgl.glfw.model.dto.fxdq.FxdqCancelDTO">
+    UPDATE JKGL_GY_FXDQ_SWJG SET QYBZ = 'N' WHERE ID IN (
+    <foreach collection="ids.trim().split(','.toString())" index="index" item="item" separator=",">
+      #{item}
+    </foreach>
+    )
+  </select>
+</mapper>

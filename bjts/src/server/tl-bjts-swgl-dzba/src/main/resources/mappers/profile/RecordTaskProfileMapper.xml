@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.RecordTaskProfileMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.RecordTaskProfile">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="NSRSBH" jdbcType="VARCHAR" property="nsrsbh" />
+    <result column="BAXH" jdbcType="VARCHAR" property="baxh" />
+    <result column="SBYWZL" jdbcType="VARCHAR" property="sbywzl" />
+    <result column="SBNYPC" jdbcType="VARCHAR" property="sbnypc" />
+    <result column="SBRQ" jdbcType="DATE" property="sbrq" />
+    <result column="DDRQ" jdbcType="DATE" property="ddrq" />
+    <result column="SLRQ" jdbcType="DATE" property="slrq" />
+    <result column="BAQX" jdbcType="DATE" property="baqx" />
+    <result column="BAZT" jdbcType="CHAR" property="bazt" />
+    <result column="BASJ" jdbcType="TIMESTAMP" property="basj" />
+    <result column="JE_TOTAL" jdbcType="DECIMAL" property="jeTotal" />
+    <result column="SE_TOTAL" jdbcType="DECIMAL" property="seTotal" />
+    <result column="CREAT_TIME" jdbcType="TIMESTAMP" property="creatTime" />
+    <result column="SBQX" jdbcType="DATE" property="sbqx" />
+    <result column="CKYWBS" jdbcType="DECIMAL" property="ckywbs" />
+    <result column="DZFS" jdbcType="DECIMAL" property="dzfs" />
+  </resultMap>
+
+</mapper>

@@ -1,0 +1,445 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.ShfhfzMapper">
+    <!--  获取某个税务机关下的岗位信息  -->
+    <select id="getGwxxBySwjgdm" parameterType="string" resultType="hashmap">
+      select min(bktgyd) as bktgyd,
+        min(ktgyd) as ktgyd,
+        min(wyd) as wyd,
+        min(lsb) as lsb
+        from tl_admin.cs_sh_ydtsgw
+        where swjg_dm in ('13300000000',#{swjgdm})
+    </select>
+
+    <!--  获取岗位信息 -->
+    <select id="selectByShgwdm" resultType="hashmap">
+        select shgwdm as "shgwdm",shgwmc as "shgwmc",tsshdm as "tsshdm"
+        from tl_admin.dm_sh_gw order by showorder
+    </select>
+
+    <!--  更新某个税务机关下某个申报疑点的岗位设置 -->
+    <update id="ydfltsszSave" parameterType="map">
+        update tl_admin.cs_sh_ydtsgw
+        <if test='ydjb == "1" '>
+            set bktgyd = #{gwdm}
+        </if>
+        <if test='ydjb == "2" '>
+            set ktgyd = #{gwdm}
+        </if>
+        <if test='ydjb == "3" '>
+            set wyd = #{gwdm}
+        </if>
+        <if test='ydjb == "4" '>
+            set lsb = #{gwdm}
+        </if>
+        where swjg_dm = #{swjg_dm}
+    </update>
+
+    <!--  税务机关代码取本机关的某岗位的全部有效人员列表 -->
+    <select id="queryChooseCzryxx" parameterType="map" resultType="com.tl.bjts.swgl.glfw.model.vo.shfhfz.sjtsgwry.CzryxxVO">
+            select cs.user_id,
+            (case when u.usrstate = 'D' then u.czry_mc || '(停用)' else u.czry_mc end) as czry_mc,u.usrstate
+            from tl_admin.cs_sh_sjtsgwry cs,tl_admin.sys_user u
+            where cs.swjg_dm = #{swjg_dm}
+            and cs.shgwdm = #{shgwdm}
+            and cs.user_id = u.czry_dm
+    </select>
+     <!--  取全部审核岗位和人员列表一栏展示 -->
+    <select id="queryAllCzryxx" parameterType="map" resultType="com.tl.bjts.swgl.glfw.model.vo.shfhfz.sjtsgwry.CzryxxGwxxVO">
+        <![CDATA[
+        select gw.shgwmc,cs.user_id,u.czry_mc
+        from tl_admin.cs_sh_sjtsgwry cs,
+        tl_admin.sys_user u,
+        tl_admin.dm_sh_gw gw
+        where cs.swjg_dm like #{swjg_dm} || '%'
+        and cs.shgwdm = gw.shgwdm
+        and cs.user_id = u.czry_dm
+        and u.usrstate <> 'D'
+        order by gw.showorder,cs.user_id
+          ]]>
+    </select>
+
+    <!--  分组推送企业清单维护-获取岗位下拉框 -->
+    <select id="fztsGwxxboxTmp" parameterType="map" resultType="com.tl.bjts.swgl.glfw.model.vo.shfhfz.sjtsgwry.CzryxxVO">
+        with TT AS (
+        select distinct decode (#{shgwdm}, 'SH01',A.SLG,'SH02',A.Shg,'SH03',A.FHG,'SH04',A.Hzg,'SH09',A.FFG) as CZRY_DM
+        from tl_admin.cs_sh_fztsgwry_tmp A where A.Swjg_Dm=#{swjg_dm})
+        select TT.czry_dm as user_id,(TT.czry_dm || ' ' || B.czry_mc) as czry_mc from TT left join tl_admin.sys_user B on(TT.czry_dm=B.czry_dm)
+    </select>
+
+    <!--  分组推送岗位查询和修改-获取岗位下拉框 -->
+    <select id="fztsGwxxboxFormal" parameterType="map" resultType="com.tl.bjts.swgl.glfw.model.vo.shfhfz.sjtsgwry.CzryxxVO">
+        with TT AS (
+        select distinct decode (#{shgwdm}, 'SH01',A.SLG,'SH02',A.Shg,'SH03',A.FHG,'SH04',A.Hzg,'SH09',A.FFG) as CZRY_DM
+        from tl_admin.cs_sh_fztsgwry A where A.Swjg_Dm=#{swjg_dm})
+        select TT.czry_dm as user_id,(TT.czry_dm || ' ' || B.czry_mc) as czry_mc from TT,tl_admin.sys_user B
+        where TT.czry_dm=B.czry_dm
+    </select>
+
+    <!--  分组推送企业清单维护-查询  -->
+    <select id="fztsqyqdSelect" parameterType="com.tl.bjts.swgl.glfw.model.dto.shfhfz.fztsqyqd.FztsqyqdDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.shfhfz.fztsqyqd.QyqdmxVO">
+        select main.* from(
+            <![CDATA[
+                select A.id,A.QYHGDM,A.NSRMC,A.SLG,(A.slg || ' ' || sl.czry_mc) as slgMc,A.Shg,(A.Shg || ' ' || sh.czry_mc) as shgMc,A.FHG,(A.FHG || ' ' || fh.czry_mc) as fhgMc,
+            A.HZG,(A.hzg || ' ' || hz.czry_mc) as hzgMc,A.FFG,(A.ffg || ' ' || ff.czry_mc) as ffgMc,A.Flag as jybz,
+            A.Note,A.Lrsj,B.QYLX,B.Flglcd as gllb,B.Nsrzt_Js as qyzt,B.Wzhqy,
+            ( case when B.Zx_Flag = 'R' then 'Y'
+            when nvl(B.Zx_Flag,' ') <> 'R' then 'N' end )
+            as bazt
+            from tl_admin.cs_sh_fztsgwry_tmp A
+            left join tl_tssh.glxt_bb_shxt_djxx B on (A.QYHGDM=B.Qyhgdm)
+            left join tl_admin.sys_user sl on (sl.czry_dm = A.slg)
+            left join tl_admin.sys_user sh on (sh.czry_dm = A.shg)
+            left join tl_admin.sys_user fh on (fh.czry_dm = A.fhg)
+            left join tl_admin.sys_user hz on (hz.czry_dm = A.hzg)
+            left join tl_admin.sys_user ff on (ff.czry_dm = A.ffg)
+            where A.swjg_dm = #{swjg_dm}
+             ]]>
+            <if test="qybs != null and qybs!=''  ">
+                and ((A.qyhgdm like  '%' ||  #{qybs} || '%') or (A.nsrmc like '%' || #{qybs} || '%'))
+            </if>
+            <if test="slg != null and slg!=''  ">
+                and A.slg  = #{slg}
+            </if>
+            <if test="shg != null and shg!=''  ">
+                and A.shg  = #{shg}
+            </if>
+            <if test="fhg != null and fhg!=''  ">
+                and A.fhg  = #{fhg}
+            </if>
+            <if test="hzg != null and hzg!=''  ">
+                and A.hzg  = #{hzg}
+            </if>
+            <if test="qylx != null and qylx!=''  ">
+                and B.qylx  = #{qylx}
+            </if>
+            <if test="qyzt != null and qyzt!=''  ">
+                and B.Nsrzt_Js  = #{qyzt}
+            </if>
+            <if test="gllb != null and gllb!=''  ">
+                and B.Flglcd  = #{gllb}
+            </if>
+            <if test='bazt == "Y"  '>
+                <![CDATA[
+                and nvl(B.Zx_Flag,' ')  <> 'R'
+                 ]]>
+            </if>
+            <if test='bazt == "N"  '>
+                and B.Zx_Flag  = 'R'
+            </if>
+            <if test="wzhqy != null and wzhqy!=''  ">
+                and B.wzhqy  = #{wzhqy}
+            </if>
+            <if test="jybz != null and jybz!=''  ">
+                and A.flag  = #{jybz}
+            </if>
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql==''  ">
+            order by main.id
+        </if>
+    </select>
+
+    <!--  分组推送企业清单维护:临时表cs_sh_fztsgwry_tmp数据迁移到正式表cs_sh_fztsgwry中  -->
+    <update id="fztsqyqdTransfer" parameterType="string">
+        merge into tl_admin.cs_sh_fztsgwry A
+        using (select *
+                 from tl_admin.cs_sh_fztsgwry_tmp
+                where swjg_dm = #{swjg_dm}
+                  and flag = 'Y') B
+        ON (B.Cpcode = A.cpcode)
+        when not matched then
+          insert
+            (A.id,
+             A.swjg_dm,
+             A.qyhgdm,
+             A.nsrmc,
+             A.slg,
+             A.shg,
+             A.fhg,
+             A.hzg,
+             A.ffg,
+             A.flag,
+             A.lrsj,
+             A.cpcode,
+             A.note)
+          values
+            (B.id,
+             B.swjg_dm,
+             B.qyhgdm,
+             B.nsrmc,
+             B.slg,
+             B.shg,
+             B.fhg,
+             B.hzg,
+             B.ffg,
+             B.flag,
+             B.lrsj,
+             B.cpcode,
+             B.note)
+        when matched then
+          update
+             set A.SWJG_DM = B.Swjg_dm,
+                 A.Qyhgdm  = B.Qyhgdm,
+                 A.NSRMC   = B.Nsrmc,
+                 A.SLG     = B.SLG,
+                 A.Shg     = B.shg,
+                 A.Fhg     = B.fhg,
+                 A.Hzg     = B.hzg,
+                 A.ffg     = B.ffg,
+                 A.flag    = B.flag,
+                 A.BGSJ    = Sysdate
+           where A.id = B.id
+    </update>
+
+    <!--  分组推送岗位批量调整-获取分管的企业  -->
+    <select id="fztsgwplGetfgqy" parameterType="map" resultType="com.tl.bjts.swgl.glfw.model.vo.shfhfz.fztsgwpl.FgqyListVO">
+        select rownum as xh, A.QYHGDM,A.NSRMC
+        from tl_admin.cs_sh_fztsgwry A
+        where A.Swjg_Dm = #{swjg_dm}
+        <if test='shgwdm == "SH01"  '>
+            and A.slg  = #{user_id}
+        </if>
+        <if test='shgwdm == "SH02"  '>
+            and A.shg  = #{user_id}
+        </if>
+        <if test='shgwdm == "SH03"  '>
+            and A.fhg  = #{user_id}
+        </if>
+        <if test='shgwdm == "SH04"  '>
+            and A.hzg  = #{user_id}
+        </if>
+        <if test='shgwdm == "SH05"  '>
+            and A.ffg  = #{user_id}
+        </if>
+    </select>
+
+    <!--  组推送岗位批量调整-批量调整 -->
+    <update id="fztsgwplPltz" parameterType="map">
+        update tl_admin.cs_sh_fztsgwry
+        <if test='shgwdm == "SH01"  '>
+            set slg = #{user_after}
+        </if>
+        <if test='shgwdm == "SH02"  '>
+            set shg = #{user_after}
+        </if>
+        <if test='shgwdm == "SH03"  '>
+            set fhg = #{user_after}
+        </if>
+        <if test='shgwdm == "SH04"  '>
+            set hzg = #{user_after}
+        </if>
+        <if test='shgwdm == "SH05"  '>
+            set ffg = #{user_after}
+        </if>
+        where swjg_dm=#{swjg_dm}
+        <if test='shgwdm == "SH01"  '>
+            and slg = #{user_before}
+        </if>
+        <if test='shgwdm == "SH02"  '>
+            and shg = #{user_before}
+        </if>
+        <if test='shgwdm == "SH03"  '>
+            and fhg = #{user_before}
+        </if>
+        <if test='shgwdm == "SH04"  '>
+            and hzg = #{user_before}
+        </if>
+        <if test='shgwdm == "SH05"  '>
+            and ffg = #{user_before}
+        </if>
+    </update>
+
+
+    <!--  分分组推送岗位查询和修改-查询  -->
+    <select id="fztscxxgSelect" parameterType="com.tl.bjts.swgl.glfw.model.dto.shfhfz.fztsqyqd.FztsqyqdDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.shfhfz.fztsqyqd.QyqdmxVO">
+        select main.* from(
+            <![CDATA[
+           select A.id,A.QYHGDM,A.NSRMC,A.SLG,(A.slg || ' ' || sl.czry_mc) as slgMc,A.Shg,(A.Shg || ' ' || sh.czry_mc) as shgMc,A.FHG,(A.FHG || ' ' || fh.czry_mc) as fhgMc,
+            A.HZG,(A.hzg || ' ' || hz.czry_mc) as hzgMc,A.FFG,(A.ffg || ' ' || ff.czry_mc) as ffgMc,
+            A.Note,A.Lrsj,B.QYLX,B.Flglcd as gllb,B.Nsrzt_Js as qyzt,B.Wzhqy,
+            ( case when B.Zx_Flag = 'R' then 'Y'
+            when nvl(B.Zx_Flag,' ') <> 'R' then 'N' end )
+            as bazt
+            from tl_admin.cs_sh_fztsgwry A
+            left join tl_tssh.glxt_bb_shxt_djxx B on (A.QYHGDM=B.Qyhgdm)
+            left join tl_admin.sys_user sl on (sl.czry_dm = A.slg)
+            left join tl_admin.sys_user sh on (sh.czry_dm = A.shg)
+            left join tl_admin.sys_user fh on (fh.czry_dm = A.fhg)
+            left join tl_admin.sys_user hz on (hz.czry_dm = A.hzg)
+            left join tl_admin.sys_user ff on (ff.czry_dm = A.ffg)
+            where A.swjg_dm = #{swjg_dm}
+               ]]>
+            <if test="qybs != null and qybs!=''  ">
+                and ((A.qyhgdm like  '%' ||  #{qybs} || '%') or (A.nsrmc like '%' || #{qybs} || '%'))
+            </if>
+            <if test="slg != null and slg!=''  ">
+                and A.slg  = #{slg}
+            </if>
+            <if test="shg != null and shg!=''  ">
+                and A.shg  = #{shg}
+            </if>
+            <if test="fhg != null and fhg!=''  ">
+                and A.fhg  = #{fhg}
+            </if>
+            <if test="hzg != null and hzg!=''  ">
+                and A.hzg  = #{hzg}
+            </if>
+            <if test="qylx != null and qylx!=''  ">
+                and B.qylx  = #{qylx}
+            </if>
+            <if test="qyzt != null and qyzt!=''  ">
+                and B.Nsrzt_Js  = #{qyzt}
+            </if>
+            <if test="gllb != null and gllb!=''  ">
+                and B.Flglcd  = #{gllb}
+            </if>
+            <if test='bazt == "Y"  '>
+                and B.Zx_Flag  = 'R'
+            </if>
+            <if test='bazt == "N"  '>
+                <![CDATA[
+                and nvl(B.Zx_Flag,' ')  <> 'R'
+                 ]]>
+            </if>
+            <if test="wzhqy != null and wzhqy!=''  ">
+                and B.wzhqy  = #{wzhqy}
+            </if>
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql==''  ">
+            order by main.id
+        </if>
+    </select>
+
+    <!-- 清册维护(数据校验) 判断qyhgdm是否重复 -->
+    <update id="checkDuplicateQyhgdm">
+        <![CDATA[
+        update tl_admin.cs_sh_fztsgwry_tmp A
+        set A.flag='N',A.note='企业海关代码重复'
+        where A.swjg_dm = #{swjg_dm} and A.flag is null
+        and exists (select 1 from tl_admin.cs_sh_fztsgwry_tmp B
+        where B.Swjg_Dm=A.swjg_dm and B.qyhgdm=A.qyhgdm and
+        B.rowid<>A.rowid)
+        ]]>
+    </update>
+
+    <!-- 清册维护(数据校验) 企业不存在情况设置 -->
+    <update id="checkNotExistQyxx">
+        <![CDATA[
+       update tl_admin.cs_sh_fztsgwry_tmp A
+        set A.flag='N',A.note='企业海关代码不存在'
+        where A.swjg_dm = #{swjg_dm} and A.flag is null
+        and not exists (select 1 from tl_tssh.glxt_bb_shxt_djxx dj
+        where dj.qyhgdm=A.qyhgdm)
+         ]]>
+    </update>
+
+    <!-- 清册维护(数据校验) 企业虽存在但有其他不通过情况的设置 -->
+    <update id="checkQyxxNotPast">
+        <![CDATA[
+        merge into tl_admin.cs_sh_fztsgwry_tmp A
+        using tl_tssh.glxt_bb_shxt_djxx dj ON (dj.qyhgdm=A.qyhgdm)
+        when matched then
+        update  set A.flag=case when dj.zx_flag='R' OR dj.nsrzt_js <>'03' OR dj.swjgdm<>A.Swjg_Dm OR dj.cpcode is null then 'N'
+                else null end,
+           A.note=case when dj.zx_flag='R' then '出口企业备案已注销'
+                       when dj.nsrzt_js <>'03' then '纳税人状态非正常'|| dj.nsrzt_js
+                       when dj.swjgdm<>A.Swjg_Dm then dj.swjgdm || '非本机关'
+                       when dj.cpcode is null then '企业备案表cpcode为空'
+                       else null end
+        where (A.swjg_dm=#{swjg_dm} and A.flag is null)
+         ]]>
+    </update>
+
+    <!--  校验岗位，不通过的状态下更新校验结果 -->
+    <update id="updateNoteByGwxx" parameterType="map">
+        update tl_admin.cs_sh_fztsgwry_tmp
+        set flag= 'N',
+        note= #{note}
+        where swjg_dm = #{swjg_dm} and flag is null
+        <if test='shgwdm == "SH01"  '>
+            and slg = #{user_id}
+        </if>
+        <if test='shgwdm == "SH02"  '>
+            and shg = #{user_id}
+        </if>
+        <if test='shgwdm == "SH03"  '>
+            and fhg = #{user_id}
+        </if>
+        <if test='shgwdm == "SH04"  '>
+            and hzg = #{user_id}
+        </if>
+        <if test='shgwdm == "SH05"  '>
+            and ffg = #{user_id}
+        </if>
+    </update>
+
+    <!--  校验兼岗 -->
+    <update id="checkDuplicateGwxx">
+        update tl_admin.cs_sh_fztsgwry_tmp
+        set flag='N',
+        note='审核、复核、核准不允许兼岗'
+        where swjg_dm = #{swjg_dm} and
+        (shg=fhg or shg=hzg or fhg=hzg) and flag is null
+    </update>
+
+    <!--  校验岗位顺序 -->
+    <update id="checkGwxxOrder">
+        update tl_admin.cs_sh_fztsgwry_tmp
+        set flag='N',note='岗位非空则顺位在前的岗位都不能为空'
+        where swjg_dm = #{swjg_dm} and flag is null and
+        ((shg is not null and slg is null) or
+         (fhg is not null and (slg is null or shg is null)) or
+         (hzg is not null and (slg is null or shg is null or fhg is null)))
+    </update>
+
+    <!--  校验通过，更新校验标志 -->
+    <update id="checkFinalUpdate">
+        update tl_admin.cs_sh_fztsgwry_tmp
+        set flag='Y',note= ''
+        where swjg_dm = #{swjg_dm} and flag is null
+    </update>
+
+    <!--  校验后，更新cpcode -->
+    <update id="checkUpdateCpcode">
+         update tl_admin.cs_sh_fztsgwry_tmp A
+         set A.cpcode=(select B.cpcode from tl_tssh.glxt_bb_shxt_djxx  B where A.qyhgdm = B.qyhgdm)
+         where A.swjg_dm = #{swjg_dm}
+    </update>
+
+    <!--  校验兼岗(批量调整)  -->
+    <select id="checkDuplicateGwxxPltz" parameterType="map" resultType="int">
+        <![CDATA[
+        select count(1)
+        from tl_admin.cs_sh_fztsgwry A
+        where swjg_dm = #{swjg_dm} and ( (('SH02'= #{shgwdm}) and ((fhg=#{user_id} and fhg<>'999999') or (hzg=#{user_id}  and hzg<>'999999')) ) or
+        (('SH03'= #{shgwdm}) and ((shg=#{user_id} and shg<>'999999') or (hzg=#{user_id} and hzg<>'999999')) ) or
+        (('SH04'= #{shgwdm}) and ((shg=#{user_id} and shg<>'999999') or (fhg=#{user_id} and fhg<>'999999' )) ))
+        ]]>
+    </select>
+
+    <!--  岗位查询和修改(数据校验) 判断qyhgdm是否重复  -->
+    <select id="checkDuplicateQyhgdmFormal"  resultType="int">
+        <![CDATA[
+        select count(1) from tl_admin.cs_sh_fztsgwry A
+        where A.swjg_dm = #{swjg_dm} and A.qyhgdm = #{qyhgdm}
+            and exists (select 1 from tl_admin.cs_sh_fztsgwry B
+            where B.Swjg_Dm=A.swjg_dm and B.qyhgdm=A.qyhgdm and
+            B.rowid<>A.rowid)
+        ]]>
+    </select>
+
+
+    <!--  岗位查询和修改-校验不通过后，修改校验信息 -->
+    <update id="checkFinalUpdateFormal">
+        update tl_admin.cs_sh_fztsgwry
+        set note = #{note}
+        where swjg_dm = #{swjg_dm} and qyhgdm = #{qyhgdm}
+    </update>
+
+</mapper>

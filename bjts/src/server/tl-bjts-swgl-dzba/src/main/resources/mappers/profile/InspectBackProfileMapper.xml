@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.InspectBackProfileMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.InspectBackProfile" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" property="id" jdbcType="DECIMAL" />
+    <result column="HCLX" property="hclx" jdbcType="CHAR" />
+    <result column="INSPECT_NO" property="inspectNo" jdbcType="DECIMAL" />
+    <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR" />
+    <result column="ENTRY_ID" property="entryId" jdbcType="VARCHAR" />
+    <result column="RETURNEE" property="returnee" jdbcType="VARCHAR" />
+    <result column="BACK_REASON" property="backReason" jdbcType="VARCHAR" />
+    <result column="BACK_TIME" property="backTime" jdbcType="TIMESTAMP" />
+    <result column="CJSJ" property="cjsj" jdbcType="TIMESTAMP" />
+    <result column="XGSJ" property="xgsj" jdbcType="TIMESTAMP" />
+  </resultMap>
+</mapper>

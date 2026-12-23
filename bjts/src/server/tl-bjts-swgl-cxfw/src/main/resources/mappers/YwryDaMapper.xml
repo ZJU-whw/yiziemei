@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.YwryDaMapper">
+
+    <!--
+        说明：档案信息库（税务端第三个菜单）查询 Mapper
+        说明：列表/详情读 YWRY_DA（全省归并，不做辖区过滤），tab1 读 YWRY_BA、tab2 读 YWRY_FXMK
+        说明：所有 String 字段的 OGNL 比较统一使用 'x'.toString()，规避单字符比较坑（M-006）
+    -->
+
+    <resultMap id="archiveListResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryArchiveListVO">
+        <result column="ZJHM" property="zjhm" jdbcType="VARCHAR"/>
+        <result column="YWYXM" property="ywyxm" jdbcType="VARCHAR"/>
+        <result column="ZJLX" property="zjlx" jdbcType="VARCHAR"/>
+        <result column="GLQYSL" property="glqysl" jdbcType="INTEGER"/>
+        <result column="SYGLSL" property="sygsl" jdbcType="INTEGER"/>
+        <result column="YBGLSL" property="ybgsl" jdbcType="INTEGER"/>
+        <result column="SFCDS" property="sfkcs" jdbcType="VARCHAR"/>
+        <result column="FXMKSL" property="fxmksl" jdbcType="INTEGER"/>
+        <result column="PJJB" property="pjjb" jdbcType="VARCHAR"/>
+        <result column="SFBASJ" property="sfbasj" jdbcType="VARCHAR"/>
+        <result column="ZJBG_SJ" property="zjbgSj" jdbcType="VARCHAR"/>
+        <result column="ZJYWSJ" property="zjywsj" jdbcType="VARCHAR"/>
+        <result column="TJGXSJ" property="tjgxsj" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="archiveDetailResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryArchiveDetailVO">
+        <result column="ZJHM" property="zjhm" jdbcType="VARCHAR"/>
+        <result column="YWYXM" property="ywyxm" jdbcType="VARCHAR"/>
+        <result column="ZJLX" property="zjlx" jdbcType="VARCHAR"/>
+        <result column="SFCDS" property="sfkcs" jdbcType="VARCHAR"/>
+        <result column="ZUGZKSJ" property="zugzksj" jdbcType="VARCHAR"/>
+        <result column="SBYWSJ" property="sbywsj" jdbcType="VARCHAR"/>
+        <result column="ZJYWSJ" property="zjywsj" jdbcType="VARCHAR"/>
+        <result column="GLQYSL" property="glqysl" jdbcType="INTEGER"/>
+        <result column="SYGLSL" property="sygsl" jdbcType="INTEGER"/>
+        <result column="YBGLSL" property="ybgsl" jdbcType="INTEGER"/>
+        <result column="FXMKSL" property="fxmksl" jdbcType="INTEGER"/>
+        <result column="PJJB" property="pjjb" jdbcType="VARCHAR"/>
+        <result column="SFBASJ" property="sfbasj" jdbcType="VARCHAR"/>
+        <result column="ZJBG_SJ" property="zjbgSj" jdbcType="VARCHAR"/>
+        <result column="TJGXSJ" property="tjgxsj" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="daBaResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryQueryBaVO">
+        <id column="BAID" property="baId" jdbcType="DECIMAL"/>
+        <result column="QYMC" property="qymc" jdbcType="VARCHAR"/>
+        <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR"/>
+        <result column="SWJGMC" property="swjgmc" jdbcType="VARCHAR"/>
+        <result column="YWYXM" property="ywyxm" jdbcType="VARCHAR"/>
+        <result column="ZJLX" property="zjlx" jdbcType="VARCHAR"/>
+        <result column="ZJHM" property="zjhm" jdbcType="VARCHAR"/>
+        <result column="BAZT" property="bazt" jdbcType="VARCHAR"/>
+        <result column="BASJ" property="basj" jdbcType="VARCHAR"/>
+        <result column="GZRQKS" property="gzrqKs" jdbcType="VARCHAR"/>
+        <result column="GZRQJZ" property="gzrqJz" jdbcType="VARCHAR"/>
+        <result column="YWYZT" property="ywyzt" jdbcType="VARCHAR"/>
+        <result column="DJXH" property="djxh" jdbcType="VARCHAR"/>
+        <result column="QYGLLX" property="qygllx" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="daFxmkResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ywry.YwryFxmkRowVO">
+        <id column="FXMKID" property="fxmkid" jdbcType="VARCHAR"/>
+        <result column="ZJHM" property="zjhm" jdbcType="VARCHAR"/>
+        <result column="YWYXM" property="ywyxm" jdbcType="VARCHAR"/>
+        <result column="FXLX" property="fxlx" jdbcType="VARCHAR"/>
+        <result column="FXLXMC" property="fxlxMc" jdbcType="VARCHAR"/>
+        <result column="FXMS" property="fxms" jdbcType="VARCHAR"/>
+        <result column="BAQYBS" property="baqybs" jdbcType="VARCHAR"/>
+        <result column="QYMC" property="qymc" jdbcType="VARCHAR"/>
+        <result column="QYGLLX" property="qygllx" jdbcType="VARCHAR"/>
+        <result column="SWJGDM" property="swjgdm" jdbcType="VARCHAR"/>
+        <result column="SWJGMC" property="swjgmc" jdbcType="VARCHAR"/>
+        <result column="FXKSRQ" property="fxksrq" jdbcType="VARCHAR"/>
+        <result column="FXJSRQ" property="fxjsrq" jdbcType="VARCHAR"/>
+        <result column="BZQX" property="bzqx" jdbcType="INTEGER"/>
+        <result column="FXZT" property="fxzt" jdbcType="VARCHAR"/>
+        <result column="LRR" property="lrr" jdbcType="VARCHAR"/>
+        <result column="LRSJ" property="lrsj" jdbcType="VARCHAR"/>
+        <result column="JCYY" property="jcyy" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!-- ==================== 列表 ==================== -->
+
+    <select id="queryArchiveList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ywry.YwryArchiveDTO"
+            resultMap="archiveListResultMap">
+        SELECT d.ZJHM AS ZJHM,
+               d.YWYXM AS YWYXM,
+               d.ZJLX AS ZJLX,
+               d.GLQYSL AS GLQYSL,
+               d.SYGLSL AS SYGLSL,
+               d.YBGLSL AS YBGLSL,
+               d.SFCDS AS SFCDS,
+               d.FXMKSL AS FXMKSL,
+               d.PJJB AS PJJB,
+               TO_CHAR(d.SFBASJ, 'YYYY-MM-DD HH24:MI:SS') AS SFBASJ,
+               TO_CHAR(d.ZJBG_SJ, 'YYYY-MM-DD HH24:MI:SS') AS ZJBG_SJ,
+               TO_CHAR(d.ZJYWSJ, 'YYYY-MM-DD') AS ZJYWSJ,
+               TO_CHAR(d.TJGXSJ, 'YYYY-MM-DD HH24:MI:SS') AS TJGXSJ
+        FROM TL_TSSH.YWRY_DA d
+        <where>
+            <if test="null != zjhm and '' != zjhm">
+                AND UPPER(d.ZJHM) LIKE CONCAT(CONCAT('%', UPPER(#{zjhm, jdbcType=VARCHAR})), '%')
+            </if>
+            <if test="null != ywyxm and '' != ywyxm">
+                AND d.YWYXM LIKE CONCAT(CONCAT('%', #{ywyxm, jdbcType=VARCHAR}), '%')
+            </if>
+            <!-- 企业分组：仅展示在该分组内拥有备案企业的业务员档案，口径同菜单二/菜单四 -->
+            <if test="null != qyfzdm and '' != qyfzdm">
+                AND EXISTS (
+                    SELECT 1 FROM TL_TSSH.YWRY_BA gb
+                    JOIN tl_bjts.gs_dj_cktmsdab qf ON qf.cpcode = TO_CHAR(gb.DJXH)
+                    WHERE gb.ZJHM = d.ZJHM
+                      AND qf.zs_swjg_dm = #{qyfzdm, jdbcType=VARCHAR}
+                )
+            </if>
+            <if test="null != sfkcs and '' != sfkcs">
+                AND d.SFCDS = #{sfkcs, jdbcType=VARCHAR}
+            </if>
+            <!-- 计数区间：按计数类型选择目标列 -->
+            <if test="null != khtjType and '' != khtjType">
+                <choose>
+                    <when test="khtjType == '1'.toString()">
+                        <if test="null != khtjMin">AND d.GLQYSL &gt;= #{khtjMin, jdbcType=NUMERIC}</if>
+                        <if test="null != khtjMax">AND d.GLQYSL &lt;= #{khtjMax, jdbcType=NUMERIC}</if>
+                    </when>
+                    <when test="khtjType == '2'.toString()">
+                        <if test="null != khtjMin">AND d.SYGLSL &gt;= #{khtjMin, jdbcType=NUMERIC}</if>
+                        <if test="null != khtjMax">AND d.SYGLSL &lt;= #{khtjMax, jdbcType=NUMERIC}</if>
+                    </when>
+                    <when test="khtjType == '3'.toString()">
+                        <if test="null != khtjMin">AND d.YBGLSL &gt;= #{khtjMin, jdbcType=NUMERIC}</if>
+                        <if test="null != khtjMax">AND d.YBGLSL &lt;= #{khtjMax, jdbcType=NUMERIC}</if>
+                    </when>
+                    <when test="khtjType == '4'.toString()">
+                        <if test="null != khtjMin">AND d.FXMKSL &gt;= #{khtjMin, jdbcType=NUMERIC}</if>
+                        <if test="null != khtjMax">AND d.FXMKSL &lt;= #{khtjMax, jdbcType=NUMERIC}</if>
+                    </when>
+                </choose>
+            </if>
+            <!-- 时间区间：按时间类型选择目标列（3 最近业务日期一期无源，忽略） -->
+            <if test="null != timeType and '' != timeType">
+                <choose>
+                    <when test="timeType == '1'.toString()">
+                        <if test="null != timeQ and '' != timeQ">
+                            AND d.SFBASJ &gt;= TO_DATE(#{timeQ, jdbcType=VARCHAR}, 'YYYY-MM-DD')
+                        </if>
+                        <if test="null != timeZ and '' != timeZ">
+                            AND d.SFBASJ &lt; TO_DATE(#{timeZ, jdbcType=VARCHAR}, 'YYYY-MM-DD') + 1
+                        </if>
+                    </when>
+                    <when test="timeType == '2'.toString()">
+                        <if test="null != timeQ and '' != timeQ">
+                            AND d.ZJBG_SJ &gt;= TO_DATE(#{timeQ, jdbcType=VARCHAR}, 'YYYY-MM-DD')
+                        </if>
+                        <if test="null != timeZ and '' != timeZ">
+                            AND d.ZJBG_SJ &lt; TO_DATE(#{timeZ, jdbcType=VARCHAR}, 'YYYY-MM-DD') + 1
+                        </if>
+                    </when>
+                    <when test="timeType == '3'.toString()">
+                        <if test="null != timeQ and '' != timeQ">
+                            AND d.ZJYWSJ &gt;= TO_DATE(#{timeQ, jdbcType=VARCHAR}, 'YYYY-MM-DD')
+                        </if>
+                        <if test="null != timeZ and '' != timeZ">
+                            AND d.ZJYWSJ &lt; TO_DATE(#{timeZ, jdbcType=VARCHAR}, 'YYYY-MM-DD') + 1
+                        </if>
+                    </when>
+                </choose>
+            </if>
+        </where>
+        ORDER BY d.ZJHM ASC
+    </select>
+
+    <!-- ==================== 详情头部 ==================== -->
+
+    <select id="queryArchiveDetail" resultMap="archiveDetailResultMap">
+        SELECT d.ZJHM AS ZJHM,
+               d.YWYXM AS YWYXM,
+               d.ZJLX AS ZJLX,
+               d.SFCDS AS SFCDS,
+               TO_CHAR(d.ZUGZKSJ, 'YYYY-MM-DD') AS ZUGZKSJ,
+               TO_CHAR(d.SBYWSJ, 'YYYY-MM-DD') AS SBYWSJ,
+               TO_CHAR(d.ZJYWSJ, 'YYYY-MM-DD') AS ZJYWSJ,
+               d.GLQYSL AS GLQYSL,
+               d.SYGLSL AS SYGLSL,
+               d.YBGLSL AS YBGLSL,
+               d.FXMKSL AS FXMKSL,
+               d.PJJB AS PJJB,
+               TO_CHAR(d.SFBASJ, 'YYYY-MM-DD HH24:MI:SS') AS SFBASJ,
+               TO_CHAR(d.ZJBG_SJ, 'YYYY-MM-DD HH24:MI:SS') AS ZJBG_SJ,
+               TO_CHAR(d.TJGXSJ, 'YYYY-MM-DD HH24:MI:SS') AS TJGXSJ
+        FROM TL_TSSH.YWRY_DA d
+        WHERE d.ZJHM = #{zjhm, jdbcType=VARCHAR}
+    </select>
+
+    <!-- ==================== tab1 备案信息（全省，不做辖区过滤） ==================== -->
+
+    <select id="queryBaListByZjhm" resultMap="daBaResultMap">
+        SELECT m.BAID AS BAID,
+               m.QYMC AS QYMC,
+               m.NSRSBH AS NSRSBH,
+               swjg.SWJG_MC AS SWJGMC,
+               m.YWYXM AS YWYXM,
+               m.ZJLX AS ZJLX,
+               m.ZJHM AS ZJHM,
+               m.BAZT AS BAZT,
+               TO_CHAR(m.BASJ, 'YYYY-MM-DD HH24:MI:SS') AS BASJ,
+               TO_CHAR(m.GZRQKS, 'YYYY-MM-DD') AS GZRQKS,
+               TO_CHAR(m.GZRQJZ, 'YYYY-MM-DD') AS GZRQJZ,
+               m.YWYZT AS YWYZT,
+               TO_CHAR(m.DJXH) AS DJXH,QYGLLX
+        FROM TL_TSSH.YWRY_BA m
+        LEFT JOIN TL_ADMIN.DM_SWJG swjg ON swjg.SWJG_DM = m.SWJGDM
+        WHERE m.ZJHM = #{zjhm, jdbcType=VARCHAR}
+        ORDER BY m.BASJ DESC NULLS LAST
+    </select>
+
+    <!-- ==================== tab2 风险名库记录（全部有效状态） ==================== -->
+
+    <select id="queryFxmkListByZjhm" resultMap="daFxmkResultMap">
+        SELECT TO_CHAR(f.FXMKID) AS FXMKID,
+               f.ZJHM AS ZJHM,
+               f.YWYXM AS YWYXM,
+               f.FXLX AS FXLX,
+               f.FXLX AS FXLXMC,
+               f.FXMS AS FXMS,
+               f.BAQYBS AS BAQYBS,
+               f.NSRMC AS QYMC,
+               (SELECT MAX(b3.QYGLLX) FROM TL_TSSH.YWRY_BA b3
+                 WHERE b3.ZJHM = f.ZJHM AND b3.NSRSBH = f.BAQYBS) AS QYGLLX,
+               f.SWJGDM AS SWJGDM,
+               swjg.SWJG_MC AS SWJGMC,
+               TO_CHAR(f.FXKSRQ, 'YYYY-MM-DD') AS FXKSRQ,
+               TO_CHAR(f.FXJSRQ, 'YYYY-MM-DD') AS FXJSRQ,
+               f.BZQX AS BZQX,
+               f.FXZT AS FXZT,
+               f.LRR AS LRR,
+               TO_CHAR(f.LRSJ, 'YYYY-MM-DD HH24:MI:SS') AS LRSJ,
+               f.JCYY AS JCYY
+        FROM TL_TSSH.YWRY_FXMK f
+        LEFT JOIN TL_ADMIN.DM_SWJG swjg ON swjg.SWJG_DM = f.SWJGDM
+        WHERE f.ZJHM = #{zjhm, jdbcType=VARCHAR}
+        ORDER BY f.LRSJ DESC, f.FXMKID DESC
+    </select>
+
+</mapper>

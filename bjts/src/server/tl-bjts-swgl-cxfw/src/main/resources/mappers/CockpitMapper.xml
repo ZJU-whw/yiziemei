@@ -1,0 +1,581 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.CockpitMapper">
+
+    <select id="mapData" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitMapDataVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT T.AREA,T.SWJGDM swjgDm, T.TMSE_YEAR tse,
+        T.TMSE_YEAR_TB tseTb, T.TKE_YEAR dke,
+        T.TKE_YEAR_TB dkeTb, T.KTKZY syKdKe
+        FROM TL_ADMIN.TJBB_DT_B03103 T
+        WHERE T.SSNY=#{ssq}
+        AND (T.SWJGDM=#{swjgDm} OR T.SWJGDM IN (SELECT SWJG_DM FROM TABLE(TL_ADMIN.FUNC_GET_XJ_SWJG(#{swjgDm}))))
+        AND T.BBLC LIKE '%1'
+        ORDER BY T.SWJGDM
+    </select>
+
+    <select id="titleData" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitTitleDataVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT A.SJLX AS title,B.TK_CUR tkCur,B.TK_TBLV tkTblv FROM
+        (SELECT '01' AS BBLC,'办理退（免）税额' AS SJLX FROM DUAL
+        UNION ALL
+        SELECT '02' AS BBLC,'其中：退税额' AS SJLX FROM DUAL
+        UNION ALL
+        SELECT '03' AS BBLC,'其中：免抵调库额' AS SJLX FROM DUAL) A
+        LEFT JOIN (
+        SELECT BBLC,TK_CUR,TK_TBLV FROM
+        TL_ADMIN.TJBB_DT_B07101
+        WHERE SWJGDM=#{swjgDm}
+        AND SSNY=#{ssq}
+        AND BBLC IN ('01','02','03')
+        ORDER BY BBLC) B
+        ON A.BBLC = B.BBLC
+    </select>
+
+    <select id="sbInfo" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitSbInfoVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT T.RDHS bahs, T.SBHS,
+        T.SB_TMSE_CUR sbTmse, T.SB_TMSE_TBLV sbTmseTb,
+        T.SH_TMSE_CUR hzTmse, T.SH_TMSE_TBLV hzTmseTb, S.HJ_DAY hjDay
+        FROM TL_ADMIN.TJBB_DT_B07101 T, TL_BJTS.JXKH_TJBB S
+        WHERE T.SWJGDM=#{swjgDm}
+        AND T.SSNY=#{ssq}
+        AND T.BBLC='02'
+        AND S.SWCODE=#{swjgDm}
+        AND S.TJMONTH=#{ssq}
+        AND S.FLGLCD='0'
+    </select>
+
+    <select id="handlePro" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHandleProVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        WITH
+        SWJG AS (
+        SELECT T0.SWJG_DM, T0.SWJG_JC, T0.YXWS,T0.DISPSX AREA
+        FROM TL_ADMIN.DM_SWJG T0
+        WHERE T0.SWJG_DM_SJ=#{swjgDm} OR T0.SWJG_DM=#{swjgDm}),
+        TSSB AS (
+        SELECT T1.SWJG_DM, COUNT(1) AS JJYQNUM
+        FROM MSG_PUSH_DATA T1
+        WHERE T1.BIZTYPE='退税办理' AND T1.SJTBSJ>=TRUNC(SYSDATE)
+        GROUP BY T1.SWJG_DM)
+        SELECT SWJG.SWJG_DM swjgDm, SWJG.SWJG_JC swjgJc,SWJG.AREA, NVL(SUM(JJYQNUM),0) AS taskNum
+        FROM SWJG
+        LEFT JOIN TSSB ON SUBSTR(TSSB.SWJG_DM,1,SWJG.YXWS)=SUBSTR(SWJG.SWJG_DM,1,SWJG.YXWS)
+        WHERE SWJG.AREA IS NOT NULL
+        GROUP BY SWJG.SWJG_DM, SWJG.SWJG_JC,SWJG.AREA
+        ORDER BY SWJG.SWJG_DM
+    </select>
+
+    <select id="jkmInfo" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitYjInfoVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT
+        sum(case when a.jkm_level='1' then 1 else 0 end) as greenNum,
+        sum(case when a.jkm_level='2' then 1 else 0 end) as yellowNum,
+        sum(case when a.jkm_level='3' then 1 else 0 end) as redNum
+        FROM JKGL_DATA_QYJKM_JGB a
+        INNER JOIN GLXT_BB_SHXT_DJXX b ON a.DJXH = b.CPCODE
+        WHERE b.SWJGDM LIKE CONCAT(#{swjgDm},'%')
+    </select>
+
+    <select id="yjInfo" resultType="long"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT a.num FROM (
+    select count(1) AS num, 1 AS type
+    from JKGL_GY_FXSM_HGCK a,GLXT_BB_SHXT_DJXX b
+    where a.djxh=b.cpcode
+    and b.swjgdm like CONCAT(#{swjgDm},'%')
+    UNION ALL
+    select count(1) AS num, 2 AS type
+    from V_JKGL_GY_FXSM_TSSBGH t
+    where t.TSSWJG_DM like CONCAT(#{swjgDm},'%')
+    UNION ALL
+    select count(1) AS num, 3 AS type
+    from YWY_FXMC t
+    where t.swjg_dm like CONCAT(#{swjgDm},'%')
+    UNION ALL
+    select count(1) AS num, 4 AS type
+    from JKGL_FX_ZHZBSX t
+    where t.swjg_dm like CONCAT(#{swjgDm},'%')
+    and t.status >'0'
+    UNION ALL
+    select COUNT(*) AS num, 5 AS type
+    from JKGL_FX_GXFA t,JKGL_FX_GXFA_GXGX S
+    where t.id=s.gid
+    and s.gxfw like substr(#{swjgDm},1,length(s.gxfw)) || '%'
+    UNION ALL
+    SELECT COUNT(*) AS num, 6 AS type FROM TL_TSSH.JKGL_REPORT_RESULT c
+    LEFT JOIN TL_TSSH.GLXT_BB_SHXT_DJXX b ON c.DJXH = b.CPCODE
+    WHERE c.BGLX = '1'
+    AND c.ZTBZ = '2'
+    AND b.SWJGDM LIKE CONCAT(#{swjgDm},'%')
+    ) a ORDER BY a.type
+    </select>
+
+    <select id="rankInfo" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitRankInfoVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        WITH
+        SWJG AS (
+        SELECT T0.SWJG_DM, T0.YXWS
+        FROM TL_ADMIN.DM_SWJG T0
+        WHERE T0.SWJG_DM=#{swjgDm}),
+        XJJG AS (
+        SELECT T1.SWJG_DM, T1.YXWS, NVL(T1.DISPSX,T1.SWJG_JC) AS SWJG_JC
+        FROM SWJG, TL_ADMIN.DM_SWJG T1
+        WHERE (SWJG.YXWS &lt; 7 AND T1.SWJG_DM_SJ=SWJG.SWJG_DM) OR (SWJG.YXWS &gt; =7 AND T1.SWJG_DM=SWJG.SWJG_DM)),
+        SCQY AS (
+        SELECT T.XH, T.QYMC, T.TMSE, T.TMSE_TB, XJJG.SWJG_JC
+        FROM SWJG
+        INNER JOIN TL_ADMIN.TJBB_DT_B03115 T ON SWJG.SWJG_DM=T.SWJGDM
+        INNER JOIN XJJG ON SUBSTR(XJJG.SWJG_DM,1,XJJG.YXWS)=SUBSTR(T.SWJG,1,XJJG.YXWS)
+        WHERE T.SSNY=#{ssq} AND T.JSMODE='1' AND T.XH &lt;= 10),
+        WMQY AS (
+        SELECT T.XH, T.QYMC, T.TMSE, T.TMSE_TB, XJJG.SWJG_JC
+        FROM SWJG
+        INNER JOIN TL_ADMIN.TJBB_DT_B03115 T ON SWJG.SWJG_DM=T.SWJGDM
+        INNER JOIN XJJG ON SUBSTR(XJJG.SWJG_DM,1,XJJG.YXWS)=SUBSTR(T.SWJG,1,XJJG.YXWS)
+        WHERE T.SSNY=#{ssq} AND T.JSMODE='2' AND T.XH &lt;= 10)
+        SELECT SCQY.XH,
+        SCQY.QYMC scQymc,SCQY.TMSE scTmse,SCQY.TMSE_TB scTmseTb,SCQY.SWJG_JC scArea,
+        WMQY.QYMC wmQymc,WMQY.TMSE wmTmse,WMQY.TMSE_TB wmTmseTb,WMQY.SWJG_JC wmArea
+        FROM SCQY
+        INNER JOIN WMQY ON WMQY.XH=SCQY.XH
+        ORDER BY SCQY.TMSE DESC
+    </select>
+
+    <select id="dzbaInfoOne" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitDzbaInfoVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        select sum(case when t.nsrsbh is not null then 1 else 0 end) as KTHS,
+        sum(case when d.ckgm >0 then 1 else 0 end) as SBHS
+        from tl_tssh.glxt_bb_shxt_djxx d
+        left join tl_admin.edoc_apply t on (d.shxyno=t.nsrsbh or d.nsrdjno=t.nsrsbh)
+        where
+        d.swjgdm like CONCAT(#{swjgDm},'%')
+        and t.result='2'
+        and nvl(d.zx_flag,'N')='N'
+    </select>
+
+    <select id="dzbaInfoTwo" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitDzbaInfoVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        select count(1) AS bahs
+        from tl_tssh.glxt_bb_shxt_djxx d
+        inner join tl_admin.edoc_apply t on (d.shxyno=t.nsrsbh or d.nsrdjno=t.nsrsbh)
+        where
+        d.swjgdm like CONCAT(#{swjgDm},'%')
+        and t.result='2'
+        and nvl(d.zx_flag,'N')='N'
+        and exists(select 1 from tl_admin.edoc_record_task s where s.nsrsbh=t.nsrsbh and s.bazt='3')
+    </select>
+
+    <select id="dzbaInfoThree" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitDzbaInfoVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        select count(1) as hcbs,
+        sum(se) as hcTse,
+        sum(case when t.examine_result='1' then 1 else 0 end) as wtbs,
+        sum(case when t.examine_result='1' then se else 0 end) as wtTse
+        from TL_ADMIN.EDOC_EXAMINE_BUSINESS t
+        where t.swjgdm like CONCAT(#{swjgDm},'%')
+        and t.void_flag='0'
+        and t.status='4'
+    </select>
+
+    <select id="hgckInfo" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHgckInfoVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT T.BBLC xh, T.SPDL, T.SPMC,
+        T.CKE_YEAR cke, T.CKE_ZB ckeZb, T.CKE_TB ckeTb,
+        T.TSE_YEAR tse, T.TSE_ZB tseZb, T.TSE_TB tseTb
+        FROM TL_ADMIN.TJBB_DT_B03104 T
+        WHERE T.SSNY=#{ssq}
+        AND T.SWJGDM=#{swjgDm}
+        ORDER BY T.BBLC
+    </select>
+
+    <select id="sbInfoSb" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitSbInfoSbVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT (CASE WHEN BBLC = '04' THEN '外贸'
+        WHEN BBLC = '07' THEN '外综服'
+        WHEN BBLC = '11' THEN '其中代办退税'
+        WHEN BBLC = '12' THEN '生产'
+        WHEN BBLC = '25' THEN '服务贸易'
+        WHEN BBLC = '37' THEN '其他企业'
+        ELSE NULL END) qylx, RDHS bahs, SBHS, SB_TMSE_CUR tmse, SB_TMSE_TBLV tbRate
+        FROM (
+        SELECT T.BBLC, T.RDHS, T.SBHS, T.SB_TMSE_CUR, T.SB_TMSE_TBLV,
+               ROW_NUMBER() OVER (PARTITION BY T.BBLC ORDER BY S.HORDER,S.VORDER) AS PM
+        FROM TL_ADMIN.TJBB_DT_B07101 T
+        INNER JOIN TL_ADMIN.TJBB_REPORT_HEADER S ON S.BBDM='B07101' AND S.TYPE='2' AND S.HORDER=T.BBLC
+        WHERE T.SWJGDM=#{swjgDm} AND T.SSNY=#{ssq}
+        AND T.BBLC IN ('04','07','11','12','25','37'))
+        WHERE PM=1 ORDER BY BBLC
+    </select>
+
+    <select id="sbInfoBa" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitSbInfoBaVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+       SELECT COUNT(CASE WHEN T.SQ_DATE>=TRUNC(SYSDATE,'YY') THEN 1 ELSE NULL END) xzhs,
+       COUNT(CASE WHEN T.ZX_DATE>=TRUNC(SYSDATE,'YY') THEN 1 ELSE NULL END) zxhs,
+       COUNT(CASE WHEN T.ZX_FLAG='N' THEN 1 ELSE NULL END) yxhs,
+       COUNT(CASE WHEN T.ZX_FLAG='N' AND T.BAJC_YEAR &lt;&gt; '00' THEN 1 ELSE NULL END) tmshs
+       FROM TL_TSSH.GLXT_BB_SHXT_DJXX T
+       WHERE T.SWJGDM LIKE CONCAT(#{swjgDm},'%') AND T.SQ_DATE &lt; TRUNC(SYSDATE,'MM')
+    </select>
+
+    <select id="handleProFl" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHandleProItemVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT DECODE(T.FLGLCD,'0','全部',T.FLGLCD) flglcd, T.SBHS,
+        T.SBPCS, T.SL_DAY slDay, T.SH_DAY shDay, T.HZ_DAY hzDay,
+        T.KP_DAY kpDay, T.HJ_DAY hjDay
+        FROM TL_BJTS.JXKH_TJBB T
+        WHERE T.SWCODE=#{swjgDm} AND
+        T.TJMONTH=#{ssq}
+    </select>
+
+    <select id="handleProDq" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHandleProItemVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT S.SWJG_JC swjgMc, T.SBHS, T.SBPCS, T.SL_DAY slDay,
+        T.SH_DAY shDay, T.HZ_DAY hzDay, T.KP_DAY kpDay, T.HJ_DAY hjDay
+        FROM TL_BJTS.JXKH_TJBB T
+        INNER JOIN TL_ADMIN.DM_SWJG S ON S.SWJG_DM=T.SWCODE
+        WHERE T.SWCODE IN (SELECT SWJG_DM FROM TABLE(TL_ADMIN.FUNC_GET_XJ_SWJG(#{swjgDm})))
+        AND T.FLGLCD='0'
+        AND T.TJMONTH=#{ssq}
+        ORDER BY S.SWJG_DM
+    </select>
+
+    <select id="rankInfoXz" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitRankInfoXzVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        WITH
+        SWJG AS (
+        SELECT T0.SWJG_DM, T0.YXWS
+        FROM TL_ADMIN.DM_SWJG T0
+        WHERE T0.SWJG_DM=#{swjgDm}),
+        XJJG AS (
+        SELECT T1.SWJG_DM, T1.YXWS, NVL(T1.DISPSX,T1.SWJG_JC) AS SWJG_JC
+        FROM SWJG, TL_ADMIN.DM_SWJG T1
+        WHERE (SWJG.YXWS &lt; 7 AND T1.SWJG_DM_SJ=SWJG.SWJG_DM) OR (SWJG.YXWS &gt;= 7 AND T1.SWJG_DM=SWJG.SWJG_DM)),
+        CKQY AS (
+        SELECT T.CKPM_3 AS CKPM, R.NSRMC, XJJG.SWJG_JC, T.TMSE, S.TMSE AS TMSE_SN, CASE WHEN NVL(S.TMSE,0) &lt;&gt; 0 THEN 100*(T.TMSE-S.TMSE)/S.TMSE ELSE NULL END AS TBZCL
+        FROM SWJG
+        INNER JOIN TL_ADMIN.TJBB_DT_B03115_MID T ON SUBSTR(T.SWJGDM,1,SWJG.YXWS)=SUBSTR(SWJG.SWJG_DM,1,SWJG.YXWS)
+        LEFT JOIN TL_ADMIN.TJBB_DT_B03115_MID S ON S.SSNY=#{snSsq} AND S.JSMODE=T.JSMODE AND S.DJXH=T.DJXH AND S.SWJGDM=T.SWJGDM
+        INNER JOIN XJJG ON SUBSTR(XJJG.SWJG_DM,1,XJJG.YXWS)=SUBSTR(T.SWJGDM,1,XJJG.YXWS)
+        INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX R ON R.DJXH_JS=T.DJXH
+        WHERE T.SSNY=#{ssq} AND T.JSMODE=#{qylx} AND SWJG.YXWS=3 AND T.CKPM_3 &lt;= 100
+        UNION ALL
+        SELECT T.CKPM_2 AS CKPM, R.NSRMC, XJJG.SWJG_JC, T.TMSE, S.TMSE AS TMSE_SN, CASE WHEN NVL(S.TMSE,0) &lt;&gt; 0 THEN 100*(T.TMSE-S.TMSE)/S.TMSE ELSE NULL END AS TBZCL
+        FROM SWJG
+        INNER JOIN TL_ADMIN.TJBB_DT_B03115_MID T ON SUBSTR(T.SWJGDM,1,SWJG.YXWS)=SUBSTR(SWJG.SWJG_DM,1,SWJG.YXWS)
+        LEFT JOIN TL_ADMIN.TJBB_DT_B03115_MID S ON S.SSNY=#{snSsq} AND S.JSMODE=T.JSMODE AND S.DJXH=T.DJXH AND S.SWJGDM=T.SWJGDM
+        INNER JOIN XJJG ON SUBSTR(XJJG.SWJG_DM,1,XJJG.YXWS)=SUBSTR(T.SWJGDM,1,XJJG.YXWS)
+        INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX R ON R.DJXH_JS=T.DJXH
+        WHERE T.SSNY=#{ssq} AND T.JSMODE=#{qylx} AND SWJG.YXWS=5 AND T.CKPM_2 &lt;= 100
+        UNION ALL
+        SELECT T.CKPM_1 AS CKPM, R.NSRMC, XJJG.SWJG_JC, T.TMSE, S.TMSE AS TMSE_SN, CASE WHEN NVL(S.TMSE,0) &lt;&gt; 0 THEN 100*(T.TMSE-S.TMSE)/S.TMSE ELSE NULL END AS TBZCL
+        FROM SWJG
+        INNER JOIN TL_ADMIN.TJBB_DT_B03115_MID T ON SUBSTR(T.SWJGDM,1,SWJG.YXWS)=SUBSTR(SWJG.SWJG_DM,1,SWJG.YXWS)
+        LEFT JOIN TL_ADMIN.TJBB_DT_B03115_MID S ON S.SSNY=#{snSsq} AND S.JSMODE=T.JSMODE AND S.DJXH=T.DJXH AND S.SWJGDM=T.SWJGDM
+        INNER JOIN XJJG ON SUBSTR(XJJG.SWJG_DM,1,XJJG.YXWS)=SUBSTR(T.SWJGDM,1,XJJG.YXWS)
+        INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX R ON R.DJXH_JS=T.DJXH
+        WHERE T.SSNY=#{ssq} AND T.JSMODE=#{qylx} AND SWJG.YXWS=7 AND T.CKPM_1 &lt;= 100)
+        SELECT CKPM xh, NSRMC qymc, SWJG_JC area, TMSE, TMSE_SN sqTmse, TBZCL tmseTb
+        FROM CKQY
+        ORDER BY CKPM
+    </select>
+
+    <select id="hgckInfoSp" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHgckInfoSpVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT T.SPDL, T.SPMC,
+        T.CKE_YEAR cke, T.CKE_ZB ckeZb, T.CKE_YEAR_LAST sqCke, T.CKE_TB ckeTb,
+        T.TSE_YEAR tse, T.TSE_ZB tseZb, T.TSE_YEAR_LAST sqTse, T.TSE_TB tseTb
+        FROM TL_ADMIN.TJBB_DT_B03104 T
+        WHERE T.SSNY=#{ssq}
+        AND T.SWJGDM=#{swjgDm}
+        ORDER BY T.BBLC
+    </select>
+
+    <select id="hgckInfoMy" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHgckInfoMyVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT T.MYFS_DM myfsDm, T.MYFS_MC myfsMc,
+        T.CKE_YEAR cke, T.CKE_YEAR_ZB ckeZb,
+        T.CKE_YEAR_LAST sqCke, T.CKE_YEAR_TB ckeTb,
+        T.TSE_YEAR tse, T.TMSE_YEAR_ZB tseZb,
+        T.TSE_YEAR_LAST sqTse, T.TMSE_YEAR_TB tseTb
+        FROM TL_ADMIN.TJBB_DT_B03106 T
+        WHERE T.SSNY=#{ssq}
+        AND T.SWJGDM=#{swjgDm}
+        ORDER BY T.BBLC
+    </select>
+
+    <select id="hgckInfoFl" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHgckInfoFlVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT A.FLGLCD,  A.SBHS_1 sbhs, A.TSE_1_LJ tse, A.TSE_1_ZB tseZb, A.TSE_1_LJ_LAST sqTse, A.TSE_1_TB tseTb FROM (
+        SELECT 'A' AS FLGLCD, T.SBHS_1, T.TSE_1_LJ, T.TSE_1_ZB, T.TSE_1_LJ_LAST, T.TSE_1_TB
+        FROM TL_ADMIN.TJBB_DT_B03107 T
+        WHERE T.SSNY=#{ssq} AND T.SWJGDM=#{swjgDm}
+        UNION ALL
+        SELECT 'B' AS FLGLCD, T.SBHS_2, T.TSE_2_LJ, T.TSE_2_ZB, T.TSE_2_LJ_LAST, T.TSE_2_TB
+        FROM TL_ADMIN.TJBB_DT_B03107 T
+        WHERE T.SSNY=#{ssq} AND T.SWJGDM=#{swjgDm}
+        UNION ALL
+        SELECT 'C' AS FLGLCD, T.SBHS_3, T.TSE_3_LJ, T.TSE_3_ZB, T.TSE_3_LJ_LAST, T.TSE_3_TB
+        FROM TL_ADMIN.TJBB_DT_B03107 T
+        WHERE T.SSNY=#{ssq} AND T.SWJGDM=#{swjgDm}
+        UNION ALL
+        SELECT 'D' AS FLGLCD, T.SBHS_4, T.TSE_4_LJ, T.TSE_4_ZB, T.TSE_4_LJ_LAST, T.TSE_4_TB
+        FROM TL_ADMIN.TJBB_DT_B03107 T
+        WHERE T.SSNY=#{ssq} AND T.SWJGDM=#{swjgDm}) A
+    </select>
+
+    <select id="hgckInfoKa" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHgckInfoKaVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT T.GBDM, T.HGMC, T.CKE_LJ cke, T.CKE_ZB ckeZb,
+        T.CKE_LJ_LAST sqCke, T.CKE_TB ckeTb
+        FROM TL_ADMIN.TJBB_DT_B03109 T
+        WHERE T.SSNY=#{ssq}
+        AND T.SWJGDM=#{swjgDm}
+        ORDER BY T.BBLC
+    </select>
+
+    <select id="hgckInfoDq" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHgckInfoDqVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT T.ITEM area, T.CKE_USD ckeUsd, T.CKE_ZB ckeZb,
+        T.CKE_USD_LAST ckeUsdLast, T.CKE_TB ckeTb, T.TMSE,
+        T.TMSE_ZB tmseZb, T.TMSE_LAST tmseLast, T.TMSE_TB tmseTb
+        FROM TL_ADMIN.TJBB_DT_B03110 T
+        WHERE T.SSNY=#{ssq}
+        AND T.SWJGDM=#{swjgDm} AND T.BBLC='3000'
+        UNION ALL
+        SELECT * FROM (
+        SELECT T.ITEM, T.CKE_USD, T.CKE_ZB, T.CKE_USD_LAST, T.CKE_TB, T.TMSE, T.TMSE_ZB, T.TMSE_LAST, T.TMSE_TB
+        FROM TL_ADMIN.TJBB_DT_B03110 T
+        WHERE T.SSNY=#{ssq}
+        AND T.SWJGDM=#{swjgDm} AND T.BBLC &gt; '1000' AND T.BBLC &lt; '2000'
+        ORDER BY T.BBLC)
+    </select>
+
+    <select id="hgckInfoZz" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHgckInfoZzVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT A.ITEM zzMc, A.CKE_USD cke, A.CKE_ZB ckeZb,
+        A.CKE_USD_LAST sqCke, A.CKE_TB ckeTb,
+        A.TMSE, A.TMSE_ZB tmseZb,
+        A.TMSE_LAST sqTmse, A.TMSE_TB tmseTb FROM (
+        SELECT T.ITEM, T.CKE_USD, T.CKE_ZB, T.CKE_USD_LAST, T.CKE_TB, T.TMSE, T.TMSE_ZB, T.TMSE_LAST, T.TMSE_TB
+        FROM TL_ADMIN.TJBB_DT_B03110 T
+        WHERE T.SSNY=#{ssq}
+        AND T.SWJGDM=#{swjgDm} AND T.BBLC='3000'
+        UNION ALL
+        SELECT * FROM (
+        SELECT T.ITEM, T.CKE_USD, T.CKE_ZB, T.CKE_USD_LAST, T.CKE_TB, T.TMSE, T.TMSE_ZB, T.TMSE_LAST, T.TMSE_TB
+        FROM TL_ADMIN.TJBB_DT_B03110 T
+        WHERE T.SSNY=#{ssq}
+        AND T.SWJGDM=#{swjgDm} AND T.BBLC &gt; '2000' AND T.BBLC &lt; '3000'
+        ORDER BY T.BBLC)) A
+    </select>
+
+    <select id="hgckInfoGb" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHgckInfoGbVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT T.ITEM gbMc, T.CKE_USD cke, T.CKE_ZB ckeZb,
+        T.CKE_USD_LAST sqCke, T.CKE_TB ckeTb, T.TMSE,
+        T.TMSE_ZB tmseZb, T.TMSE_LAST sqTmse, T.TMSE_TB tmseTb
+        FROM TL_ADMIN.TJBB_DT_B03110 T
+        WHERE T.SSNY=#{ssq}
+        AND T.SWJGDM=#{swjgDm} AND T.BBLC &gt;= '3000'
+        ORDER BY T.BBLC
+    </select>
+
+    <select id="hgckInfoDs" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHgckInfoDsVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT SUBSTR(T.BBLC,1,4) AS year,
+       SUM(T.CKE_9610_JE) AS cke9610,
+       SUM(T.TMS_9610_JE) AS tms9610,
+       SUM(T.CKE_9710_JE) AS cke9710,
+       SUM(T.TMS_9710_JE) AS tms9710,
+       SUM(T.CKE_9810_JE) AS cke9810,
+       SUM(T.TMS_9810_JE) AS tms9810
+        FROM TL_ADMIN.TJBB_DT_B05101 T
+        WHERE T.SSNY=#{ssq} AND T.SWJGDM=#{swjgDm}
+        GROUP BY SUBSTR(T.BBLC,1,4)
+        ORDER BY SUBSTR(T.BBLC,1,4)
+    </select>
+
+    <select id="handleProXz" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHandleProXzVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        WITH
+        SWJG AS (
+        SELECT T0.SWJG_DM, T0.SWJG_JC, T0.YXWS
+        FROM TL_ADMIN.DM_SWJG T0
+        WHERE T0.SWJG_DM=#{swjgDm})
+        SELECT T2.SWJG_DM swjgDm, T2.SWJG_JC swjgJc, T1.NSRSBH, T1.NSRMC, T1.YWBZ, TO_CHAR(T1.QDSJ,'YYYY/MM/DD') AS QDSJ, TO_CHAR(T1.JZSJ,'YYYY/MM/DD') AS JZSJ
+        FROM SWJG
+        INNER JOIN MSG_PUSH_DATA T1 ON SUBSTR(T1.SWJG_DM,1,SWJG.YXWS)=SUBSTR(SWJG.SWJG_DM,1,SWJG.YXWS)
+        INNER JOIN TL_ADMIN.DM_SWJG T2 ON T2.SWJG_DM=T1.SWJG_DM
+        WHERE T1.BIZTYPE='退税办理' AND T1.SJTBSJ>=TRUNC(SYSDATE)
+        ORDER BY T2.SWJG_DM,T1.JZSJ DESC
+    </select>
+
+    <sql id="hdInfo1">
+        WITH
+        FAHXX_ALL AS (
+        SELECT F1.FHXXBUUID,F1.WSBH,
+        F1.FAHDSWJG_DM,F1.FAHDSWJGMC,F1.GHQYNSRSBH,F1.GHFQYMC,
+        F1.GHFZGSWJG_DM,F1.GHFZGSWJGMC,F1.GHQYNSRSBH_1,F1.GHFQYMC_1,
+        F1.FPFS,F1.SEHJ,F1.SJCKTSE,
+        F1.QFRQ AS FAHRQ,TRUNC(NVL(H1.YQRQ_1, F1.FUHJZRQ)) AS FUHJZRQ,NVL(H1.YQCS,0) AS YQCS,
+        ROW_NUMBER() OVER (PARTITION BY F1.FHXXBUUID ORDER BY H1.YQRQ_1 DESC, H1.FUHXXBUUID) AS RN1
+        FROM HX_ZH.ZH_CKTS_FHXXB F1
+        LEFT JOIN HX_ZH.ZH_CKTS_FUHXXB H1 ON H1.FHXXBUUID = F1.FHXXBUUID
+        AND NVL(H1.ZFBZ_1,'N') = 'N'
+        AND NVL(H1.FHLX_DM,'3') = '3'
+        AND H1.FHBH IS NOT NULL
+        WHERE F1.ZFBZ_1 = 'N'
+        AND F1.FAHDSWJG_DM LIKE CONCAT('${swjgDmPre}','%') AND F1.FAHDSWJG_DM NOT LIKE '13302%'
+        AND F1.QFRQ>=DATE'2021-06-01'),
+        FAHXX_LAST AS (
+        SELECT FHXXBUUID,WSBH,
+        FAHDSWJG_DM,FAHDSWJGMC,GHQYNSRSBH,GHFQYMC,
+        GHFZGSWJG_DM,GHFZGSWJGMC,GHQYNSRSBH_1,GHFQYMC_1,
+        FPFS,SEHJ,SJCKTSE,
+        FAHRQ,FUHJZRQ,YQCS
+        FROM FAHXX_ALL
+        WHERE RN1=1),
+        FUHXX_ALL AS (
+        SELECT F2.FHXXBUUID,F2.WSBH,
+        F2.FAHDSWJG_DM,F2.FAHDSWJGMC,F2.GHQYNSRSBH,F2.GHFQYMC,
+        F2.GHFZGSWJG_DM,F2.GHFZGSWJGMC,F2.GHQYNSRSBH_1,F2.GHFQYMC_1,
+        F2.FPFS,F2.SEHJ,F2.SJCKTSE,
+        F2.FAHRQ,F2.FUHJZRQ,F2.YQCS,
+        H2.FHCS, H2.QFRQ AS FUHRQ,
+        ROW_NUMBER() OVER (PARTITION BY F2.FHXXBUUID ORDER BY H2.QFRQ DESC, H2.FUHXXBUUID) AS RN2
+        FROM FAHXX_LAST F2
+        LEFT JOIN HX_ZH.ZH_CKTS_FUHXXB H2 ON H2.FHXXBUUID = F2.FHXXBUUID
+        AND H2.FHBH IS NOT NULL
+        AND H2.FHLX_DM IS NOT NULL
+        AND H2.FHLX_DM &lt;&gt; '3'
+        AND H2.ZFBZ_1 = 'N')
+    </sql>
+
+    <sql id="hdInfo2">
+        WITH
+        FAHXX_ALL AS (
+        SELECT F1.FHXXBUUID,F1.WSBH,
+        F1.FAHDSWJG_DM,F1.FAHDSWJGMC,F1.GHQYNSRSBH,F1.GHFQYMC,
+        F1.GHFZGSWJG_DM,F1.GHFZGSWJGMC,F1.GHQYNSRSBH_1,F1.GHFQYMC_1,
+        F1.FPFS,F1.SEHJ,F1.SJCKTSE,
+        F1.QFRQ AS FAHRQ,TRUNC(NVL(H1.YQRQ_1, F1.FUHJZRQ)) AS FUHJZRQ,NVL(H1.YQCS,0) AS YQCS,
+        ROW_NUMBER() OVER (PARTITION BY F1.FHXXBUUID ORDER BY H1.YQRQ_1 DESC, H1.FUHXXBUUID) AS RN1
+        FROM HX_ZH.ZH_CKTS_FHXXB F1
+        LEFT JOIN HX_ZH.ZH_CKTS_FUHXXB H1 ON H1.FHXXBUUID = F1.FHXXBUUID
+        AND NVL(H1.ZFBZ_1,'N') = 'N'
+        AND NVL(H1.FHLX_DM,'3') = '3'
+        AND H1.FHBH IS NOT NULL
+        WHERE F1.ZFBZ_1 = 'N'
+        AND F1.GHFZGSWJG_DM LIKE CONCAT('${swjgDmPre}','%') AND F1.GHFZGSWJG_DM NOT LIKE '13302%'
+        AND F1.QFRQ>=DATE'2021-06-01'),
+        FAHXX_LAST AS (
+        SELECT FHXXBUUID,WSBH,
+        FAHDSWJG_DM,FAHDSWJGMC,GHQYNSRSBH,GHFQYMC,
+        GHFZGSWJG_DM,GHFZGSWJGMC,GHQYNSRSBH_1,GHFQYMC_1,
+        FPFS,SEHJ,SJCKTSE,
+        FAHRQ,FUHJZRQ,YQCS
+        FROM FAHXX_ALL
+        WHERE RN1=1),
+        FUHXX_ALL AS (
+        SELECT F2.FHXXBUUID,F2.WSBH,
+        F2.FAHDSWJG_DM,F2.FAHDSWJGMC,F2.GHQYNSRSBH,F2.GHFQYMC,
+        F2.GHFZGSWJG_DM,F2.GHFZGSWJGMC,F2.GHQYNSRSBH_1,F2.GHFQYMC_1,
+        F2.FPFS,F2.SEHJ,F2.SJCKTSE,
+        F2.FAHRQ,F2.FUHJZRQ,F2.YQCS,
+        H2.FHCS, H2.QFRQ AS FUHRQ,
+        ROW_NUMBER() OVER (PARTITION BY F2.FHXXBUUID ORDER BY H2.QFRQ DESC, H2.FUHXXBUUID) AS RN2
+        FROM FAHXX_LAST F2
+        LEFT JOIN HX_ZH.ZH_CKTS_FUHXXB H2 ON H2.FHXXBUUID = F2.FHXXBUUID
+        AND H2.FHBH IS NOT NULL
+        AND H2.FHLX_DM IS NOT NULL
+        AND H2.FHLX_DM &lt;&gt; '3'
+        AND H2.ZFBZ_1 = 'N')
+    </sql>
+
+    <select id="hdInfoCli" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHdInfoVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        <include refid="hdInfo1">
+            <property name="swjgDm" value="swjgDmPre"/>
+        </include>
+        SELECT COUNT(1) AS FAHNUM, SUM(SJCKTSE) AS FAHTSE,
+        COUNT(CASE WHEN FUHRQ IS NOT NULL THEN 1 ELSE NULL END) AS FUHNUM,
+        SUM(CASE WHEN FUHRQ IS NOT NULL THEN SJCKTSE ELSE 0 END) AS FUHTSE
+        FROM FUHXX_ALL
+        WHERE RN2=1
+    </select>
+
+    <select id="hdInfoSer" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHdInfoVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        <include refid="hdInfo2">
+            <property name="swjgDm" value="swjgDmPre"/>
+        </include>
+        SELECT COUNT(1) AS FAHNUM2, SUM(SJCKTSE) AS FAHTSE2,
+        COUNT(CASE WHEN FUHRQ IS NOT NULL THEN 1 ELSE NULL END) AS FUHNUM2,
+        SUM(CASE WHEN FUHRQ IS NOT NULL THEN SJCKTSE ELSE 0 END) AS FUHTSE2
+        FROM FUHXX_ALL
+        WHERE RN2=1
+    </select>
+
+    <select id="hdInfoYq" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHdInfoVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT COUNT(1) AS yqnum
+        FROM MSG_PUSH_DATA
+        WHERE BIZTYPE='函调复函' AND SJTBSJ &gt;= TRUNC(SYSDATE)
+        and SWJG_DM like CONCAT(#{swjgDmPre},'%')
+    </select>
+
+    <select id="getSubNum" resultType="int"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT DECODE(T0.YXWS, 3, 5, 11)
+        FROM TL_ADMIN.DM_SWJG T0
+        WHERE T0.SWJG_DM=#{swjgDm}
+    </select>
+
+    <select id="hdInfoCliXz" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHdInfoXzVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        <include refid="hdInfo1">
+            <property name="swjgDm" value="swjgDmPre"/>
+        </include>
+        SELECT a.*,b.swjgJc FROM (
+        SELECT SUBSTR(FAHDSWJG_DM,1,${subNum}) preDm, COUNT(1) AS FAHNUM, SUM(SJCKTSE) AS FAHTSE,
+        COUNT(CASE WHEN FUHRQ IS NOT NULL THEN 1 ELSE NULL END) AS FUHNUM,
+        SUM(CASE WHEN FUHRQ IS NOT NULL THEN SJCKTSE ELSE 0 END) AS FUHTSE
+        FROM FUHXX_ALL
+        WHERE RN2=1
+        GROUP BY SUBSTR(FAHDSWJG_DM,1,${subNum})
+        ORDER BY SUBSTR(FAHDSWJG_DM,1,${subNum})) a
+        LEFT JOIN
+        (SELECT SUBSTR(SWJG_DM ,1,${subNum}) preDm,SWJG_JC swjgJc
+        FROM TL_ADMIN.DM_SWJG WHERE SWJG_DM_SJ = #{swjgDm} ) b
+        ON a.preDm = b.preDm
+    </select>
+
+    <select id="hdInfoSerXz" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHdInfoXzVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        <include refid="hdInfo2">
+            <property name="swjgDm" value="swjgDmPre"/>
+        </include>
+        SELECT a.*,b.swjgJc FROM (
+        SELECT SUBSTR(GHFZGSWJG_DM,1,${subNum}) preDm, COUNT(1) AS FAHNUM2, SUM(SJCKTSE) AS FAHTSE2,
+        COUNT(CASE WHEN FUHRQ IS NOT NULL THEN 1 ELSE NULL END) AS FUHNUM2,
+        SUM(CASE WHEN FUHRQ IS NOT NULL THEN SJCKTSE ELSE 0 END) AS FUHTSE2
+        FROM FUHXX_ALL
+        WHERE RN2=1
+        GROUP BY SUBSTR(GHFZGSWJG_DM,1,${subNum})
+        ORDER BY SUBSTR(GHFZGSWJG_DM,1,${subNum})) a
+        LEFT JOIN
+        (SELECT SUBSTR(SWJG_DM ,1,${subNum}) preDm,SWJG_JC swjgJc
+        FROM TL_ADMIN.DM_SWJG WHERE SWJG_DM_SJ = #{swjgDm}) b
+        ON a.preDm = b.preDm
+    </select>
+
+    <select id="hdInfoYqXz" resultType="com.tl.bjts.swgl.cxfw.model.vo.cockpit.CockpitHdInfoXzVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.cockpit.CockpitDTO">
+        SELECT SUBSTR(b.SWJG_DM,1,b.YXWS) preDm,COUNT(*) yqnum FROM ZJ_BJTS.CKTS_HD_JJYQ a
+        LEFT JOIN TL_ADMIN.DM_SWJG b
+        ON SUBSTR(a.ghfzgswjg_dm,1,b.YXWS) = SUBSTR(b.SWJG_DM,1,b.YXWS)
+        GROUP BY SUBSTR(b.SWJG_DM,1,b.YXWS)
+        HAVING SUBSTR(b.SWJG_DM,1,b.YXWS) LIKE CONCAT(#{swjgDmPre},'%')
+    </select>
+</mapper>

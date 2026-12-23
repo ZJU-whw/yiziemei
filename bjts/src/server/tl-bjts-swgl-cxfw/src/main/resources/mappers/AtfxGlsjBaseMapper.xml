@@ -1,0 +1,358 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.AtfxGlsjBaseMapper">
+
+    <select id="tzListByCzrySwjgDm" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxTzListVO"
+            parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxTzListDTO">
+        select * from
+        (select
+        m.uuid as uuid,
+        m.djxh as djxh,
+        m.czry_swjg_dm as czrySwjgDm,
+        m.qy_swjg_dm as qySwjgDm,
+        m.nsrmc as nsrmc,
+        m.nsrsbh as nsrsbh,
+        m.ckhwtmsjsff_dm as ckhwtmsjsffDm,
+        m.ckhwtmsjsff_dm as ckhwtmsjsffMc,
+        m.fxqq as fxqq,
+        m.fxqz as fxqz,
+        m.sqr_dm as sqrDm,
+        m.sqr_mc as sqrMc,
+        m.sqrq as sqrq,
+        m.fxr2_dm as fxr2Dm,
+        m.fxr2_mc as fxr2Mc,
+        m.spjg as spjg,
+        m.spyj as spyj,
+        m.spr_dm as sprDm,
+        m.spr_mc as sprMc,
+        m.sprq as sprq,
+        m.tzzt as tzzt,
+        m.wcrq as wcrq,
+        m.cjr_dm as cjrDm,
+        m.cjr_mc as cjrMc,
+        m.note as note,
+        m.crtime as crtime,
+        m.uptime as uptime
+        from tl_tssh.atfx_glsj_data_tz m
+        where m.qy_swjg_dm like concat(#{czrySwjgDmLike, jdbcType=VARCHAR}, '%')
+        <if test="null != nsrmc and '' != nsrmc">
+            and m.nsrmc like '%'||#{nsrmc}||'%'
+        </if>
+        <if test="null != nsrsbh and '' != nsrsbh">
+            and m.nsrsbh like '%'||#{nsrsbh}||'%'
+        </if>
+        <if test="null != ckhwtmsjsffDm and '' != ckhwtmsjsffDm">
+            and m.ckhwtmsjsff_dm = #{ckhwtmsjsffDm}
+        </if>
+        <if test="null != tzzt and '' != tzzt">
+            and m.tzzt = #{tzzt}
+        </if>
+        <if test="null != swryMc and '' != swryMc">
+            and (m.sqr_mc = #{swryMc} or m.fxr2_mc = #{swryMc} or m.spr_mc = #{swryMc})
+        </if>
+        <choose>
+            <when test="null != orderSql and '' != orderSql">
+                order by m.uuid
+            </when>
+            <otherwise>
+                order by m.wcrq DESC NULLS FIRST, m.sprq DESC NULLS FIRST, m.sqrq DESC
+            </otherwise>
+        </choose>
+        )  t
+        <if test="null != orderSql and '' != orderSql">
+            order by ${orderSql}
+        </if>
+    </select>
+
+    <select id="baseQycxList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.atfx.AtfxBaseQycxListDTO"
+        resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxBaseQycxListVO">
+        select
+            nvl(shxyno, nsrdjno) as nsrsbh,
+            nsrmc,
+            jsmode,
+            swjgdm,
+            djxh_js as djxhJs
+        from tl_tssh.GLXT_BB_SHXT_DJXX
+        where 1=1
+            and nvl(zx_flag, 'N') = 'N'
+            and (shxyno = #{nsrsbh, jdbcType=VARCHAR}
+                or nsrdjno = #{nsrsbh, jdbcType=VARCHAR})
+            <if test="qxdm != null and qxdm!=''">
+                and swjgdm  like  #{qxdm}||'%'
+            </if>
+        order by nsrsbh
+    </select>
+
+    <select id="queryCzryList" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxBaseCzryListVO">
+        select
+            CZRY_DM as czryDm,
+            CZRY_MC as czryMc,
+            SWJG_DM as swjgDm
+        from tl_admin.sys_user s
+        where 1=1
+            and qybz = '1' and CZRY_DM != #{czryDm}
+            <if test="null != swjgDm and '' != swjgDm">
+                and swjg_dm = #{swjgDm, jdbcType=VARCHAR}
+            </if>
+            <if test="null != gtfxryDm and '' != gtfxryDm">
+                and CZRY_DM = #{gtfxryDm, jdbcType=VARCHAR}
+            </if>
+            and exists (select 1 from tl_admin.sys_role_perm a ,tl_admin.sys_user_role b
+            where a.rolecode=b.rolecode and a.percode in('M_ATFXTZ','F_ATFXTZ:SP') and b.czyid=s.id)
+        order by CZRY_DM
+    </select>
+
+    <select id="queryQyjbxxMeta" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxQyjbxxMetaVO">
+        select
+            m.djxh,
+            m.nsrmc,
+            m.nsrsbh,
+            m.shxydm,
+            m.hgqy_dm as hgqyDm,
+            m.djzclx_dm as djzclxDm,
+            m.cktsqylx_dm as cktsqylxDm,
+            m.ckhwtmsjsff_dm as ckhwtmsjsffDm,
+            m.scjydz,
+            m.zcdz,
+            m.jyfw,
+            TO_CHAR(m.djrq, 'YYYY-MM-DD') as djrq,
+            TO_CHAR(m.barq, 'YYYY-MM-DD') as barq,
+            m.nsrzt_dm as nsrztDm,
+            m.fddbrsfzjhm,
+            m.fddbrsfzjlx_dm as fddbrsfzjlxDm,
+            m.fddbrxm,
+            m.cwfzrsfzjhm,
+            m.cwfzrsfzjzl_dm as cwfzrsfzjzlDm,
+            m.cwfzrxm,
+            m.cyrs,
+            TO_CHAR(jjq.scckrq, 'YYYY-MM-DD') as scckrq,
+            TO_CHAR(jjq.sctssbrq, 'YYYY-MM-DD') as sctssbrq
+        from tl_tssh.atfx_jc_ys_nsrjcxx m
+        left join atfx_jc_jg_qyscck jjq on m.djxh = jjq.djxh
+        where
+            m.djxh = #{djxh, jdbcType=VARCHAR}
+    </select>
+
+    <select id="queryQyjbxxFlgldj" resultType="string">
+        select
+            tb.kznr
+        from
+            (
+                select
+                    m.kznr
+                from tl_tssh.atfx_jc_ys_flglxx m
+                where
+                    m.djxh = #{djxh, jdbcType=VARCHAR}
+                    and m.yxqq &lt;= sysdate
+                order by m.yxqq desc, m.uuid
+            ) tb
+        where
+            rownum &lt;=1
+    </select>
+
+    <select id="queryQyjbxxYbnsrrdsj" resultType="string">
+        select
+            TO_CHAR(tb.yxqq, 'YYYY-MM-DD') as yxqqStr
+        from
+            (
+                select
+                    m.yxqq
+                from tl_tssh.atfx_jc_ys_nsrzgrd m
+                where
+                    m.djxh = #{djxh, jdbcType=VARCHAR}
+                    and m.nsrzglx_dm in ('201', '202', '203')
+                    and m.yxqq &lt;= sysdate
+                order by m.yxqq asc, m.rdpzuuid
+            ) tb
+        where
+            rownum &lt;=1
+    </select>
+
+    <sql id="where_jcxxBgjl">
+        m.djxh = #{djxh, jdbcType=VARCHAR}
+        <if test="null != bgxmDmList and bgxmDmList.size > 0">
+            and m.bgxm_dm in
+            <foreach collection="bgxmDmList" item="item" open="(" close=")" separator=", ">
+                #{item, jdbcType=VARCHAR}
+            </foreach>
+        </if>
+    </sql>
+
+    <select id="queryJcxxBgjlCount" resultType="int">
+        select
+            count(1)
+        from tl_tssh.atfx_jc_ys_jcxxbgjl m
+        where
+            <include refid="where_jcxxBgjl" />
+    </select>
+
+    <select id="queryJcxxBgjlList" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxQyjbxxBgjlBaseVO">
+        select
+            m.bgdjmxuuid,
+            m.djxh,
+            m.bgxm_dm as bgxmDm,
+            m.bgxmmc,
+            m.bgqnr,
+            m.bghnr,
+            TO_CHAR(m.lrrq, 'YYYY-MM-DD HH24:MI:SS') as lrrq
+        from tl_tssh.atfx_jc_ys_jcxxbgjl m
+        where
+            <include refid="where_jcxxBgjl" />
+        order by m.lrrq desc, m.bgdjmxuuid
+    </select>
+
+    <select id="queryJcxxFlgldjList" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxQyjbxxLsjlFlgldjVO">
+        select
+            m.uuid,
+            m.djxh,
+            m.kznr,
+            TO_CHAR(m.yxqq, 'YYYY-MM-DD') as yxqq,
+            TO_CHAR(m.yxqz, 'YYYY-MM-DD') as yxqz
+        from tl_tssh.atfx_jc_ys_flglxx m
+        where m.djxh = #{djxh, jdbcType=VARCHAR}
+        order by m.yxqq desc, m.uuid
+    </select>
+
+    <select id="queryJcxxQyrdList" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxQyjbxxLsjlQyrdVO" >
+        select
+            m.rdpzuuid,
+            m.djxh,
+            m.nsrzglx_dm as nsrzglxDm,
+            m.nsrzglxmc,
+            TO_CHAR(m.yxqq, 'YYYY-MM-DD') as yxqq,
+            TO_CHAR(m.yxqz, 'YYYY-MM-DD') as yxqz
+        from tl_tssh.atfx_jc_ys_nsrzgrd m
+        where m.djxh = #{djxh, jdbcType=VARCHAR}
+        order by m.yxqq desc, m.rdpzuuid
+    </select>
+
+    <sql id="where_queryJcxxGdxx">
+        m.djxh = #{djxh, jdbcType=VARCHAR}
+    </sql>
+
+    <select id="queryJcxxGdxxCount" resultType="int">
+        select
+            count(m.uuid)
+        from tl_tssh.atfx_jc_ys_gdxx m
+        where
+            <include refid="where_queryJcxxGdxx" />
+    </select>
+
+    <select id="queryJcxxGdxxList" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxQyjbxxGdxxVO">
+        select
+            m.uuid,
+            m.djxh,
+            m.tzfhhhrmc,
+            m.tzbl,
+            m.tzfhhhrzjhm,
+            m.tzfhhhrzjzl_dm as tzfhhhrzjzlDm,
+            m.gjhdqsz_dm as gjhdqszDm,
+            nvl(b.ckgb_mc,m.gjhdqsz_dm) as gjhdqszMc,
+            m.tzfjjxz_dm as tzfjjxzDm,
+            m.tzfjjxz_dm as tzfjjxzMc
+        from tl_tssh.atfx_jc_ys_gdxx m
+        left join jcfx_dm_ckgb b on m.gjhdqsz_dm=b.ckgb_dm
+        where
+            <include refid="where_queryJcxxGdxx" />
+        order by m.tzbl DESC NULLS LAST
+    </select>
+
+    <sql id="where_queryJcxxSygl">
+        m.djxh = #{djxh, jdbcType=VARCHAR}
+    </sql>
+
+    <select id="queryJcxxSyglCount" resultType="int">
+        select
+            count(1)
+        from tl_tssh.atfx_jc_jg_glqyxx m
+        where
+            <include refid="where_queryJcxxSygl" />
+    </select>
+
+    <select id="queryJcxxSyglList" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxQyjbxxSyglVO">
+        select
+            m.djxh,
+            m.glqy_nsrsbh as glqyNsrsbh,
+            m.glqy_shxydm as glqyShxydm,
+            m.glqy_nsrmc as glqyNsrmc,
+            m.glqy_djjg_dm as glqyDjjgDm,
+            TO_CHAR(m.glqy_djrq, 'YYYY-MM-DD') as glqyDjrq,
+            TO_CHAR(m.glqy_ybnsrrdrq, 'YYYY-MM-DD') as glqyYbnsrrdrq,
+            TO_CHAR(m.glqy_barq, 'YYYY-MM-DD') as glqyBarq,
+            m.glqy_nsrzt_dm as glqyNsrztDm,
+            TO_CHAR(m.glqy_bachrq, 'YYYY-MM-DD') as glqyBachrq,
+            TO_CHAR(m.glqy_zxrq, 'YYYY-MM-DD')as glqyZxrq,
+            m.glgx_jh as gllxDm,
+            m.glqy_flgldj as glqyFlgldj
+        from tl_tssh.atfx_jc_jg_glqyxx m
+        where
+            <include refid="where_queryJcxxSygl" />
+        order by m.glqy_nsrsbh
+    </select>
+
+    <sql id="where_queryJcxxJcla">
+        m.djxh = #{djxh, jdbcType=VARCHAR}
+    </sql>
+
+    <select id="queryJcxxJclaCount" resultType="int">
+        select
+            count(1)
+        from tl_tssh.atfx_qt_ys_jichaxx m
+        where
+            <include refid="where_queryJcxxJcla" />
+    </select>
+
+    <select id="queryJcxxJclaList" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxQyjbxxJclaVO">
+        select
+            m.jcajxxuuid,
+            m.djxh,
+            m.nsrsbh,
+            m.nsrmc,
+            m.jcajbh,
+            m.ajmc,
+            TO_CHAR(m.lasqrq, 'YYYY-MM-DD') as lasqrq,
+            TO_CHAR(m.larq, 'YYYY-MM-DD') as larq,
+            TO_CHAR(m.jarq, 'YYYY-MM-DD') as jarq,
+            TO_CHAR(m.jcssqjq, 'YYYY-MM-DD') as jcssqjq,
+            TO_CHAR(m.jcssqjz, 'YYYY-MM-DD') as jcssqjz,
+            m.ajjczt_dm as ajjcztDm,
+            m.sxsswfxw,
+            m.xafxjlayj
+        from tl_tssh.atfx_qt_ys_jichaxx m
+        where
+            <include refid="where_queryJcxxJcla" />
+        order by m.larq desc, m.jcajxxuuid
+    </select>
+
+    <sql id="where_queryJcxxXzcf">
+        m.djxh = #{djxh, jdbcType=VARCHAR}
+    </sql>
+
+    <select id="queryJcxxXzcfCount" resultType="int">
+        select
+            count(1)
+        from tl_tssh.atfx_qt_ys_xzcfxx m
+        where
+            <include refid="where_queryJcxxXzcf" />
+    </select>
+
+    <select id="queryJcxxXzcfList" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxQyjbxxXzcfVO">
+        select
+            m.swxzcfjdsuuid,
+            m.sswfxwdjuuid,
+            m.djxh,
+            m.sjlx,
+            m.wh,
+            TO_CHAR(m.wszzrq, 'YYYY-MM-DD') as wszzrq,
+            m.wfss,
+            m.wfsd,
+            m.swxzcfyj,
+            m.cfjd,
+            m.yjfkje
+        from tl_tssh.atfx_qt_ys_xzcfxx m
+        where
+            <include refid="where_queryJcxxXzcf" />
+        order by m.wszzrq desc, m.swxzcfjdsuuid
+    </select>
+
+</mapper>

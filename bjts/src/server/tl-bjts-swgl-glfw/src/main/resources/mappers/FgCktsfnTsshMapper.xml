@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.FgCktsfnTsshMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.FgCktsfnTssh" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="PZXH_CKTS" property="pzxhCkts" jdbcType="VARCHAR" />
+    <id column="ZSXM_DM" property="zsxmDm" jdbcType="VARCHAR" />
+    <id column="SJLY" property="sjly" jdbcType="CHAR" />
+    <result column="YT_AMT" property="ytAmt" jdbcType="DECIMAL" />
+    <result column="SB_YM" property="sbYm" jdbcType="VARCHAR" />
+    <result column="SB_PC" property="sbPc" jdbcType="VARCHAR" />
+    <result column="QYHGDM" property="qyhgdm" jdbcType="VARCHAR" />
+    <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR" />
+    <result column="NSRMC" property="nsrmc" jdbcType="VARCHAR" />
+    <result column="YZHYY_CODE" property="yzhyyCode" jdbcType="VARCHAR" />
+    <result column="YZH_REASON" property="yzhReason" jdbcType="VARCHAR" />
+    <result column="NOTE" property="note" jdbcType="VARCHAR" />
+    <result column="XYZ_FLAG" property="xyzFlag" jdbcType="CHAR" />
+    <result column="XYZ_DATE" property="xyzDate" jdbcType="TIMESTAMP" />
+    <result column="XH_FLAG" property="xhFlag" jdbcType="CHAR" />
+    <result column="XH_DATE" property="xhDate" jdbcType="TIMESTAMP" />
+    <result column="SWJG_DM" property="swjgDm" jdbcType="VARCHAR" />
+    <result column="UUID" property="uuid" jdbcType="VARCHAR" />
+    <result column="OP_DATE" property="opDate" jdbcType="TIMESTAMP" />
+    <result column="SJTB_DATE" property="sjtbDate" jdbcType="TIMESTAMP" />
+    <result column="DZJG" property="dzjg" jdbcType="CHAR" />
+  </resultMap>
+</mapper>

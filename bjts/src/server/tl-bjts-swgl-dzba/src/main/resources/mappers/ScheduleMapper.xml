@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.ScheduleMapper">
+    <!--  根据登记序号获取纳税人备案登记信息 -->
+    <select id="getEdocApplyByDjxh" parameterType="string" resultType="com.tl.bjts.swgl.dzba.model.bo.NsrxxEdocApplyBO">
+        <![CDATA[
+        SELECT
+          nvl(djxx.shxyno, djxx.nsrdjno) as nsrsbh,
+          ea.result
+        FROM ${dbUserTssh}glxt_bb_shxt_djxx djxx
+        LEFT JOIN ${dbUserAdmin}edoc_apply ea ON ((ea.nsrsbh = djxx.nsrdjno OR ea.nsrsbh = djxx.shxyno) and ea.result = '2')
+        WHERE djxx.djxh_js = #{djxh} and  nvl(ZX_FLAG,'N') <> 'Y'
+        ]]>
+    </select>
+
+    <!-- 定义一个resultMap用于CktsTyYwblxxBO -->
+    <resultMap id="CktsTyYwblxxResultMap" type="com.tl.bjts.swgl.dzba.model.bo.CktsTyYwblxxBO">
+        <!-- 映射其他字段 -->
+        <result property="djxh" column="djxh"/>
+        <result property="lcswsxDm" column="lcswsxDm"/>
+        <result property="sbywzl" column="sbywzl"/>
+        <result property="ssq" column="ssq"/>
+        <result property="sbpc" column="sbpc"/>
+        <result property="zfbz" column="zfbz"/>
+        <result property="lcslid" column="lcslid"/>
+        <result property="sbnypc" column="sbnypc"/>
+        <!-- 映射时间字段，这里数据库字段类型为TIMESTAMP -->
+        <result property="zfrq" column="zfrq" javaType="java.sql.Timestamp"/>
+        <result property="qdsj" column="qdsj" javaType="java.sql.Timestamp"/>
+
+    </resultMap>
+
+    <!--  获取纳税人的在处理时间之内的业务办理信息列表 -->
+    <select id="listCktsTyYwblxx" resultMap="CktsTyYwblxxResultMap">
+        WITH RankedData AS (
+            SELECT
+                djxh,
+                lcswsx_dm as lcswsxDm,
+                ssq,
+                SUBSTR('000' || NVL(sbpc, '001'), -3, 3) AS sbpc,
+                decode(ffbz,'Y','N', NVL(zfbz_1, 'N'))  AS zfbz,
+                zfrq_1 AS zfrq,
+                qdsj,
+                lcslid,
+                <!-- 根据登记序号+所属时期+申报批次分组然后取启动时间最大的数据  -->
+                ROW_NUMBER() OVER (PARTITION BY djxh, ssq, sbpc ORDER BY qdsj DESC NULLS LAST) AS rn
+            FROM hx_ckts.ckts_ty_ywblxx
+            WHERE
+                lcswsx_dm in ('LCSXA081039001', 'LCSXA081038001')
+              AND zlclcslid = lcslid
+              AND DYSLTZSJ IS NOT NULL
+              AND NVL(xgrq, lrrq) BETWEEN #{dealTimeLast} AND #{dealTimeCur}
+        )
+        SELECT
+            djxh,
+            lcswsxDm,
+            (case when lcswsxDm = 'LCSXA081039001' then 'A0301001' else 'A0305001' end) as sbywzl,
+            ssq,
+            sbpc,
+            zfbz,
+            zfrq,
+            qdsj,
+            lcslid,
+           (ssq || '-' || sbpc) as sbnypc
+        FROM RankedData
+        WHERE rn = 1
+    </select>
+
+</mapper>

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.bayw.SbDzbaDlckzmsqbMapper" >
+
+
+  <!--    精细查询过滤条件    -->
+  <sql id="selectFilterPart" >
+    <if test='package_sql!= null  and package_sql !="" '>
+      <![CDATA[
+	            ${package_sql}
+	       ]]>
+    </if>
+  </sql>
+
+
+  <select id="selectHisMx" resultType="map" parameterType="map">
+    SELECT a.*,b.SBPC,b.CKTSZMBH,b.WTFNSRMC,
+    case when b.wtfshxydm is null then b.wtfnsrsbh else b.wtfshxydm end as wtfnsrsbh ,b.SBBH_1
+    from  HX_CKTS.CKTS_ZM_DLCK_JGMXB a inner join HX_CKTS.CKTS_ZM_DLCK_JGB b on a.zbuuid = b.uuid
+    WHERE  a.LCSLID=#{lcslid}
+    <include refid="selectFilterPart" />
+    ORDER by
+    <if test='sortname__ != null and sortname__ != ""'>
+      ${sortname__}
+      <if test='sortorder__ != null and sortorder__ != ""'>
+        ${sortorder__}
+      </if>
+      ,
+    </if>
+    a.sbxh
+  </select>
+
+  <select id="selectHisMxStat" resultType="map" parameterType="map">
+    select count(*) as reccount__, sum(CKSL) as sl, sum(CJZJ) as je_laj_yb,
+            sum(RMBLAJ) as je_laj_rmb,
+            sum(MYLAJ) as je_laj_usd
+    from HX_CKTS.CKTS_ZM_DLCK_JGB  b,HX_CKTS.CKTS_ZM_DLCK_JGMXB  a
+    WHERE  b.LCSLID=#{lcslid} and a.zbuuid=b.uuid
+    <include refid="selectFilterPart" />
+  </select>
+
+
+  <!-- 代理出口货物证明申请历史查询-->
+  <select id="selectSbmxls" parameterType="java.util.Map" resultType="java.util.Map">
+    select t.ssq,t.sbpc,t.tbrq_1,t.sbbh_1,t.wtfshxydm,t.wtfnsrsbh,t.wtfnsrmc,
+        s.xh_4,s.sbxh,s.ckbgdh,s.ckrq_1,s.myfs_dm,s.cksp_dm,s.ckspmc,s.hgjldwmc,s.cksl,s.hbzm_dm,s.cjzj,s.mylaj,s.rmblaj,s.wtdlckhth,s.wtckhwzmbh,s.bz,
+        s.ckshhxdh,t.kjbz,t.kjrq,t.cktszmbh,t.zfbz_1,t.zfrq_1
+    from HX_CKTS.CKTS_ZM_DLCK_JGB t
+    inner join HX_CKTS.CKTS_ZM_DLCK_JGMXB s on s.zbuuid=t.uuid
+    where  t.DJXH=#{djxh}
+    <include refid="selectFilterPart" />
+    <include refid="selectSpecialFilterPart" />
+    order by
+    <if test='sortname__ != null and sortname__ != ""'>
+      ${sortname__}
+      <if test='sortorder__ != null and sortorder__ != ""'>
+        ${sortorder__}
+      </if>
+      ,
+    </if>
+    t.djxh
+  </select>
+
+  <!--  代理出口货物证明申请历史查询合计 -->
+  <select id="selectSbmxlsStat" parameterType="java.util.Map" resultType="java.util.Map">
+    select  count(*) as reccount__,
+      sum(s.cksl) as cksl,
+      sum(s.mylaj) as mylaj,
+      sum(s.rmblaj) as rmblaj,
+      sum(s.cjzj) as cjzj
+    from HX_CKTS.CKTS_ZM_DLCK_JGB t
+    inner join HX_CKTS.CKTS_ZM_DLCK_JGMXB s on s.zbuuid=t.uuid
+    where  t.DJXH=#{djxh}
+    <include refid="selectFilterPart" />
+    <include refid="selectSpecialFilterPart" />
+  </select>
+
+  <!--    历史特殊过滤条件    -->
+  <sql id="selectSpecialFilterPart" >
+    <if test='query_sssqStart != null and query_sssqStart != ""'>
+      <![CDATA[
+   	    and ssq >= #{query_sssqStart}
+   	  ]]>
+    </if>
+    <if test='query_sssqEnd != null and query_sssqEnd != ""'>
+      <![CDATA[
+   	    and ssq <= #{query_sssqEnd}
+   	  ]]>
+    </if>
+    <if test='query_sbpc != null and query_sbpc != ""'>
+      and SBPC = #{query_sbpc}
+    </if>
+    <if test='query_rqStart != null'>
+      and tbrq_1  &gt;= #{query_rqStart}
+    </if>
+    <if test='query_rqEnd != null'>
+      and tbrq_1  &lt; #{query_rqEnd}
+    </if>
+    <if test='query_rqStart != null'>
+      and ckrq_1  &gt;= #{query_rq2Start}
+    </if>
+    <if test='query_rqEnd != null'>
+      and ckrq_1  &lt; #{query_rq2End}
+    </if>
+  </sql>
+
+
+</mapper>

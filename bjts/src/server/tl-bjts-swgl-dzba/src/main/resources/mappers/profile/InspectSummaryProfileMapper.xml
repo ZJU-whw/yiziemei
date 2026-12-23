@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.InspectSummaryProfileMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.InspectSummaryProfile">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="NSRSBH" jdbcType="VARCHAR" property="nsrsbh" />
+    <result column="SWJGDM" jdbcType="VARCHAR" property="swjgdm" />
+    <result column="QYLX" jdbcType="CHAR" property="qylx" />
+    <result column="YEAR" jdbcType="CHAR" property="year" />
+    <result column="BGD_COUNT" jdbcType="DECIMAL" property="bgdCount" />
+    <result column="SBPC_COUNT" jdbcType="DECIMAL" property="sbpcCount" />
+    <result column="JE_TOTAL" jdbcType="DECIMAL" property="jeTotal" />
+    <result column="SE_TOTAL" jdbcType="DECIMAL" property="seTotal" />
+    <result column="QYGM" jdbcType="VARCHAR" property="qygm" />
+    <result column="CJSJ" jdbcType="TIMESTAMP" property="cjsj" />
+    <result column="XGSJ" jdbcType="TIMESTAMP" property="xgsj" />
+    <result column="NOTE" jdbcType="VARCHAR" property="note" />
+  </resultMap>
+</mapper>

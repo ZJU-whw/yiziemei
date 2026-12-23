@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.scmdts.SbMdtsLslvYsfwFwsyMapper" >
+
+  <!--    精细查询过滤条件    -->
+  <sql id="selectFilterPart" >
+    <if test='package_sql!= null  and package_sql !="" '>
+      <![CDATA[
+	            ${package_sql}
+	       ]]>
+    </if>
+  </sql>
+
+
+  <select id="selectHisMx" resultType="map" parameterType="map">
+    SELECT * from HX_CKTS.CKTS_SB_MDT_SYYK_JGB
+    <where>
+      <if test="useDSS != null and useDSS!='' ">
+        <choose>
+          <when test='useDSS == "Y" '>
+            djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+          </when>
+          <otherwise>
+            lcslid=#{lcslid,jdbcType=VARCHAR}
+          </otherwise>
+        </choose>
+      </if>
+      <if test="useDSS == null or useDSS =='' ">
+        lcslid=#{lcslid,jdbcType=VARCHAR}
+      </if>
+    </where>
+    <include refid="selectFilterPart" />
+    ORDER by
+    <if test='sortname__ != null and sortname__ != ""'>
+      ${sortname__}
+      <if test='sortorder__ != null and sortorder__ != ""'>
+        ${sortorder__}
+      </if>
+      ,
+    </if>
+    sbxh
+  </select>
+
+  <select id="selectHisMxStat" resultType="map" parameterType="map">
+    select count(*) as reccount__, sum(SKJERMB) as mdtxse_lw,
+        sum(LJYSYYKMY) as je_sklj_usd, sum(LJYSYYKRMB) as je_sklj_rmb
+    from HX_CKTS.CKTS_SB_MDT_SYYK_JGB
+    <where>
+      <if test="useDSS != null and useDSS!='' ">
+        <choose>
+          <when test='useDSS == "Y" '>
+            djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+          </when>
+          <otherwise>
+            lcslid=#{lcslid,jdbcType=VARCHAR}
+          </otherwise>
+        </choose>
+      </if>
+      <if test="useDSS == null or useDSS =='' ">
+        lcslid=#{lcslid,jdbcType=VARCHAR}
+      </if>
+    </where>
+    <include refid="selectFilterPart" />
+  </select>
+
+    <select id="selectLslvYswfFwsyLjData" resultType="java.util.Map"  parameterType="map">
+      select sum(t.skjemy) as skjemy, sum(t.skjermb) as skjermb
+        from hx_ckts.ckts_sb_mdt_syyk_jgb t
+       where t.djxh=#{djxh} and t.hth=#{hth}
+         and exists (select 1 from hx_ckts.ckts_sb_mdt_yfsj_jgb s where s.djxh=t.djxh and s.ssq=t.ssq and s.hth=t.hth
+                        union all
+                       select 1 from hx_ckts.ckts_sb_mdt_yfsj_gcb s where s.djxh=t.djxh and s.ssq=t.ssq and s.hth=t.hth)
+    </select>
+</mapper>

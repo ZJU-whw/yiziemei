@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.innerfile.InnerFileCommonMapper">
+    <!--    查询序列值(oracle)  -->
+    <select id="selectCurvalue" resultType="long" parameterType="string">
+        select curvalue from sys_sequence
+        where tblname = #{tblname,jdbcType=VARCHAR}
+    </select>
+    <!--    插入序列数据(oracle)    -->
+    <insert id="insert">
+        insert into sys_sequence (tblname, curvalue)
+        values (#{tblname,jdbcType=VARCHAR}, #{curvalue,jdbcType=BIGINT})
+    </insert>
+
+    <!--   将序列值更新为下一个值(oracle)    -->
+    <update id="updateToNextVal">
+        update sys_sequence
+        set curvalue = #{curvalue,jdbcType=BIGINT} + 1
+        where tblname = #{tblname,jdbcType=VARCHAR} and curvalue = #{curvalue,jdbcType=BIGINT}
+    </update>
+
+
+    <!--  根据税号查询纳税人电子档案号  -->
+    <select id="getNsdzdahByNsrsbh" resultType="long">
+        select nsrdzdah
+        from gs_dj_cktmsdab
+        where nsrsbh = #{nsrsbh,jdbcType=VARCHAR}
+    </select>
+
+</mapper>

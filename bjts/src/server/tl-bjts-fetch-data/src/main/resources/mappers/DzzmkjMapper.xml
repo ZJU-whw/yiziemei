@@ -1,0 +1,528 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.fetch.data.dao.DzzmkjMapper">
+
+    <!-- 代理出口证明（主表） -->
+    <select id="dlckzmMainSelect" parameterType="map" resultType="map" >
+
+        select t.uuid as "uuid", t.cktszmbh as "bh", t.ssq as "sbny",t.sbpc as "sbpc",t.wtfnsrmc as "wtqymc",t.lcslid,
+        case when t.wtfshxydm is null then t.wtfnsrsbh else t.wtfshxydm end as "wtqysh",
+        '' as "wthgqydm",kjr_dm as "cjr", to_char(t.kjrq,'yyyy-mm-dd') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy-mm-dd') as "fssj"
+        from hx_ckts.ckts_zm_dlck_jgb t
+        where t.djxh = #{djxh}
+        <if test='query_zmbh != null and query_zmbh != ""'>
+            and t.cktszmbh = #{query_zmbh}
+        </if>
+        <if test='query_sbnyq != null and query_sbnyq != ""'>
+            <![CDATA[
+            and t.ssq >= #{query_sbnyq}
+            ]]>
+        </if>
+        <if test='query_sbnyz != null and query_sbnyz != ""'>
+            <![CDATA[
+            and t.ssq <= #{query_sbnyz}
+            ]]>
+        </if>
+        <if test='query_value != null and query_value != ""'>
+            and (t.wtfshxydm = #{query_value} or t.wtfnsrsbh = #{query_value})
+        </if>
+        <if test='query_qymc != null and query_qymc != ""'>
+            and t.wtfnsrmc like '%' || #{query_qymc} || '%'
+        </if>
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.lrrq desc
+
+    </select>
+    <!-- 代理出口证明（主表）根据uuid 查询数据  -->
+    <select id="dlckzmMainOneSelect" parameterType="map" resultType="map" >
+        select  t.uuid as "uuid", t.cktszmbh as "bh", t.ssq as "sbny",t.sbpc as "sbpc",t.wtfnsrmc as "wtqymc",t.lcslid,
+        case when t.wtfshxydm is null then t.wtfnsrsbh else t.wtfshxydm end as "wtqysh",
+                '' as "wthgqydm",kjr_dm as "cjr", to_char(t.kjrq,'yyyy"年"mm"月"dd"日"') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy"年"mm"月"dd"日"') as "fssj",
+                kjr_dm as "cj_user",to_char(t.kjrq,'yyyy-MM-dd hh:mm:ss') as "cj_date"
+        from hx_ckts.ckts_zm_dlck_jgb t
+        where t.uuid = #{uuid}
+    </select>
+    <!-- 代理出口证明（子表） -->
+    <select id="dlckzmSubSelect" parameterType="map" resultType="map" >
+        select t.xh_4 as "xh", t.ckbgdh as "hgbgdh", to_char(t.ckrq_1,'yyyy-MM-dd') as "ckrq", t.myfs_dm || dm.jgfsmc as "myxzmc",t.cksp_dm as "spdm", t.ckspmc as "spmc",
+        t.hgjldwmc as "jldw",t.cksl as "sl", t.hbzm_dm as "hbzldm", t.mylaj as "mylaj", t.wtdlckhth as "wthth"
+        from hx_ckts.ckts_zm_dlck_jgmxb t left join HX_DM_ZDY.DM_CKTS_HGJGFS dm on dm.jgfs_dm=t.myfs_dm
+        where t.zbuuid = #{uuid}
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.xh_4
+    </select>
+
+    <!-- 代理进口证明（主表） -->
+    <select id="dljkzmMainSelect" parameterType="map" resultType="map" >
+
+        select t.uuid as "uuid", t.cktszmbh as "bh", t.ssq as "sbny",t.sbpc as "sbpc",t.wtfnsrmc as "wtqymc",
+        t.wtfnsrsbh as "wtqysh",
+        '' as "wthgqydm",kjr_dm as "cjr", to_char(t.kjrq,'yyyy-mm-dd') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy-mm-dd') as "fssj"
+        from hx_ckts.ckts_zm_dljk_jgb t
+        where t.djxh = #{djxh}
+        <if test='query_zmbh != null and query_zmbh != ""'>
+            and t.cktszmbh = #{query_zmbh}
+        </if>
+        <if test='query_sbnyq != null and query_sbnyq != ""'>
+            <![CDATA[
+            and t.ssq >= #{query_sbnyq}
+            ]]>
+        </if>
+        <if test='query_sbnyz != null and query_sbnyz != ""'>
+            <![CDATA[
+            and t.ssq <= #{query_sbnyz}
+            ]]>
+        </if>
+        <if test='query_value != null and query_value != ""'>
+            and t.wtfnsrsbh = #{query_value}
+        </if>
+        <if test='query_qymc != null and query_qymc != ""'>
+            and t.wtfnsrmc like '%' || #{query_qymc} || '%'
+        </if>
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.lrrq desc
+    </select>
+    <!-- 代理进口证明（主表）根据uuid 查询数据  -->
+    <select id="dljkzmMainOneSelect" parameterType="map" resultType="map" >
+        select t.uuid as "uuid", t.cktszmbh as "bh", t.ssq as "sbny",t.sbpc as "sbpc",t.wtfnsrmc as "wtqymc",
+        t.wtfnsrsbh as "wtqysh",
+        '' as "wthgqydm",kjr_dm as "cjr", to_char(t.kjrq,'yyyy-mm-dd') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy-mm-dd') as "fssj"
+        from hx_ckts.ckts_zm_dljk_jgb t
+        where t.uuid = #{uuid}
+    </select>
+    <!-- 代理进口证明（子表） -->
+    <select id="dljkzmSubSelect" parameterType="map" resultType="map" >
+        select t.xh_4 as "xh", t.jkbgdh as "hgbgdh",
+        t.wtdljkhth as "wthth", jljgszch as "szch",bz as "bz"
+        from  hx_ckts.ckts_zm_dljk_jgmxb t
+        where t.zbuuid = #{uuid}
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.xh_4
+    </select>
+
+
+    <!-- 委托出口货物证明（主表） -->
+    <select id="wtckhwzmMainSelect" parameterType="map" resultType="map" >
+        select t.uuid as "uuid", t.wtckhwzmbh as "bh", t.ssq as "sbny",t.sbpc as "sbpc",t.stfmc as "wtqymc",
+        case when t.stfshxydm is null then t.stfnsrsbh else t.stfshxydm end as "wtqysh",
+        '' as "wthgqydm",kjr_dm as "cjr", to_char(t.kjrq,'yyyy-mm-dd') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy-mm-dd') as "fssj"
+        from hx_ckts.ckts_zm_wtck_jgb t
+        where t.djxh = #{djxh}
+        <if test='query_zmbh != null and query_zmbh != ""'>
+            and t.wtckhwzmbh = #{query_zmbh}
+        </if>
+        <if test='query_sbnyq != null and query_sbnyq != ""'>
+            <![CDATA[
+            and t.ssq >= #{query_sbnyq}
+             ]]>
+        </if>
+        <if test='query_sbnyz != null and query_sbnyz != ""'>
+            <![CDATA[
+            and t.ssq <= #{query_sbnyz}
+             ]]>
+        </if>
+        <if test='query_value != null and query_value != ""'>
+            and (t.stfshxydm = #{query_value} or t.stfnsrsbh = #{query_value})
+        </if>
+        <if test='query_qymc != null and query_qymc != ""'>
+            and t.stfmc like '%' || #{query_qymc} || '%'
+        </if>
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.kjrq desc
+    </select>
+
+    <!-- 委托出口货物证明（主表）根据uuid 查询数据  -->
+    <select id="wtckhwzmMainOneSelect" parameterType="map" resultType="map" >
+        select t.uuid as "uuid", t.wtckhwzmbh as "bh", t.ssq as "sbny",t.sbpc as "sbpc",t.stfmc as "wtqymc",
+        case when t.stfshxydm is null then t.stfnsrsbh else t.stfshxydm end as "wtqysh",
+                '' as "wthgqydm", kjr_dm as "cjr", to_char(t.kjrq,'yyyy"年"mm"月"dd"日"') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy"年"mm"月"dd"日"') as "fssj",
+                kjr_dm as "cj_user",to_char(t.kjrq,'yyyy-MM-dd hh:mm:ss') as "cj_date"
+        from hx_ckts.ckts_zm_wtck_jgb t
+        where t.uuid = #{uuid}
+    </select>
+
+    <!-- 委托出口货物证明（子表） -->
+    <select id="wtckhwzmSubSelect" parameterType="map" resultType="map" >
+        select t.xh_4 as "xh", t.ckbgdh as "hgbgdh", t.cksp_dm as "spdm", t.ckspmc as "spmc",
+               t.hbzm_dm as "bzdm", t.rmblaj as "cke", t.dlckxyh as "dlxyh",t.bz as "bz"
+        from hx_ckts.ckts_zm_wtck_jgmxb t
+        where t.zbuuid = #{uuid}
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.xh_4
+    </select>
+
+    <!-- 出口转内销证明（主表） -->
+    <select id="ckznxzmMainSelect" parameterType="map" resultType="map" >
+        select t.uuid as "uuid", t.cktszmbh as "bh", t.ssq as "sbny",t.sbpc as "sbpc",t.znxyy as "znxyy",t.lcslid,
+        kjr_dm as "cjr", to_char(t.kjrq,'yyyy-MM-dd') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy-MM-dd') as "fssj"
+        from hx_ckts.ckts_zm_ckhwznx_jgb t
+        where t.djxh = #{djxh}
+        <if test='query_zmbh != null and query_zmbh != ""'>
+            and t.cktszmbh = #{query_zmbh}
+        </if>
+        <if test='query_sbnyq != null and query_sbnyq != ""'>
+            <![CDATA[
+            and t.ssq >= #{query_sbnyq}
+             ]]>
+        </if>
+        <if test='query_sbnyz != null and query_sbnyz != ""'>
+            <![CDATA[
+            and t.ssq <= #{query_sbnyz}
+             ]]>
+        </if>
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.kjrq desc
+    </select>
+
+    <!-- 出口转内销证明（主表）根据uuid 查询数据  -->
+    <select id="ckznxzmMainOneSelect" parameterType="map" resultType="map" >
+        select t.uuid as "uuid", t.cktszmbh as "bh", t.ssq as "sbny",t.lcslid,
+                nvl(t.znxyy,x.znxyy) as "znxyy",
+                kjr_dm as "cjr", to_char(t.kjrq,'yyyy"年"mm"月"dd"日"') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy"年"mm"月"dd"日"') as "fssj",
+                 kjr_dm as "cj_user",to_char(t.kjrq,'yyyy-MM-dd hh:mm:ss') as "cj_date"
+        from hx_ckts.ckts_zm_ckhwznx_jgb t
+        left join hx_ckts.ckts_zm_ckhwznx_jgmxb x on  x.zbuuid=t.uuid
+        where t.uuid = #{uuid}
+    </select>
+
+    <!-- 出口转内销证明（子表） -->
+    <select id="ckznxzmSubSelect" parameterType="map" resultType="map" >
+        select t.xh_4 as "xh", t.xhpzh as "xhfph", to_char(t.nxkprq,'yyyy-MM-dd') as "kprq",t.cksp_dm as "spdm", t.ckspmc as "spmc",
+                hgjldwmc as "jldw", t.nxsl as "nxsl",round(t.ghje/t.ghsl,2) as "dj", t.ghje as "ghje", t.ghzssl as "ghslv", t.ghzsse as "ghse", t.yghpzh as "yghfph",t.bz as "bz"
+        from hx_ckts.ckts_zm_ckhwznx_jgmxb t
+        where  t.zbuuid = #{uuid}
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.xh_4
+    </select>
+
+    <!-- 出口转内销证明统计（子表） -->
+    <select id="ckznxzmSubTotalSelect" parameterType="map" resultType="map" >
+        select sum(t.nxsl) as "nxsl_total", sum(t.ghje) as "ghje_total",  sum(t.ghzsse) as "ghse_total"
+        from hx_ckts.ckts_zm_ckhwznx_jgmxb t
+        where t.zbuuid = #{uuid}
+    </select>
+
+    <!-- 来料加工免税证明（主表） -->
+    <select id="lljgmszmMainSelect" parameterType="map" resultType="map" >
+        select t.uuid as "uuid", t.lljgmszmbh as "bh", t.ssq as "sbny",
+        t.sbpc as "sbpc",
+        t.tsswjg_dm_1 as "scdwswjg",t.stfmc as "scdwmc", t.stfnsrsbh as "scdwsh",
+        kjr_dm as "cjr", to_char(t.kjrq,'yyyy-MM-dd') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy-MM-dd') as "fssj"
+        from hx_ckts.ckts_zm_lljg_jgb t
+        where t.djxh = #{djxh}
+        <if test='query_zmbh != null and query_zmbh != ""'>
+            and t.lljgmszmbh = #{query_zmbh}
+        </if>
+        <if test='query_sbnyq != null and query_sbnyq != ""'>
+            <![CDATA[
+            and t.ssq >= #{query_sbnyq}
+             ]]>
+        </if>
+        <if test='query_sbnyz != null and query_sbnyz != ""'>
+            <![CDATA[
+            and t.ssq <= #{query_sbnyz}
+             ]]>
+        </if>
+        <if test='query_scdwsh != null and query_scdwsh != ""'>
+            and t.stfnsrsbh like '%' || #{query_scdwsh} || '%'
+        </if>
+        <if test='query_scdwmc != null and query_scdwmc != ""'>
+            and t.stfmc like '%' || #{query_scdwmc} || '%'
+        </if>
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.kjrq desc
+    </select>
+
+    <!-- 来料加工免税证明（主表）根据uuid 查询数据  -->
+    <select id="lljgmszmMainOneSelect" parameterType="map" resultType="map" >
+        select t.uuid as "uuid", t.lljgmszmbh as "bh", t.ssq as "sbny",t.tsswjg_dm_1 as "scdwswjg",t.stfmc as "scdwmc", t.stfnsrsbh as "scdwsh",
+                kjr_dm as "cjr", to_char(t.kjrq,'yyyy"年"mm"月"dd"日"') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy"年"mm"月"dd"日"') as "fssj",
+                 kjr_dm as "cj_user",to_char(t.kjrq,'yyyy-MM-dd hh:mm:ss') as "cj_date"
+        from hx_ckts.ckts_zm_lljg_jgb t
+        where t.uuid = #{uuid}
+    </select>
+
+    <!-- 来料加工免税证明（子表） -->
+    <select id="lljgmszmSubSelect" parameterType="map" resultType="map" >
+        select t.xh_4 as "xh", t.jgffphm as "jgffph", t.ykfphwmc as "fphwmc", t.ykfphwdw as "jldw",
+                t.ykfphwsl as "sl", t.jgfje as "jgfje", t.lljgszch as "lldjch",t.bz as "bz"
+        from hx_ckts.ckts_zm_lljg_jgmxb t
+        where t.zbuuid = #{uuid}
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.xh_4
+    </select>
+
+    <!-- 准予免税购进出口卷烟证明（主表） -->
+    <select id="msgjckyyzmMainSelect" parameterType="map" resultType="map" >
+        select t.uuid as "uuid", t.zymsgjckjyzmbh as "bh", t.ssq as "sbny",t.sbpc as "sbpc",
+        t.tsswjg_dm_1 as "ghqyswjg",
+        case when t.jyscqyshxydm is null then t.jyscqynsrsbh else t.jyscqyshxydm end as "ghqysh",
+        t.jyscqymc as "ghqymc",
+        kjr_dm as "cjr", to_char(t.kjrq,'yyyy-MM-dd') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy-MM-dd') as "fssj"
+        from hx_ckts.ckts_zm_zymsgjjy_jgb t
+        where t.djxh = #{djxh}
+        <if test='query_zmbh != null and query_zmbh != ""'>
+            and t.zymsgjckjyzmbh #{query_zmbh}
+        </if>
+        <if test='query_sbnyq != null and query_sbnyq != ""'>
+            <![CDATA[
+            and t.ssq >= #{query_sbnyq}
+             ]]>
+        </if>
+        <if test='query_sbnyz != null and query_sbnyz != ""'>
+            <![CDATA[
+            and t.ssq <= #{query_sbnyz}
+             ]]>
+        </if>
+        <if test='query_ghqysh != null and query_ghqysh != ""'>
+            and (t.jyscqyshxydm like '%' || #{query_ghqysh} || '%'
+              or t.jyscqynsrsbh like '%' || #{query_ghqysh} || '%')
+        </if>
+        <if test='query_ghqymc != null and query_ghqymc != ""'>
+            and t.jyscqymc like '%' || #{query_ghqymc} || '%'
+        </if>
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.kjrq desc
+    </select>
+
+    <!--  准予免税购进出口卷烟证明（主表）根据uuid 查询数据  -->
+    <select id="msgjckyyzmMainOneSelect" parameterType="map" resultType="map" >
+        select t.uuid as "uuid", t.zymsgjckjyzmbh as "bh", t.ssq as "sbny",t.sbpc as "sbpc",
+        t.tsswjg_dm_1 as "ghqyswjg",
+        case when t.jyscqyshxydm is null then t.jyscqynsrsbh else t.jyscqyshxydm end as "ghqysh",
+        t.jyscqymc as "ghqymc",
+                kjr_dm as "cjr", to_char(t.kjrq,'yyyy"年"mm"月"dd"日"') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy"年"mm"月"dd"日"') as "fssj",
+                 kjr_dm as "cj_user",to_char(t.cj_date,'yyyy-MM-dd hh:mm:ss') as "cj_date"
+        from hx_ckts.ckts_zm_zymsgjjy_jgb t
+         where t.uuid = #{uuid}
+    </select>
+
+    <!-- 准予免税购进出口卷烟证明（子表） -->
+    <select id="msgjckyyzmSubSelect" parameterType="map" resultType="map" >
+        select t.xh_4 as "xh", t.jysp_dm as "spdm", t.jymc_1 as "spmc", t.jyph as "ph",
+               t.jldwmc as "jldw",t.sl as "sl", t.dj as "dj", t.ykjzmzjysl as "jnyksl", t.ckjyjhsl as "jnjhsl", t.tsswjg_dm_1 as "zsjgdm"
+        from hx_ckts.ckts_zm_zymsgjjy_jgmxb t
+        where t.zbuuid = #{uuid}
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.xh_4
+    </select>
+
+    <!-- 出口卷烟已免税证明（主表） -->
+    <select id="ckjyymszmMainSelect" parameterType="map" resultType="map" >
+        select t.uuid as "uuid", t.ckjyymszmbh as "bh", t.ssq as "sbny",t.sbpc as "sbpc",
+        t.tsswjg_dm_1 as "ckqyswjg",
+        case when t.jyckqyshxydm is null then t.jyckqynsrsbh else t.jyckqyshxydm end as "ckqysh",
+        t.jyckqymc as "ckqymc",
+        kjr_dm as "cjr", to_char(t.kjrq,'yyyy-MM-dd') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy-MM-dd') as "fssj"
+        from hx_ckts.ckts_zm_ckjyymszm_jgb t
+        where t.djxh = #{djxh}
+        <if test='query_zmbh != null and query_zmbh != ""'>
+            and t.ckjyymszmbh = #{query_zmbh}
+        </if>
+        <if test='query_sbnyq != null and query_sbnyq != ""'>
+            <![CDATA[
+            and t.ssq >= #{query_sbnyq}
+             ]]>
+        </if>
+        <if test='query_sbnyz != null and query_sbnyz != ""'>
+            <![CDATA[
+            and t.ssq <= #{query_sbnyz}
+             ]]>
+        </if>
+        <if test='query_ckqysh != null and query_ckqysh != ""'>
+            and (t.jyckqyshxydm like '%' || #{query_ckqysh} || '%'
+            or t.jyckqynsrsbh like '%' || #{query_ckqysh} || '%')
+        </if>
+        <if test='query_ckqymc != null and query_ckqymc != ""'>
+            and t.jyckqymc like '%' || #{query_ckqymc} || '%'
+        </if>
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.kjrq desc
+    </select>
+
+    <!--  出口卷烟已免税证明（主表）根据uuid 查询数据  -->
+    <select id="ckjyymszmMainOneSelect" parameterType="map" resultType="map" >
+        select t.uuid as "uuid", t.ckjyymszmbh as "bh", t.ssq as "sbny",t.sbpc as "sbpc",
+        t.tsswjg_dm_1 as "ckqyswjg",
+        case when t.jyckqyshxydm is null then t.jyckqynsrsbh else t.jyckqyshxydm end as "ckqysh",
+        t.jyckqymc as "ckqymc",
+                kjr_dm as "cjr", to_char(t.kjrq,'yyyy"年"mm"月"dd"日"') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy"年"mm"月"dd"日"') as "fssj",
+                  kjr_dm as "cj_user",to_char(t.cj_date,'yyyy-MM-dd hh:mm:ss') as "cj_date"
+        from hx_ckts.ckts_zm_ckjyymszm_jgb t
+        where t.uuid = #{uuid}
+    </select>
+
+    <!-- 出口卷烟已免税证明（子表） -->
+    <select id="ckjyymszmSubSelect" parameterType="map" resultType="map" >
+        select t.xh_4 as "xh", t.jysp_dm as "spdm", t.jymc_1 as "spmc", t.jyph as "ph",t.jldwmc as "jldw",t.sl as "sl", t.dj as "dj",
+                t.zjje_2 as "zj",t.zzs_se_dw as "zzs_dwse", t.zzs_se as "zzs_zj", t.xfs_se_dw as "xfs_dwse", t.xfs_se as "xfs_zj",
+                t.zymsgjckjyzmbh as "zmbh", t.fphm as "fphm", t.tsswjg_dm_1 as "zsjgdm"
+        from hx_ckts.ckts_zm_ckjyymszm_jgmxb t
+        where t.zbuuid = #{uuid}
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.xh_4
+    </select>
+
+    <!-- 退运补税证明（主表） -->
+    <select id="tybszmMainSelect" parameterType="map" resultType="map" >
+        select t.uuid as "uuid", t.cktszmbh as "bh", t.ssq as "sbny", t.sbpc as "sbpc",
+        s.hggqkamc as "hggbmc", t.ckbgdh as "hgbgdh", to_char(t.ckrq_1,'yyyy-MM-dd') as "ckrq", t.ckfph as "fphm",
+                t.cksp_dm as "spdm", t.ckspmc as "spmc", t.hgjldwmc as "jldw", t.cksl as "sl", t.yjsje as "yjsje",
+                t.tysl as "tysl", t.tyjsje as "thjsje", t.ytsl_1 as "ytslv", t.ysbmdtse as "ymdtse", t.ycjmdtse as "cjmdt", t.cjssq as "cjny",
+                t.ybzzse_1 as "ybzzse", t.ybxfse_1 as "ybxfs", t.ybzzse_1+t.ybxfse_1 as "hjse",  t.jkshm as "jkshm", to_char(t.rkrq,'yyyy-MM-dd') as "rkrq",
+        kjr_dm as "cjr", to_char(t.kjrq,'yyyy-MM-dd') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy-MM-dd') as "fssj"
+        from hx_ckts.ckts_zm_tyybswts_jgb t, hx_dm_qg.dm_gy_hggqka s
+         where  t.hggqka_dm = s.hggqka_dm and t.djxh = #{djxh}
+        <if test='query_zmbh != null and query_zmbh != ""'>
+            and t.cktszmbh = #{query_zmbh}
+        </if>
+        <if test='query_sbnyq != null and query_sbnyq != ""'>
+            <![CDATA[
+            and t.ssq >= #{query_sbnyq}
+             ]]>
+        </if>
+        <if test='query_sbnyz != null and query_sbnyz != ""'>
+            <![CDATA[
+            and t.ssq <= #{query_sbnyz}
+             ]]>
+        </if>
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        t.kjrq desc
+    </select>
+
+    <!--  退运补税证明（主表）根据uuid 查询数据  -->
+    <select id="tybszmMainOneSelect" parameterType="map" resultType="map" >
+        select t.uuid as "uuid", t.cktszmbh as "bh", t.ssq as "sbny", t.sbpc as "sbpc",
+                s.hggqkamc as "hggbmc", t.ckbgdh as "hgbgdh", to_char(t.ckrq_1,'yyyy-MM-dd') as "ckrq", t.ckfph as "fphm",
+                t.cksp_dm as "spdm", t.ckspmc as "spmc", t.hgjldwmc as "jldw", t.cksl as "sl", t.yjsje as "yjsje",
+                t.tysl as "tysl", t.tyjsje as "thjsje", t.ytsl_1 as "ytslv", t.ysbmdtse as "ymdtse", t.ycjmdtse as "cjmdt", t.cjssq as "cjny",
+                t.ybzzse_1 as "ybzzse", t.ybxfse_1 as "ybxfs", t.ybzzse_1+t.ybxfse_1 as "hjse",  t.jkshm as "jkshm", to_char(t.rkrq,'yyyy-MM-dd') as "rkrq",
+                kjr_dm as "cjr", to_char(t.kjrq,'yyyy"年"mm"月"dd"日"') as "cjsj", '' as "fsr", to_char(t.kjrq,'yyyy"年"mm"月"dd"日"') as "fssj",
+                kjr_dm as "cj_user",to_char(t.kjrq,'yyyy-MM-dd hh:mm:ss') as "cj_date"
+        from hx_ckts.ckts_zm_tyybswts_jgb t, hx_dm_qg.dm_gy_hggqka s
+         where  t.hggqka_dm = s.hggqka_dm and t.uuid = #{uuid}
+    </select>
+
+    <select id="selectFsr" resultType="java.lang.String">
+        Select rysfmc from (
+        Select q.rysfmc,
+        Row_number() over(order by t.gzxid desc) as RN
+        From zj_mh.mh_lsrwxx t, hx_qx.dm_qx_swrysf q
+        Where t.lcslid=#{lcslid}
+        And t.gwmc='出口退税_复审岗'
+        And t.rwstatus='07'
+        And t.xndbrdm=q.swrysf_dm
+        ) PT
+        Where PT.RN=1
+    </select>
+
+    <select id="selectCjrmc" resultType="java.lang.String">
+        select swryxm from hx_dm_zdy.dm_gy_swry where swry_dm=#{cjr}
+    </select>
+
+</mapper>

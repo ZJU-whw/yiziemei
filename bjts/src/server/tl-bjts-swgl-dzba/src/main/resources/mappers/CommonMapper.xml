@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.CommonMapper">
+
+    <!--  根据税号查询纳税人信息  -->
+    <select id="getNsrxxByNsrsbh" resultType="com.tl.bjts.swgl.dzba.model.domain.Nsrxx">
+        <![CDATA[
+        select COALESCE(trim(shxyno),nsrdjno) as nsrsbh,shxyno,nsrmc,qyhgdm,djxx.swjgdm,jsmode as tsjsfs,swjg.swjg_jc as swjgjc,swjg.swjg_mc swjgmc,
+                COALESCE(zg,swjg_jc) as zg,nvl(to_char(djxh_js),cpcode) as djxh,djxx.flglcd as gllb
+        from  ${dbUserTssh}glxt_bb_shxt_djxx djxx left join ${dbUserAdmin}dm_swjg swjg on (djxx.swjgdm = swjg.swjg_dm)
+        where (nsrdjno = #{nsrsbh,jdbcType=VARCHAR} or shxyno = #{nsrsbh,jdbcType=VARCHAR})
+        and   nvl(ZX_FLAG,'N') <> 'Y' and rownum = 1
+        ]]>
+    </select>
+
+    <!--  根据税号查询纳税人信息  -->
+    <select id="getNsrxxByNsrsbhV2" resultType="com.tl.bjts.swgl.dzba.model.domain.Nsrxx">
+        select COALESCE(trim(shxyno),nsrdjno) as nsrsbh,shxyno,nsrmc,qyhgdm,djxx.swjgdm,jsmode as tsjsfs,swjg.swjg_jc as swjgjc,swjg.swjg_mc swjgmc,
+               COALESCE(zg,swjg_jc) as zg,nvl(to_char(djxh_js),cpcode) as djxh,djxx.flglcd as gllb,zx_flag as zxFlag
+        from  ${dbUserTssh}glxt_bb_shxt_djxx djxx left join ${dbUserAdmin}dm_swjg swjg on (djxx.swjgdm = swjg.swjg_dm)
+        where (nsrdjno = #{nsrsbh,jdbcType=VARCHAR} or shxyno = #{nsrsbh,jdbcType=VARCHAR}) and rownum = 1
+    </select>
+
+    <!--  根据企业标识(纳税人识别号或海关代码)查询纳税人信息  -->
+    <select id="getNsrxxByQybs" resultType="com.tl.bjts.swgl.dzba.model.domain.Nsrxx">
+        <![CDATA[
+        select COALESCE(trim(shxyno),nsrdjno) as nsrsbh,shxyno,nsrmc,qyhgdm,swjgdm,jsmode as tsjsfs,flglcd,flglcd as gllb,address_jy as jydz,
+                bsy as lxr,bsy_tel as lxrDh,nvl(to_char(djxh_js),cpcode) as djxh,qylx
+        from  ${dbUserTssh}glxt_bb_shxt_djxx djxx
+        where (nsrdjno = #{qybs,jdbcType=VARCHAR} or shxyno = #{qybs,jdbcType=VARCHAR} or qyhgdm =  #{qybs,jdbcType=VARCHAR} )
+         and nvl(ZX_FLAG,'N') <> 'Y'    ]]>
+            <if test="swjgDm != null and swjgDm!=''">
+                and djxx.swjgdm like  #{swjgDm,jdbcType=VARCHAR}||'%'
+            </if>
+             and rownum = 1
+
+    </select>
+
+    <!--  根据电子档案号+申报业务种类+所属时期+申报批次获取申报id -->
+    <select id="getSbidBySssqSbpc" resultType="long">
+       select id from (
+            select id
+            from ${dbUserBjts}sb_sbxx_hz
+            where nsrdzdah = #{nsrdzdah}
+                 and sbywb_dm = #{sbywbDm,jdbcType=VARCHAR} and sssq = #{sssq,jdbcType=VARCHAR} and sbpc = #{sbpc,jdbcType=VARCHAR}
+                 and sbzt_dm like '3%'
+                  order by sbrq desc)
+       where  rownum = 1
+    </select>
+
+    <!--  根据纳税人识别号查询纳税人电子档案号 -->
+    <select id="getNsrdzdahByNsrsbh" resultType="java.math.BigDecimal" >
+        select nsrdzdah from ${dbUserBjts}gs_dj_cktmsdab
+        where (nsrsbh = #{nsrsbh,jdbcType=VARCHAR} or shxyno = #{nsrsbh,jdbcType=VARCHAR} or nsrdjno = #{nsrsbh,jdbcType=VARCHAR})
+              and rownum = 1
+    </select>
+
+    <!--  根据纳税人识别号查询纳税人电子档案号 -->
+    <select id="getDjxhByNsrsbh" resultType="string" >
+        select cpcode as djxh from ${dbUserBjts}gs_dj_cktmsdab
+        where (nsrsbh = #{nsrsbh,jdbcType=VARCHAR} or shxyno = #{nsrsbh,jdbcType=VARCHAR} or nsrdjno = #{nsrsbh,jdbcType=VARCHAR})
+        and rownum = 1
+    </select>
+
+    <!--  获取单证类型索引范围模板（备案任务生成目录索引用）：
+          排除货物运输代理资料(0310)——该类型仅核查场景使用，不得进入备案任务的目录要求，
+          否则每个新备案任务都会多一条0310索引行并随备案任务推送到企业端 -->
+    <select id="indexRangeTemplateList" resultType="com.tl.bjts.swgl.dzba.model.domain.CatalogIndexRange">
+         select substr(code,2,1) as dzdl,code as edocType,need_flag as edocFlag
+         from dm_catalog t
+         where length(code) =4 and qybj = 'Y'
+                and t.code != '0310'
+                and not exists (select 1 from dm_catalog_swjg pt
+                                 where t.code = pt.code and length(pt.code)=4 and pt.qybj = 'Y' and pt.swjgdm = #{swjgdm,jdbcType=VARCHAR})
+         union all
+         select substr(code,2,1) as dzdl,code as edocType,need_flag as edocFlag
+         from dm_catalog_swjg t
+         where length(code)=4 and qybj = 'Y' and swjgdm = #{swjgdm,jdbcType=VARCHAR}
+                and t.code != '0310'
+    </select>
+
+    <!--  获取备案目录字典表 -->
+    <select id="dmCatalogList" resultType="com.tl.bjts.swgl.dzba.model.domain.DmCatalog">
+        select * from (
+            select code ,name,pcode,showorder
+            from dm_catalog t
+             where qybj = 'Y' and not exists (select 1 from dm_catalog_swjg pt where t.code = pt.code and pt.qybj = 'Y'  and pt.swjgdm = #{swjgdm,jdbcType=VARCHAR} )
+            union all
+             select code ,name,pcode,showorder
+             from dm_catalog_swjg t
+             where qybj = 'Y'  and swjgdm = #{swjgdm,jdbcType=VARCHAR}  ) t
+        order by t.showorder
+    </select>
+
+    <!--  获取单证类型字典（4位或6位） -->
+    <select id="listDzxxDict" resultType="com.tl.bjts.swgl.dzba.model.vo.dzzs.DzzsDzxxVO">
+        select code as dzdm,name as dzmc,pcode
+        from dm_catalog
+        where (length(code) = 4 or length(code) = 6) and qybj = 'Y'
+        order by code
+    </select>
+
+    <select id="getDzlxNameByCode" resultType="string">
+        select name
+        from dm_catalog t
+        where qybj = 'Y' and code = #{code,jdbcType=VARCHAR}
+    </select>
+
+    <!--  获取数据库时间  -->
+    <select id="getCurrentTime" resultType="date">
+        SELECT SYSDATE FROM DUAL
+    </select>
+
+    <!--  获取数据库时间  -->
+    <select id="getCurrentTimeStr" resultType="string">
+         select to_char(sysdate,'yyyy-mm-dd hh24:mi:ss') from dual
+    </select>
+
+    <select id="getCurrentTimeMillis" resultType="java.lang.Long">
+        select  ((SYSDATE - TO_DATE('1970-1-1 8', 'YYYY-MM-DD HH24')) * 86400000 + TO_NUMBER(TO_CHAR(SYSTIMESTAMP(3), 'FF'))) from dual
+    </select>
+
+    <!--  根据税务机关代码查询税务机关信息 -->
+    <select id="selectSwjgByDm" resultType="com.tl.bjts.swgl.dzba.model.vo.common.SwjgInfo">
+           select swjg_dm as swjgDm,swjg_mc as swjgMc,swjg_jc as swjgJc,nvl(dispsx,swjg_jc) as swjgSx
+            from dm_swjg
+            where swjg_dm =#{swjgDm,jdbcType=VARCHAR}
+    </select>
+
+    <!--  根据国别代码查询国别名称  -->
+    <select id="getGbNameByCode"  resultType="string">
+        select gb_name from dm_gbcode where gb_code = #{gbCode,jdbcType=VARCHAR}
+    </select>
+
+    <!--  根据字典类型和字典代码查询字典名称  -->
+    <select id="getDnameByDtypeAndDcode"  resultType="string">
+        select dname from sys_dict
+        where dtype = #{dtype,jdbcType=VARCHAR} and dcode = #{dcode,jdbcType=VARCHAR}
+    </select>
+
+    <!--  根据税号和税务机关代码获取纳税人信息  -->
+    <select id="nsrxxList" resultType="com.tl.bjts.swgl.dzba.model.vo.common.NsrxxListVO">
+        <![CDATA[
+        select COALESCE(trim(shxyno),nsrdjno) as nsrsbh,nsrmc,(COALESCE(trim(shxyno),nsrdjno) || ' ' || nsrmc) as nsrxx, qyhgdm
+        from  ${dbUserTssh}glxt_bb_shxt_djxx djxx
+        where (nsrdjno like '%' || #{qybs,jdbcType=VARCHAR} || '%'
+          or shxyno like '%' ||  #{qybs,jdbcType=VARCHAR} || '%'
+          or qyhgdm like '%' ||  #{qybs,jdbcType=VARCHAR} || '%'
+          or nsrmc like '%' ||  #{qybs,jdbcType=VARCHAR} || '%' )
+        and djxx.swjgdm like  #{swjgDm,jdbcType=VARCHAR} || '%' and rownum <= 10
+         ]]>
+    </select>
+
+
+    <!--  根据上级税务机关代码查询退税税务机关信息 -->
+    <select id="selectSwjgBySjDm" resultType="com.tl.bjts.swgl.dzba.model.vo.common.SwjgInfo">
+        select swjg_dm as swjgDm,swjg_mc as swjgMc,swjg_jc as swjgJc,nvl(dispsx,swjg_jc) as swjgSx
+        from dm_swjg
+        where swjg_dm_sj =#{swjgDm,jdbcType=VARCHAR} and qybz = 'Y' and tsjg_bz = '1' order by swjg_dm
+    </select>
+
+    <!--  根据税务机关代码查询税务机关信息 -->
+    <select id="selectSwjgBySwjgdm" resultType="com.tl.bjts.swgl.dzba.model.vo.common.SwjgInfo">
+        select swjg_dm as swjgDm,swjg_mc as swjgMc,swjg_jc as swjgJc,nvl(dispsx,swjg_jc) as swjgSx
+        from dm_swjg
+        where swjg_dm =#{swjgDm,jdbcType=VARCHAR} and qybz = 'Y'  and rownum = 1
+    </select>
+
+    <!--  获取税务机关树 -->
+    <select id="swjgdmTree" resultType="com.tl.bjts.swgl.dzba.model.vo.common.SwjgInfo">
+        select swjg_dm as swjgDm,swjg_mc as swjgMc,swjg_jc as swjgJc,nvl(dispsx,swjg_jc) as swjgSx, swjg_dm_sj as swjgDmSj
+        from dm_swjg
+        where swjg_dm like #{swjgDm,jdbcType=VARCHAR} || '%' and qybz = 'Y'
+        <if test="tsjgBz != null and tsjgBz!=''">
+            and tsjg_bz = #{tsjgBz,jdbcType=CHAR}
+        </if>
+        order by swjg_dm
+    </select>
+
+    <!--  根据操作人员代码获取联系电话 -->
+    <select id="getCzryLxdh" resultType="string">
+        select lxrdh
+        from  sys_user
+        where czry_dm = #{czryDm,jdbcType=VARCHAR}
+    </select>
+
+    <!--  更新操作人员联系电话 -->
+    <update id="updateCzryLxdh" >
+        update sys_user
+        set lxrdh = #{lxrdh,jdbcType=VARCHAR}
+        where czry_dm = #{czryDm,jdbcType=VARCHAR}
+    </update>
+
+    <!--  获取单证类型字典（4位或6位） -->
+    <select id="listDzxxByCode" resultType="com.tl.bjts.swgl.dzba.model.vo.dzzs.DzzsDzxxVO">
+        select code as dzdm,name as dzmc,pcode
+        from dm_catalog
+        where code in
+        <foreach collection="list" item="value" index="index" open="(" close=")" separator=",">
+            #{value}
+        </foreach>
+        order by code
+    </select>
+
+    <!-- 保存金三系统中用户的登记信息 -->
+    <insert id="saveShxtDjxx" parameterType="com.tl.bjts.swgl.dzba.model.bo.ShxtDjxxBO">
+        INSERT INTO ${dbUserTssh}glxt_bb_shxt_djxx(
+            SWJGDM,
+            ZGSWJGDM,
+            CPCODE,
+            DJXH_JS,
+            QYHGDM,
+            NSRDJNO,
+            SHXYNO,
+            NSRMC,
+            ADDRESS_ZC,
+            ADDRESS_JY,
+            BSY,
+            BSY_NO,
+            BSY_TEL,
+            BSY2,
+            BSY2_NO,
+            BSY2_TEL,
+            JSMODE,
+            QYLX,
+            DJZCLX_JS,
+            FLGLCD,
+            NSXYDJ_JS,
+            HYDM,
+            BKNAME,
+            ACCNO,
+            YSFW,
+            YSFWCODE,
+            YSFS,
+            YFSJFW,
+            WZHQY,
+            SDQQY,
+            YFJG,
+            WZFQY,
+            WZFQY13,
+            SQ_DATE,
+            ZX_FLAG,
+            ZX_DATE,
+            NSRZT_JS,
+            FIRST_SB_YM,
+            SWDJ_DATE,
+            YBNSR_DATE,
+            FRDB_MC,
+            FRDB_ZJLX,
+            FRDB_ZJHM,
+            JDXZ_DM,
+            ZGSWSKFJ_DM
+          )
+          values (
+            #{swjgdm,jdbcType=VARCHAR},
+            #{zgswjgdm,jdbcType=VARCHAR},
+            #{cpcode,jdbcType=VARCHAR},
+            #{djxhJs},
+            #{qyhgdm,jdbcType=VARCHAR},
+            #{nsrdjno,jdbcType=VARCHAR},
+            #{shxyno,jdbcType=VARCHAR},
+            #{nsrmc,jdbcType=VARCHAR},
+            #{addressZc,jdbcType=VARCHAR},
+            #{addressJy,jdbcType=VARCHAR},
+            #{bsy,jdbcType=VARCHAR},
+            #{bsyNo,jdbcType=VARCHAR},
+            #{bsyTel,jdbcType=VARCHAR},
+            #{bsy2,jdbcType=VARCHAR},
+            #{bsy2No,jdbcType=VARCHAR},
+            #{bsy2Tel,jdbcType=VARCHAR},
+            #{jsmode,jdbcType=VARCHAR},
+            #{qylx,jdbcType=VARCHAR},
+            #{djzclxJs,jdbcType=VARCHAR},
+            #{flglcd,jdbcType=VARCHAR},
+            #{nsxydjJs,jdbcType=VARCHAR},
+            #{hydm,jdbcType=VARCHAR},
+            #{bkname,jdbcType=VARCHAR},
+            #{accno,jdbcType=VARCHAR},
+            #{ysfw,jdbcType=VARCHAR},
+            #{ysfwcode,jdbcType=VARCHAR},
+            #{ysfs,jdbcType=VARCHAR},
+            #{yfsjfw,jdbcType=VARCHAR},
+            #{wzhqy,jdbcType=VARCHAR},
+            #{sdqqy,jdbcType=VARCHAR},
+            #{yfjg,jdbcType=VARCHAR},
+            #{wzfqy,jdbcType=VARCHAR},
+            #{wzfqy13,jdbcType=VARCHAR},
+            #{sqDate,jdbcType=DATE},
+            #{zxFlag,jdbcType=VARCHAR},
+            #{zxDate,jdbcType=DATE},
+            #{nsrztJs,jdbcType=VARCHAR},
+            #{firstSbYm,jdbcType=VARCHAR},
+            #{swdjDate,jdbcType=DATE},
+            #{ybnsrDate,jdbcType=DATE},
+            #{frdbMc,jdbcType=VARCHAR},
+            #{frdbZjlx,jdbcType=VARCHAR},
+            #{frdbZjhm,jdbcType=VARCHAR},
+            #{jdxzDm,jdbcType=VARCHAR},
+            #{zgswskfjDm,jdbcType=VARCHAR}
+     )
+    </insert>
+
+</mapper>

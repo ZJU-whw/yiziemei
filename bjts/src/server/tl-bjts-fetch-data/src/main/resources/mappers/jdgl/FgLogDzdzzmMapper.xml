@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.jdgl.FgLogDzdzzmMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.fetch.data.model.jdgl.domain.FgLogDzdzzm" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" property="id" jdbcType="DECIMAL" />
+    <result column="QYHGDM" property="qyhgdm" jdbcType="VARCHAR" />
+    <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR" />
+    <result column="NSRMC" property="nsrmc" jdbcType="VARCHAR" />
+    <result column="SWJG_DM" property="swjgDm" jdbcType="VARCHAR" />
+    <result column="CPCODE" property="cpcode" jdbcType="VARCHAR" />
+    <result column="ZMBH" property="zmbh" jdbcType="VARCHAR" />
+    <result column="DZLX" property="dzlx" jdbcType="VARCHAR" />
+    <result column="SBYM" property="sbym" jdbcType="VARCHAR" />
+    <result column="SBPC" property="sbpc" jdbcType="VARCHAR" />
+    <result column="ZCDYRQ" property="zcdyrq" jdbcType="DATE" />
+    <result column="BDCS" property="bdcs" jdbcType="DECIMAL" />
+    <result column="BDRQ" property="bdrq" jdbcType="DATE" />
+    <result column="ZFBZ" property="zfbz" jdbcType="CHAR" />
+    <result column="ZFRQ" property="zfrq" jdbcType="DATE" />
+    <result column="ZFR" property="zfr" jdbcType="VARCHAR" />
+    <result column="CJRQ" property="cjrq" jdbcType="DATE" />
+    <result column="CJR" property="cjr" jdbcType="VARCHAR" />
+    <result column="QYLX" property="qylx" jdbcType="CHAR" />
+  </resultMap>
+</mapper>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.FgBlqyInfoMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.FgBlqyInfo" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" property="id" jdbcType="DECIMAL" />
+    <result column="QYHGDM" property="qyhgdm" jdbcType="VARCHAR" />
+    <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR" />
+    <result column="SJLX" property="sjlx" jdbcType="VARCHAR" />
+    <result column="BLXXNR" property="blxxnr" jdbcType="VARCHAR" />
+    <result column="LRR" property="lrr" jdbcType="VARCHAR" />
+    <result column="LRRQ" property="lrrq" jdbcType="TIMESTAMP" />
+    <result column="SWJG_DM" property="swjgDm" jdbcType="VARCHAR" />
+    <result column="NSR_SWJG_DM" property="nsrSwjgDm" jdbcType="VARCHAR" />
+    <result column="FXJB" property="fxjb" jdbcType="VARCHAR" />
+    <result column="FXMS" property="fxms" jdbcType="VARCHAR" />
+    <result column="RQQ" property="rqq" jdbcType="TIMESTAMP" />
+    <result column="RQZ" property="rqz" jdbcType="DATE" />
+    <result column="YXBZ" property="yxbz" jdbcType="CHAR" />
+    <result column="BZ" property="bz" jdbcType="VARCHAR" />
+  </resultMap>
+</mapper>

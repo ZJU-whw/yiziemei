@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.qtyw.SbOtherBothYqsbMapper" >
+
+    <!-- 延期申报 -->
+    <select id="selectHisMx" resultType="map" parameterType="map">
+        SELECT * from HX_CKTS.CKTS_SB_CKTMSYQSBB_JGB
+        WHERE  LCSLID=#{lcslid}
+        ORDER by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        sbxh
+    </select>
+
+    <select id="selectHisMxStat" resultType="hashmap" parameterType="map" >
+        select count(*) as reccount__
+        from HX_CKTS.CKTS_SB_CKTMSYQSBB_JGB
+        where LCSLID = #{lcslid}
+    </select>
+
+    <!-- 出口已使用过的设备退税申报历史查询 -->
+    <select id="selectSbmxls" parameterType="java.util.Map" resultType="java.util.Map">
+        select t.ssq,t.sbpc,t.sbxh,t.ysygdsbmc,t.ckbgdh,t.dlckhwzmhm,t.ckrq_1,t.cksp_dm,t.sbhgspmc,t.tsl,
+        t.ysygdsbpzhm,t.kprq,t.jsje,t.zssl,t.se,t.sbyz,t.ysynx,t.ytljzje,t.sbzyjz,t.tse,t.bz,
+        t.byblbz,t.bytsbz,t.chbz
+        from HX_CKTS.CKTS_SB_YS_SBMX_JGB t
+        where  DJXH=#{djxh}
+        <include refid="selectFilterPart" />
+        <include refid="selectSpecialFilterPart" />
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        djxh
+    </select>
+
+    <!--    精细查询过滤条件    -->
+    <sql id="selectFilterPart" >
+        <if test='package_sql!= null  and package_sql !="" '>
+            <![CDATA[
+	            ${package_sql}
+	       ]]>
+        </if>
+    </sql>
+
+    <!--    历史特殊过滤条件    -->
+    <sql id="selectSpecialFilterPart" >
+        <if test='query_sssqStart != null and query_sssqStart != ""'>
+            <![CDATA[
+   	    and ssq >= #{query_sssqStart}
+   	  ]]>
+        </if>
+        <if test='query_sssqEnd != null and query_sssqEnd != ""'>
+            <![CDATA[
+   	    and ssq <= #{query_sssqEnd}
+   	  ]]>
+        </if>
+        <if test='query_rqStart != null'>
+            and CKRQ_1  &gt;=#{query_rqStart}
+        </if>
+        <if test='query_rqEnd != null'>
+            and CKRQ_1 &lt;= #{query_rqEnd}
+        </if>
+        <if test='query_rqStart != null'>
+            and kprq  &gt;=#{query_kpStart}
+        </if>
+        <if test='query_rqEnd != null'>
+            and kprq &lt;= #{query_kpEnd}
+        </if>
+    </sql>
+</mapper>

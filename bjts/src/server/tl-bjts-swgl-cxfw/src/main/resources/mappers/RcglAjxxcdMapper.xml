@@ -1,0 +1,388 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.RcglAjxxcdMapper">
+
+    <!--
+        说明：案件信息共享库 Mapper（TL_TSSH.RCGL_AJXXCDD）
+        说明：枚举字段代码值同时投射到 xxx 与 xxx_MC，@Dict 标注 xxxMc 由 transferDictCode 就地翻译
+        说明：日期统一 TO_CHAR 归一为字符串出参
+        说明：权限前缀 qxdm 由服务端按登录人回填，前端传入机关仅在权限范围内再收窄
+    -->
+
+    <resultMap id="cdListResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ajxx.AjxxCdListVO">
+        <id column="JCAJXXUUID" property="jcajxxuuid" jdbcType="VARCHAR"/>
+        <result column="TSSWJG_MC" property="tsswjgMc" jdbcType="VARCHAR"/>
+        <result column="NSRMC" property="nsrmc" jdbcType="VARCHAR"/>
+        <result column="SHXYDM" property="shxydm" jdbcType="VARCHAR"/>
+        <result column="CKHWTMSJSFF" property="ckhwtmsjsff" jdbcType="VARCHAR"/>
+        <result column="CKHWTMSJSFF_MC" property="ckhwtmsjsffMc" jdbcType="VARCHAR"/>
+        <result column="AJMC" property="ajmc" jdbcType="VARCHAR"/>
+        <result column="LARQ" property="larq" jdbcType="VARCHAR"/>
+        <result column="JARQ" property="jarq" jdbcType="VARCHAR"/>
+        <result column="JCBM_MC" property="jcbmMc" jdbcType="VARCHAR"/>
+        <result column="CJRQ" property="cjrq" jdbcType="VARCHAR"/>
+        <result column="XGR_DM" property="xgrDm" jdbcType="VARCHAR"/>
+        <result column="AJXXZT" property="ajxxzt" jdbcType="VARCHAR"/>
+        <result column="AJXXZT_MC" property="ajxxztMc" jdbcType="VARCHAR"/>
+        <result column="JCSSQJQ" property="jcssqjq" jdbcType="VARCHAR"/>
+        <result column="JCSSQJZ" property="jcssqjz" jdbcType="VARCHAR"/>
+        <result column="JCRQQ" property="jcrqq" jdbcType="VARCHAR"/>
+        <result column="JCJSRQ" property="jcjsrq" jdbcType="VARCHAR"/>
+        <result column="SWCLJDS" property="swcljds" jdbcType="VARCHAR"/>
+        <result column="SWXZCFJDS" property="swxzcfjds" jdbcType="VARCHAR"/>
+        <result column="XGRQ" property="xgrq" jdbcType="VARCHAR"/>
+        <result column="SHRQ" property="shrq" jdbcType="VARCHAR"/>
+        <result column="SHR_DM" property="shrDm" jdbcType="VARCHAR"/>
+        <result column="FHRQ" property="fhrq" jdbcType="VARCHAR"/>
+        <result column="FHR_DM" property="fhrDm" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="gxkListResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ajxx.AjxxGxkListVO">
+        <id column="JCAJXXUUID" property="jcajxxuuid" jdbcType="VARCHAR"/>
+        <result column="TSSWJG_MC" property="tsswjgMc" jdbcType="VARCHAR"/>
+        <result column="NSRMC" property="nsrmc" jdbcType="VARCHAR"/>
+        <result column="SHXYDM" property="shxydm" jdbcType="VARCHAR"/>
+        <result column="CKHWTMSJSFF" property="ckhwtmsjsff" jdbcType="VARCHAR"/>
+        <result column="CKHWTMSJSFF_MC" property="ckhwtmsjsffMc" jdbcType="VARCHAR"/>
+        <result column="AJMC" property="ajmc" jdbcType="VARCHAR"/>
+        <result column="SPDM" property="spdm" jdbcType="VARCHAR"/>
+        <result column="SPMC" property="spmc" jdbcType="VARCHAR"/>
+        <result column="PSSF" property="pssf" jdbcType="VARCHAR"/>
+        <result column="FHRQ" property="fhrq" jdbcType="VARCHAR"/>
+        <result column="AJXXZT" property="ajxxzt" jdbcType="VARCHAR"/>
+        <result column="AJXXZT_MC" property="ajxxztMc" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="detailResultMap" type="com.tl.bjts.swgl.cxfw.model.vo.ajxx.AjxxCdDetailVO">
+        <id column="JCAJXXUUID" property="jcajxxuuid" jdbcType="VARCHAR"/>
+        <result column="NSRMC" property="nsrmc" jdbcType="VARCHAR"/>
+        <result column="SHXYDM" property="shxydm" jdbcType="VARCHAR"/>
+        <result column="TSSWJG_DM" property="tsswjgDm" jdbcType="VARCHAR"/>
+        <result column="TSSWJG_MC" property="tsswjgMc" jdbcType="VARCHAR"/>
+        <result column="CKHWTMSJSFF" property="ckhwtmsjsff" jdbcType="VARCHAR"/>
+        <result column="CKHWTMSJSFF_MC" property="ckhwtmsjsffMc" jdbcType="VARCHAR"/>
+        <result column="LARQ" property="larq" jdbcType="VARCHAR"/>
+        <result column="JARQ" property="jarq" jdbcType="VARCHAR"/>
+        <result column="JCSSQJQ" property="jcssqjq" jdbcType="VARCHAR"/>
+        <result column="JCSSQJZ" property="jcssqjz" jdbcType="VARCHAR"/>
+        <result column="JCRQQ" property="jcrqq" jdbcType="VARCHAR"/>
+        <result column="JCJSRQ" property="jcjsrq" jdbcType="VARCHAR"/>
+        <result column="JCBM_MC" property="jcbmMc" jdbcType="VARCHAR"/>
+        <result column="SWCLJDS" property="swcljds" jdbcType="VARCHAR"/>
+        <result column="SWXZCFJDS" property="swxzcfjds" jdbcType="VARCHAR"/>
+        <result column="BCDXDJBQK" property="bcdxdjbqk" jdbcType="CLOB"/>
+        <result column="WFSS_SWCL" property="wfssSwcl" jdbcType="CLOB"/>
+        <result column="WFSS_XZCF" property="wfssXzcf" jdbcType="CLOB"/>
+        <result column="JCQKJFXWT" property="jcqkjfxwt" jdbcType="CLOB"/>
+        <result column="CLYJJJY" property="clyjjjy" jdbcType="CLOB"/>
+        <result column="CLJDJYJ" property="cljdjyj" jdbcType="CLOB"/>
+        <result column="SWXZCFYJ" property="swxzcfyj" jdbcType="CLOB"/>
+        <result column="CFJD" property="cfjd" jdbcType="CLOB"/>
+        <result column="ZGJY" property="zgjy" jdbcType="CLOB"/>
+        <result column="QTQKSM" property="qtqksm" jdbcType="CLOB"/>
+        <result column="AJXXZT" property="ajxxzt" jdbcType="VARCHAR"/>
+        <result column="AJXXZT_MC" property="ajxxztMc" jdbcType="VARCHAR"/>
+        <result column="SPDM" property="spdm" jdbcType="VARCHAR"/>
+        <result column="SPMC" property="spmc" jdbcType="VARCHAR"/>
+        <result column="PSSF" property="pssf" jdbcType="VARCHAR"/>
+        <result column="QTSF" property="qtsf" jdbcType="VARCHAR"/>
+        <result column="AJPXBG" property="ajpxbg" jdbcType="VARCHAR"/>
+        <result column="CJRQ" property="cjrq" jdbcType="VARCHAR"/>
+        <result column="XGRQ" property="xgrq" jdbcType="VARCHAR"/>
+        <result column="XGR_DM" property="xgrDm" jdbcType="VARCHAR"/>
+        <result column="SHRQ" property="shrq" jdbcType="VARCHAR"/>
+        <result column="SHR_DM" property="shrDm" jdbcType="VARCHAR"/>
+        <result column="SHYJ" property="shyj" jdbcType="VARCHAR"/>
+        <result column="FHRQ" property="fhrq" jdbcType="VARCHAR"/>
+        <result column="FHR_DM" property="fhrDm" jdbcType="VARCHAR"/>
+        <result column="FHYJ" property="fhyj" jdbcType="VARCHAR"/>
+        <result column="FHYJ" property="fhyj" jdbcType="VARCHAR"/>
+        <result column="AJMC" property="ajmc" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="modelResultMap" type="com.tl.bjts.swgl.cxfw.model.domain.RcglAjxxcdModel">
+        <id column="JCAJXXUUID" property="jcajxxuuid" jdbcType="VARCHAR"/>
+        <result column="DJXH" property="djxh" jdbcType="DECIMAL"/>
+        <result column="NSRMC" property="nsrmc" jdbcType="VARCHAR"/>
+        <result column="SHXYDM" property="shxydm" jdbcType="VARCHAR"/>
+        <result column="TSSWJG_DM" property="tsswjgDm" jdbcType="VARCHAR"/>
+        <result column="TSSWJG_MC" property="tsswjgMc" jdbcType="VARCHAR"/>
+        <result column="CKHWTMSJSFF_DM" property="ckhwtmsjsffDm" jdbcType="VARCHAR"/>
+        <result column="AJMC" property="ajmc" jdbcType="VARCHAR"/>
+        <result column="LARQ" property="larq" jdbcType="DATE"/>
+        <result column="JARQ" property="jarq" jdbcType="DATE"/>
+        <result column="JCSSQJQ" property="jcssqjq" jdbcType="DATE"/>
+        <result column="JCSSQJZ" property="jcssqjz" jdbcType="DATE"/>
+        <result column="JCRQQ" property="jcrqq" jdbcType="DATE"/>
+        <result column="JCJSRQ" property="jcjsrq" jdbcType="DATE"/>
+        <result column="JCBM_DM" property="jcbmDm" jdbcType="VARCHAR"/>
+        <result column="JCBM_MC" property="jcbmMc" jdbcType="VARCHAR"/>
+        <result column="SWCLJDS" property="swcljds" jdbcType="VARCHAR"/>
+        <result column="SWXZCFJDS" property="swxzcfjds" jdbcType="VARCHAR"/>
+        <result column="BCDXDJBQK" property="bcdxdjbqk" jdbcType="CLOB"/>
+        <result column="WFSS_SWCL" property="wfssSwcl" jdbcType="CLOB"/>
+        <result column="WFSS_XZCF" property="wfssXzcf" jdbcType="CLOB"/>
+        <result column="JCQKJFXWT" property="jcqkjfxwt" jdbcType="CLOB"/>
+        <result column="CLYJJJY" property="clyjjjy" jdbcType="CLOB"/>
+        <result column="CLJDJYJ" property="cljdjyj" jdbcType="CLOB"/>
+        <result column="SWXZCFYJ" property="swxzcfyj" jdbcType="CLOB"/>
+        <result column="CFJD" property="cfjd" jdbcType="CLOB"/>
+        <result column="ZGJY" property="zgjy" jdbcType="CLOB"/>
+        <result column="QTQKSM" property="qtqksm" jdbcType="CLOB"/>
+        <result column="CJRQ" property="cjrq" jdbcType="DATE"/>
+        <result column="SPDM" property="spdm" jdbcType="VARCHAR"/>
+        <result column="SPMC" property="spmc" jdbcType="VARCHAR"/>
+        <result column="PSSF" property="pssf" jdbcType="VARCHAR"/>
+        <result column="QTSF" property="qtsf" jdbcType="VARCHAR"/>
+        <result column="AJPXBG" property="ajpxbg" jdbcType="VARCHAR"/>
+        <result column="XGRQ" property="xgrq" jdbcType="DATE"/>
+        <result column="XGR_DM" property="xgrDm" jdbcType="VARCHAR"/>
+        <result column="SHRQ" property="shrq" jdbcType="DATE"/>
+        <result column="SHR_DM" property="shrDm" jdbcType="VARCHAR"/>
+        <result column="SHYJ" property="shyj" jdbcType="VARCHAR"/>
+        <result column="FHRQ" property="fhrq" jdbcType="DATE"/>
+        <result column="FHR_DM" property="fhrDm" jdbcType="VARCHAR"/>
+        <result column="FHYJ" property="fhyj" jdbcType="VARCHAR"/>
+        <result column="AJXXZT" property="ajxxzt" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!-- ==================== 传递单列表（状态≠6，权限前缀过滤） ==================== -->
+
+    <select id="queryCdList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ajxx.AjxxQueryDTO"
+            resultMap="cdListResultMap">
+        SELECT t.JCAJXXUUID AS JCAJXXUUID,
+               t.TSSWJG_MC AS TSSWJG_MC,
+               t.NSRMC AS NSRMC,
+               t.SHXYDM AS SHXYDM,
+               t.CKHWTMSJSFF_DM AS CKHWTMSJSFF,
+               t.CKHWTMSJSFF_DM AS CKHWTMSJSFF_MC,
+               t.AJMC AS AJMC,
+               TO_CHAR(t.LARQ, 'YYYY-MM-DD') AS LARQ,
+               TO_CHAR(t.JARQ, 'YYYY-MM-DD') AS JARQ,
+               t.JCBM_MC AS JCBM_MC,
+               TO_CHAR(t.CJRQ, 'YYYY-MM-DD') AS CJRQ,
+               t.XGR_DM AS XGR_DM,
+               t.AJXXZT AS AJXXZT,
+               t.AJXXZT AS AJXXZT_MC,
+               TO_CHAR(t.JCSSQJQ, 'YYYY-MM-DD') AS JCSSQJQ,
+               TO_CHAR(t.JCSSQJZ, 'YYYY-MM-DD') AS JCSSQJZ,
+               TO_CHAR(t.JCRQQ, 'YYYY-MM-DD') AS JCRQQ,
+               TO_CHAR(t.JCJSRQ, 'YYYY-MM-DD') AS JCJSRQ,
+                t.SWCLJDS AS SWCLJDS,
+                t.SWXZCFJDS AS SWXZCFJDS,
+                TO_CHAR(t.XGRQ, 'YYYY-MM-DD') AS XGRQ,
+                TO_CHAR(t.SHRQ, 'YYYY-MM-DD') AS SHRQ,
+                t.SHR_DM AS SHR_DM,
+                TO_CHAR(t.FHRQ, 'YYYY-MM-DD') AS FHRQ,
+                t.FHR_DM AS FHR_DM
+        FROM TL_TSSH.RCGL_AJXXCDD t
+        WHERE t.AJXXZT != '6'
+        <choose>
+            <when test="swjgdm != null and swjgdm != ''">
+                AND t.TSSWJG_DM LIKE CONCAT(#{swjgdm, jdbcType=VARCHAR}, '%')
+                AND t.TSSWJG_DM LIKE CONCAT(#{qxdm, jdbcType=VARCHAR}, '%')
+            </when>
+            <otherwise>
+                AND t.TSSWJG_DM LIKE CONCAT(#{qxdm, jdbcType=VARCHAR}, '%')
+            </otherwise>
+        </choose>
+        <if test="null != nsrmc and '' != nsrmc">
+            AND t.NSRMC LIKE CONCAT(CONCAT('%', #{nsrmc, jdbcType=VARCHAR}), '%')
+        </if>
+        <if test="null != shxydm and '' != shxydm">
+            AND t.SHXYDM LIKE CONCAT(CONCAT('%', #{shxydm, jdbcType=VARCHAR}), '%')
+        </if>
+        <if test="null != ckhwtmsjsff and '' != ckhwtmsjsff">
+            AND t.CKHWTMSJSFF_DM = #{ckhwtmsjsff, jdbcType=VARCHAR}
+        </if>
+        ORDER BY t.CJRQ DESC, t.JCAJXXUUID DESC
+    </select>
+
+    <!-- ==================== 共享库列表（状态=6，全省可检索） ==================== -->
+
+    <select id="queryGxkList" parameterType="com.tl.bjts.swgl.cxfw.model.dto.ajxx.AjxxQueryDTO"
+            resultMap="gxkListResultMap">
+        SELECT t.JCAJXXUUID AS JCAJXXUUID,
+               t.TSSWJG_MC AS TSSWJG_MC,
+               t.NSRMC AS NSRMC,
+               t.SHXYDM AS SHXYDM,
+               t.CKHWTMSJSFF_DM AS CKHWTMSJSFF,
+               t.CKHWTMSJSFF_DM AS CKHWTMSJSFF_MC,
+               t.AJMC AS AJMC,
+               t.SPDM AS SPDM,
+               t.SPMC AS SPMC,
+               t.PSSF AS PSSF,
+               TO_CHAR(t.FHRQ, 'YYYY-MM-DD') AS FHRQ,
+               t.AJXXZT AS AJXXZT,
+               t.AJXXZT AS AJXXZT_MC
+        FROM TL_TSSH.RCGL_AJXXCDD t
+        WHERE t.AJXXZT = '6'
+        <if test="null != swjgdm and '' != swjgdm">
+            AND t.TSSWJG_DM LIKE CONCAT(#{swjgdm, jdbcType=VARCHAR}, '%')
+        </if>
+        <if test="null != nsrmc and '' != nsrmc">
+            AND t.NSRMC LIKE CONCAT(CONCAT('%', #{nsrmc, jdbcType=VARCHAR}), '%')
+        </if>
+        <if test="null != shxydm and '' != shxydm">
+            AND t.SHXYDM LIKE CONCAT(CONCAT('%', #{shxydm, jdbcType=VARCHAR}), '%')
+        </if>
+        <if test="null != ckhwtmsjsff and '' != ckhwtmsjsff">
+            AND t.CKHWTMSJSFF_DM = #{ckhwtmsjsff, jdbcType=VARCHAR}
+        </if>
+        <if test="null != spdm and '' != spdm">
+            AND t.SPDM LIKE CONCAT(CONCAT('%', #{spdm, jdbcType=VARCHAR}), '%')
+        </if>
+        <if test="null != spmc and '' != spmc">
+            AND t.SPMC LIKE CONCAT(CONCAT('%', #{spmc, jdbcType=VARCHAR}), '%')
+        </if>
+        <if test="null != pssf and '' != pssf">
+            AND (',' || t.PSSF || ',') LIKE ('%,' || #{pssf, jdbcType=VARCHAR} || ',%')
+        </if>
+        ORDER BY t.FHRQ DESC, t.JCAJXXUUID DESC
+    </select>
+
+    <!-- ==================== 详情 ==================== -->
+
+    <select id="selectDetail" resultMap="detailResultMap">
+        SELECT t.JCAJXXUUID AS JCAJXXUUID,t.ajmc AS AJMC,
+               t.NSRMC AS NSRMC,
+               t.SHXYDM AS SHXYDM,
+               t.TSSWJG_DM AS TSSWJG_DM,
+               t.TSSWJG_MC AS TSSWJG_MC,
+               t.CKHWTMSJSFF_DM AS CKHWTMSJSFF,
+               t.CKHWTMSJSFF_DM AS CKHWTMSJSFF_MC,
+               TO_CHAR(t.LARQ, 'YYYY-MM-DD') AS LARQ,
+               TO_CHAR(t.JARQ, 'YYYY-MM-DD') AS JARQ,
+               TO_CHAR(t.JCSSQJQ, 'YYYY-MM-DD') AS JCSSQJQ,
+               TO_CHAR(t.JCSSQJZ, 'YYYY-MM-DD') AS JCSSQJZ,
+               TO_CHAR(t.JCRQQ, 'YYYY-MM-DD') AS JCRQQ,
+               TO_CHAR(t.JCJSRQ, 'YYYY-MM-DD') AS JCJSRQ,
+               t.JCBM_MC AS JCBM_MC,
+               t.SWCLJDS AS SWCLJDS,
+               t.SWXZCFJDS AS SWXZCFJDS,
+               t.BCDXDJBQK AS BCDXDJBQK,
+               t.WFSS_SWCL AS WFSS_SWCL,
+               t.WFSS_XZCF AS WFSS_XZCF,
+               t.JCQKJFXWT AS JCQKJFXWT,
+               t.CLYJJJY AS CLYJJJY,
+               t.CLJDJYJ AS CLJDJYJ,
+               t.SWXZCFYJ AS SWXZCFYJ,
+               t.CFJD AS CFJD,
+               t.ZGJY AS ZGJY,
+               t.QTQKSM AS QTQKSM,
+               t.AJXXZT AS AJXXZT,
+               t.AJXXZT AS AJXXZT_MC,
+               t.SPDM AS SPDM,
+               t.SPMC AS SPMC,
+               t.PSSF AS PSSF,
+               t.QTSF AS QTSF,
+               t.AJPXBG AS AJPXBG,
+               TO_CHAR(t.CJRQ, 'YYYY-MM-DD') AS CJRQ,
+               TO_CHAR(t.XGRQ, 'YYYY-MM-DD') AS XGRQ,
+               t.XGR_DM AS XGR_DM,
+               TO_CHAR(t.SHRQ, 'YYYY-MM-DD') AS SHRQ,
+               t.SHR_DM AS SHR_DM,
+               t.SHYJ AS SHYJ,
+               TO_CHAR(t.FHRQ, 'YYYY-MM-DD') AS FHRQ,
+               t.FHR_DM AS FHR_DM,
+               t.FHYJ AS FHYJ
+        FROM TL_TSSH.RCGL_AJXXCDD t
+        WHERE t.JCAJXXUUID = #{jcajxxuuid, jdbcType=VARCHAR}
+        <!-- 归属托底：按登录人权限机关前缀收窄，省局(3位)见全省，区县/市局各自前缀内；越权访问返回空 -->
+        <if test="qxdm != null and qxdm != ''">
+            AND t.TSSWJG_DM LIKE CONCAT(#{qxdm, jdbcType=VARCHAR}, '%')
+        </if>
+    </select>
+
+    <!-- ==================== 整行查询（流转前置/归属校验） ==================== -->
+
+    <select id="selectById" resultMap="modelResultMap">
+        SELECT JCAJXXUUID, DJXH, NSRMC, SHXYDM, TSSWJG_DM, TSSWJG_MC, CKHWTMSJSFF_DM,
+               AJMC, LARQ, JARQ, JCSSQJQ, JCSSQJZ, JCRQQ, JCJSRQ, JCBM_DM, JCBM_MC,
+               SWCLJDS, SWXZCFJDS, SPDM, SPMC, PSSF, QTSF, AJPXBG,
+               XGRQ, XGR_DM, SHRQ, SHR_DM, SHYJ, FHRQ, FHR_DM, FHYJ, AJXXZT
+        FROM TL_TSSH.RCGL_AJXXCDD
+        WHERE JCAJXXUUID = #{jcajxxuuid, jdbcType=VARCHAR}
+    </select>
+
+    <!-- ==================== 区县局补充保存/上报 ==================== -->
+
+    <update id="updateSupplement">
+        UPDATE TL_TSSH.RCGL_AJXXCDD
+        SET SPDM = #{d.spdm, jdbcType=VARCHAR},
+            SPMC = #{d.spmc, jdbcType=VARCHAR},
+            PSSF = #{d.pssf, jdbcType=VARCHAR},
+            QTSF = #{d.qtsf, jdbcType=VARCHAR},
+            XGRQ = SYSDATE,
+            XGR_DM = #{d.xgrDm, jdbcType=VARCHAR},
+            AJXXZT = #{zt, jdbcType=VARCHAR}
+        WHERE JCAJXXUUID = #{d.jcajxxuuid, jdbcType=VARCHAR}
+          AND AJXXZT = #{expectZt, jdbcType=VARCHAR}
+    </update>
+
+    <!-- ==================== 地市局审核 ==================== -->
+
+    <update id="updateAudit">
+        UPDATE TL_TSSH.RCGL_AJXXCDD
+        SET SHYJ = #{d.shyj, jdbcType=VARCHAR},
+            SHRQ = SYSDATE,
+            SHR_DM = #{d.czrDm, jdbcType=VARCHAR},
+            AJXXZT = #{zt, jdbcType=VARCHAR}
+        WHERE JCAJXXUUID = #{d.jcajxxuuid, jdbcType=VARCHAR}
+          AND AJXXZT = #{expectZt, jdbcType=VARCHAR}
+    </update>
+
+    <!-- ==================== 省局复核 ==================== -->
+
+    <update id="updateReview">
+        UPDATE TL_TSSH.RCGL_AJXXCDD
+        SET FHYJ = #{d.fhyj, jdbcType=VARCHAR},
+            FHRQ = SYSDATE,
+            FHR_DM = #{d.czrDm, jdbcType=VARCHAR},
+            AJXXZT = #{zt, jdbcType=VARCHAR}
+        WHERE JCAJXXUUID = #{d.jcajxxuuid, jdbcType=VARCHAR}
+          AND AJXXZT = #{expectZt, jdbcType=VARCHAR}
+    </update>
+
+    <!-- ==================== 附件 ==================== -->
+
+    <update id="updateAttach">
+        UPDATE TL_TSSH.RCGL_AJXXCDD
+        SET AJPXBG = #{ajpxbg, jdbcType=VARCHAR}
+        WHERE JCAJXXUUID = #{jcajxxuuid, jdbcType=VARCHAR}
+    </update>
+
+    <update id="clearAttach">
+        UPDATE TL_TSSH.RCGL_AJXXCDD
+        SET AJPXBG = NULL
+        WHERE JCAJXXUUID = #{jcajxxuuid, jdbcType=VARCHAR}
+    </update>
+
+    <!-- ==================== 中台提取写入（初始状态0） ==================== -->
+
+    <insert id="insertInitial" parameterType="com.tl.bjts.swgl.cxfw.model.domain.RcglAjxxcdModel">
+        INSERT INTO TL_TSSH.RCGL_AJXXCDD
+            (JCAJXXUUID, DJXH, NSRMC, SHXYDM, TSSWJG_DM, TSSWJG_MC, CKHWTMSJSFF_DM,
+             AJMC, LARQ, JARQ, JCSSQJQ, JCSSQJZ, JCRQQ, JCJSRQ, JCBM_DM, JCBM_MC,
+             SWCLJDS, SWXZCFJDS, BCDXDJBQK, WFSS_SWCL, WFSS_XZCF, JCQKJFXWT, CLYJJJY,
+             CLJDJYJ, SWXZCFYJ, CFJD, ZGJY, QTQKSM, CJRQ, AJXXZT)
+        VALUES
+            (#{jcajxxuuid, jdbcType=VARCHAR}, #{djxh, jdbcType=DECIMAL}, #{nsrmc, jdbcType=VARCHAR},
+             #{shxydm, jdbcType=VARCHAR}, #{tsswjgDm, jdbcType=VARCHAR}, #{tsswjgMc, jdbcType=VARCHAR},
+             #{ckhwtmsjsffDm, jdbcType=VARCHAR}, #{ajmc, jdbcType=VARCHAR}, #{larq, jdbcType=DATE},
+             #{jarq, jdbcType=DATE}, #{jcssqjq, jdbcType=DATE}, #{jcssqjz, jdbcType=DATE},
+             #{jcrqq, jdbcType=DATE}, #{jcjsrq, jdbcType=DATE}, #{jcbmDm, jdbcType=VARCHAR},
+             #{jcbmMc, jdbcType=VARCHAR}, #{swcljds, jdbcType=VARCHAR}, #{swxzcfjds, jdbcType=VARCHAR},
+             #{bcdxdjbqk, jdbcType=CLOB}, #{wfssSwcl, jdbcType=CLOB}, #{wfssXzcf, jdbcType=CLOB},
+             #{jcqkjfxwt, jdbcType=CLOB}, #{clyjjjy, jdbcType=CLOB}, #{cljdjyj, jdbcType=CLOB},
+             #{swxzcfyj, jdbcType=CLOB}, #{cfjd, jdbcType=CLOB}, #{zgjy, jdbcType=CLOB},
+             #{qtqksm, jdbcType=CLOB}, SYSDATE, '0')
+    </insert>
+
+    <update id="updateJarqOnly">
+        UPDATE TL_TSSH.RCGL_AJXXCDD
+        SET JARQ = #{jarq, jdbcType=DATE}
+        WHERE JCAJXXUUID = #{jcajxxuuid, jdbcType=VARCHAR}
+    </update>
+
+</mapper>

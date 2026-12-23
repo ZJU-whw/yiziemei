@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.fetch.data.dao.tyzts.WRDSbMszlBothCkbnsksbbMapper">
+
+    <!--    精细查询过滤条件    -->
+    <sql id="selectFilterPart" >
+        <if test='package_sql!= null  and package_sql !="" '>
+            <![CDATA[
+	            ${package_sql}
+	       ]]>
+        </if>
+    </sql>
+    <!-- 未认定 不能收汇申报表 -->
+    <select id="selectHisMx" resultType="map" parameterType="map">
+        select distinct *
+        from (
+        select SBXH,CKBGDH,CKFPH,JCKXSZRQ,CJHBZM_DM,CJZJ,CJHBHL,CKXSERMB,CKSHHBZM_DM,YSHJE,WSHJE,WSHBL,BNSHYY_DM,BNSHYYMC,TGZMCLZL,HTYDQBSHZZRQ,CKHTH
+        from HX_CKTS.CKTS_SB_BNSHSB_JGB
+        WHERE  LCSLID=#{lcslid}
+        ) aa
+        <include refid="selectFilterPart" />
+        ORDER by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        SBXH
+    </select>
+    <select id="selectHisMxStat" resultType="hashmap" parameterType="map" >
+        select count(*) as reccount__,sum(CJZJ) as mdtxse_yb,sum(CKXSERMB) as mdtxse,sum(YSHJE) as je_sk_yb,sum(WSHJE) as je_wsk_yb
+        from (
+        select distinct *
+        from (
+        select SBXH,CKBGDH,CKFPH,JCKXSZRQ,CJHBZM_DM,CJZJ,CJHBHL,CKXSERMB,CKSHHBZM_DM,YSHJE,WSHJE,WSHBL,BNSHYY_DM,BNSHYYMC,TGZMCLZL,HTYDQBSHZZRQ,CKHTH
+        from HX_CKTS.CKTS_SB_BNSHSB_JGB
+        WHERE  LCSLID=#{lcslid}
+        ) aa
+        ) bb
+        <include refid="selectFilterPart" />
+    </select>
+
+    <!-- 非需提供收汇凭证企业收汇凭证申报历史查询-->
+    <select id="selectSbmxls" parameterType="java.util.Map" resultType="java.util.Map">
+        select t.ssq, t.sbpc, t.sbxh, t.ckbgdh, t.ckfph, t.jckxszrq, t.cjhbzm_dm, t.cjzj, t.cjhbhl, t.ckxsermb, t.ckshhbzm_dm, t.yshje, t.wshje, t.wshbl, t.bnshyy_dm, t.bnshyymc, t.htydqbshzzrq, t.ckhth, t.tgzmclzl, t.bz
+        from HX_CKTS.CKTS_SB_BNSHSB_JGB t
+        where  DJXH=#{djxh}
+        <include refid="selectFilterPart" />
+        <include refid="selectSpecialFilterPart" />
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        djxh
+    </select>
+
+    <!--    历史特殊过滤条件    -->
+    <sql id="selectSpecialFilterPart" >
+        <if test='query_sssqStart != null and query_sssqStart != ""'>
+            <![CDATA[
+   	    and ssq >= #{query_sssqStart}
+   	  ]]>
+        </if>
+        <if test='query_sssqEnd != null and query_sssqEnd != ""'>
+            <![CDATA[
+   	    and ssq <= #{query_sssqEnd}
+   	  ]]>
+        </if>
+        <if test='query_sbpc != null and query_sbpc != ""'>
+            and SBPC = #{query_sbpc}
+        </if>
+    </sql>
+</mapper>

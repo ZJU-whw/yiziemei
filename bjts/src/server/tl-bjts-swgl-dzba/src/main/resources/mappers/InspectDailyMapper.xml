@@ -1,0 +1,646 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.InspectDailyMapper">
+    <!--    查询核查任务主表 过滤条件      -->
+    <sql id="listInspectWhere" >
+        <where>
+            <if test="swjgdm != null and swjgdm!=''">
+                and pt.swjgdm like  #{swjgdm,jdbcType=VARCHAR}||'%'
+            </if>
+            <if test="qyhgdm != null and qyhgdm!=''  ">
+                and pt.qyhgdm = #{qyhgdm,jdbcType=VARCHAR}
+            </if>
+            <if test="nsrsbh != null and nsrsbh!=''  ">
+                and pt.nsrsbh = #{nsrsbh,jdbcType=VARCHAR}
+            </if>
+            <if test="nsrmc != null and nsrmc!=''  ">
+                and pt.nsrmc like  '%' ||  #{nsrmc,jdbcType=VARCHAR} || '%'
+            </if>
+            <!--  状态模式(1：任务模式 2：核查模式) -->
+            <if test="statusMode != null and statusMode!=''  ">
+                <choose>
+                    <!--  任务模式  在办10，办结20 -->
+                    <when test='statusMode == "1" '>
+                        <if test="status != null and status!=''  ">
+                            <choose>
+                                <!--  在办(非已审核的全部状态) -->
+                                <when test='status == "10" '>
+                                    and pt.status != '4'
+                                </when>
+                                <!--  办结(已审核) -->
+                                <when test='status == "20" '>
+                                    and pt.status = '4'
+                                </when>
+                            </choose>
+                        </if>
+                    </when>
+                    <!--  核查模式  0-未下达 1-已下达 1A-已退回，2，已收讫， 3-已上报，4-已审核 -->
+                    <when test='statusMode == "2" '>
+                        <if test="status != null and status!=''  ">
+                            <choose>
+                                <!--  核查状态，前端的查询条件，1表示已下达 1A表示已退回，数据库中status=1(已下达/已退回) 区别在于back_count>0时表示已退回  -->
+                                <when test='status == "1" '>
+                                    and pt.status = #{status,jdbcType=CHAR} and pt.back_count = 0
+                                </when>
+                                <when test='status == "1A" '>
+                                    and pt.status = '1' and pt.back_count > 0
+                                </when>
+                                <otherwise>
+                                    and pt.status = #{status,jdbcType=CHAR}
+                                </otherwise>
+                            </choose>
+                        </if>
+                    </when>
+                </choose>
+            </if>
+
+            <if test="releaseStart != null   ">
+                and pt.release_time >= #{releaseStart}
+            </if>
+            <if test="releaseEnd != null   ">
+                and  #{releaseEnd} + numtodsinterval(1,'day') > pt.release_time
+            </if>
+            <if test="reportStart != null   ">
+                and pt.report_time  >= #{reportStart}
+            </if>
+            <if test="reportEnd != null   ">
+                and  #{reportEnd} + numtodsinterval(1,'day') > pt.report_time
+            </if>
+            <if test="examineStart != null   ">
+                and pt.examine_time >= #{examineStart}
+            </if>
+            <if test="examineEnd != null   ">
+                and  #{examineEnd} + numtodsinterval(1,'day') > pt.examine_time
+            </if>
+            <if test='sfyq == "Y" '>
+                <![CDATA[
+                and pt.overdule + 1 <= sysdate
+                 ]]>
+            </if>
+            <if test='sfyq == "N" '>
+                and pt.overdule + 1 >= sysdate
+            </if>
+            <if test="releaser != null and releaser!=''  ">
+                and (pt.releaser =  #{releaser,jdbcType=VARCHAR}  or pt.releaser is null)
+            </if>
+            <if test="sbnypc != null and sbnypc!=''  ">
+                and pt.sbnypc =  #{sbnypc,jdbcType=VARCHAR}
+            </if>
+            <if test="entryId != null and entryId!=''  ">
+                and pt.entry_id like '%' || #{entryId,jdbcType=VARCHAR} || '%'
+            </if>
+            <!--  已作废标志为"未作废"  -->
+            and nvl(pt.void_flag,'0') = '0'
+            <!--  来自电子税务局特色应用，排除未下达的任务  -->
+            <if test='dzswjTsglFlag == "Y" '>
+                and pt.status != '0'
+            </if>
+            <!--  单证齐全标志 -->
+            <if test="dzqqbz != null and dzqqbz!=''  ">
+                and pt.dzqqbz = #{dzqqbz,jdbcType=VARCHAR}
+            </if>
+
+        </where>
+    </sql>
+
+    <!--    查询审单核查在办明细 过滤条件      -->
+    <sql id="InspectDailyDetailsWhere" >
+        <where>
+            nsrsbh = #{nsrsbh,jdbcType=VARCHAR} and sbywzl = #{sbywzl,jdbcType=VARCHAR} and sbnypc = #{sbnypc,jdbcType=VARCHAR}
+            and nvl(void_flag,'0') = '0'
+            and (releaser = #{releaser,jdbcType=VARCHAR} or releaser is null)
+            <!--  状态模式(1：任务模式 2：核查模式) -->
+            <if test="statusMode != null and statusMode!=''  ">
+                <choose>
+                    <!--  任务模式  在办10，办结20 -->
+                    <when test='statusMode == "1" '>
+                        <if test="status != null and status!=''  ">
+                            <choose>
+                                <!--  在办(非已审核的全部状态) -->
+                                <when test='status == "10" '>
+                                    and pt.status != '4'
+                                </when>
+                            </choose>
+                        </if>
+                    </when>
+                    <!--  核查模式  0-未下达 1-已下达 1A-已退回，2，已收讫， 3-已上报，4-已审核 -->
+                    <when test='statusMode == "2" '>
+                        <if test="status != null and status!=''  ">
+                            <choose>
+                                <!--  核查状态，前端的查询条件，1表示已下达 1A表示已退回，数据库中status=1(已下达/已退回) 区别在于back_count>0时表示已退回  -->
+                                <when test='status == "1" '>
+                                    and pt.status = #{status,jdbcType=CHAR} and pt.back_count = 0
+                                </when>
+                                <when test='status == "1A" '>
+                                    and pt.status = '1' and pt.back_count > 0
+                                </when>
+                                <otherwise>
+                                    and pt.status = #{status,jdbcType=CHAR}
+                                </otherwise>
+                            </choose>
+                        </if>
+                    </when>
+                </choose>
+            </if>
+        </where>
+    </sql>
+
+    <!--  日常审单核查在办-查询-获取列表 -->
+    <select id="listInspectDailyProcess" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.daily.InspectDailyQueryDTO"
+            resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.daily.InspectDailyProcessVO">
+        select main.* from(
+            select nsrsbh,sbywzl,sbnypc,min(balx) as balx,min(balx) as balxName,
+                   min(sbrq) as sbrq, min(trim(tsjsfs_chg)) as tsjsfsChg
+            from edoc_examine_business pt
+            <include refid="listInspectWhere" />
+            group by nsrsbh,sbywzl,sbnypc
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql ==''  ">
+            order by main.sbnypc desc
+        </if>
+    </select>
+
+    <!--  日常审单核查在办-查询-获取记录数 -->
+    <select id="listInspectDailyProcess_Stat" resultType="long" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.daily.InspectDailyQueryDTO">
+        select count(*) from(
+            select nsrsbh,sbywzl,sbnypc
+            from edoc_examine_business pt
+            <include refid="listInspectWhere" />
+            group by nsrsbh,sbywzl,sbnypc
+        ) main
+    </select>
+
+    <!--  日常审单核查询-查询-获取列表 -->
+    <select id="listInspectDailyQuery" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.daily.InspectDailyQueryDTO"
+            resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.daily.InspectDailyQueryVO">
+        select main.* from(
+        select pt.id,pt.nsrsbh,pt.nsrmc,pt.sbywzl,pt.sbywzl as sbywzlName,pt.sbnypc,pt.entry_id as entryId,pt.status,pt.status as statusName,pt.releaser,pt.swjgdm,swjg.swjg_jc as swjgmc,
+               pt.release_time as releaseTime,pt.report_time as reportTime,pt.overdule,pt.yjsl,pt.je,pt.se,pt.examiner,pt.examine_time as examineTime,
+               pt.examine_result as examineResult,pt.examine_note as examineNote,pt.range,pt.ywlx_code as ywlxCode,pt.back_count as backCount,
+               pt.sbrq,trim(tsjsfs_chg) as tsjsfsChg,eem.e_date as ckrq,pt.dzqqbz,pt.dzqqbz as dzqqbzName
+        from edoc_examine_business pt
+        left join dm_swjg swjg on (pt.swjgdm = swjg.swjg_dm)
+        left join edoc_entry_main eem on (pt.nsrsbh = eem.nsrsbh and pt.entry_id = eem.entry_id)
+        <include refid="listInspectWhere" />
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql ==''  ">
+            order by main.id desc
+        </if>
+    </select>
+
+    <!--  查日常审单核查查询-查询-获取记录数 -->
+    <select id="listInspectDailyQuery_Stat" resultType="long" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.daily.InspectDailyQueryDTO">
+        select count(*)
+        from edoc_examine_business pt
+        <include refid="listInspectWhere" />
+    </select>
+
+    <!--  获取 某个所属期批次下的核查业务数，在办业务数，预警总数、已上报业务数  -->
+    <select id="countInspectDailyProcess" resultType="int">
+        select
+        <if test='type == "ywsTotal" || type == "ywsWork" || type == "ywsReport"'>
+            count(1) as count
+        </if>
+        <if test='type == "yjTotal"'>
+            sum(yjsl) as yjsl
+        </if>
+        from edoc_examine_business
+        where nsrsbh = #{nsrsbh,jdbcType=VARCHAR} and sbywzl = #{sbywzl,jdbcType=VARCHAR} and sbnypc = #{sbnypc,jdbcType=VARCHAR}
+        <if test='type == "ywsWork"'>
+            and status != '4' and (releaser is null or releaser = #{releaser,jdbcType=VARCHAR})
+        </if>
+        <if test='type == "ywsReport"'>
+            and status = '3'
+        </if>
+        and nvl(void_flag,'0') = '0'
+    </select>
+
+    <!--  获取某个所属期批次下的总金额、总税额   -->
+    <select id="totalInspectDailyProcess" resultType="decimal">
+        select
+        <if test='type == "je"'>
+            nvl(sum(je),0) as je
+        </if>
+        <if test='type == "se"'>
+            nvl(sum(se),0) as se
+        </if>
+        from edoc_examine_business
+        where nsrsbh = #{nsrsbh,jdbcType=VARCHAR} and sbywzl = #{sbywzl,jdbcType=VARCHAR} and sbnypc = #{sbnypc,jdbcType=VARCHAR}
+        and nvl(void_flag,'0') = '0'
+    </select>
+
+    <!--  获取最小的逾期时间 -->
+    <select id="minOverduleInspectDailyProcess" resultType="date">
+        select
+            min(overdule) as overdule
+        from edoc_examine_business
+        where nsrsbh = #{nsrsbh,jdbcType=VARCHAR} and sbywzl = #{sbywzl,jdbcType=VARCHAR} and sbnypc = #{sbnypc,jdbcType=VARCHAR}
+           and nvl(void_flag,'0') = '0'   and status != '4'
+    </select>
+
+    <!--  获取日常审单核查-查看出口业务信息列表 -->
+    <select id="listInspectDailyDetails" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.daily.InspectDailyQueryDTO"
+             resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.daily.InspectDailyBusinessVO">
+        select main.* from(
+            select id,entry_id as entryId,status,status as statusName,releaser,release_time as releaseTime,
+                report_time as reportTime,overdule,yjsl,je,se,examiner,examine_time as examineTime,examine_result as examineResult,
+                examine_note as examineNote,range,range as rangeName,ywlx_code as ywlxCode,back_count as backCount,sbrq
+            from edoc_examine_business pt
+           <include refid="InspectDailyDetailsWhere" />
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql ==''  ">
+            order by main.id desc
+        </if>
+    </select>
+
+    <!--  获取日常审单核查-查看出口业务信息列表 -记录数  -->
+    <select id="listInspectDailyDetails_Stat" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.daily.InspectDailyQueryDTO"
+            resultType="long">
+        select count(*)
+        from edoc_examine_business pt
+        <include refid="InspectDailyDetailsWhere" />
+    </select>
+
+    <!--  根据主键更新退回的数据，包括退回次数、退回原因 -->
+    <update id="updateBackByPrimaryKey" parameterType="com.tl.bjts.swgl.dzba.model.domain.ExamineBusinessProfile">
+        update edoc_examine_business
+        set status = #{status,jdbcType=VARCHAR},
+            back_count = #{backCount},
+            back_reason = #{backReason,jdbcType=VARCHAR},
+            qtxgzl_msg = #{qtxgzlMsg,jdbcType=VARCHAR},
+            hwysdlcl_msg = #{hwysdlclMsg,jdbcType=VARCHAR},
+            report_time = #{reportTime},
+            range = #{range,jdbcType=VARCHAR},
+            yjsl = #{yjsl}
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <!--  获取单证助手中的核查意见备注信息 -->
+    <select id="getDzzsRemark" resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.InspectDzzsVO">
+        select pt.edoc_type as edocType,pt.edoc_Name as edocName,pt.edoc_no as edocNo,pt.remark
+        from  edoc_file_info pt inner join edoc_catalog_second main on (pt.edoc_id = main.edoc_id)
+        where main.nsrsbh = #{nsrsbh,jdbcType=VARCHAR} and main.entry_id = #{entryId,jdbcType=VARCHAR}
+    </select>
+
+    <!--  查询预警：新增业务情况说明表记录  -->
+    <select id="countYjXzywsm" resultType="int">
+        select count(*)
+        from edoc_yjxx_data pt inner join edoc_examine_business bus
+        on (pt.hx_id = bus.id)
+        where bus.nsrsbh = #{nsrsbh,jdbcType=VARCHAR} and bus.entry_id = #{entryId,jdbcType=VARCHAR}
+              and pt.ZBCODE in ('10101','10201') and nvl(bus.void_flag,'0') = '0'
+    </select>
+
+    <!--  上报-修改状态为已上报、已齐全  -->
+    <update id="inspectReport">
+        update edoc_examine_business
+        set status = #{status,jdbcType=VARCHAR},
+            report_time = sysdate,
+            dzqqbz = '1',
+            back_reason = null
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <!--  获取日常审单核查预警信息 -->
+    <select id="listInspectDailyYjxx" parameterType="long" resultType="com.tl.bjts.swgl.dzba.model.vo.interchange.InspectYjxxChangeVO">
+        select yj.yjcode,yj.zbcode,yj.yj_object as yjObject,
+               yj.yj_count as yjCount,yj.yj_amt as yjAmt,yj.yj_tax as yjTax,
+               yj.yj_record as yjRecord,yj.yj_msg as yjMsg
+        from edoc_yjxx_data pt inner join yj_data_yjxx yj on (pt.yj_sbid = yj.sbid and pt.yj_id = yj.id)
+        where pt.hx_id = #{inspectNo,jdbcType=BIGINT}
+    </select>
+
+    <!--   日常审单核查情况统计 -查询  -->
+    <select id="statInspectDaily" resultType="com.tl.bjts.swgl.dzba.model.vo.stat.StatInspectDailyVO">
+        select * from (
+            select  1 as xh,
+                   '生产' as  qylx,
+                    count(1) as hcYwbs,
+                    nvl(sum(je),0) as hcZcke,
+                    nvl(sum(se),0) as hcZtmse,
+                    count(case when pt.examine_result = '1' then 1 else null end) as hcYwbsWt,
+                    nvl(sum(case when pt.examine_result  = '1' then je else null end),0) as hcCkeWt,
+                    nvl(sum(case when pt.examine_result  = '1' then se else null end),0) as hcTmseWt,
+                    count(case when pt.yjsl >0 then 1 else null end) as hcYwbsYj,
+                    nvl(sum(case when pt.yjsl >0 then je else null end),0) as hcZckeYj,
+                    nvl(sum(case when pt.yjsl >0 then se else null end),0) as hcZtmseYj,
+                    count(case when pt.examine_result = '1' and pt.yjsl >0 then 1 else null end) as hcYwbsWtYj,
+                    nvl(sum(case when pt.examine_result  = '1' and pt.yjsl >0 then je else null end),0) as hcCkeWtYj,
+                    nvl(sum(case when pt.examine_result  = '1' and pt.yjsl >0 then se else null end),0) as hcTmseWtYj
+            from edoc_examine_business pt
+            where  pt.swjgdm like  #{qxdm,jdbcType=VARCHAR} || '%'  and pt.sbywzl = 'A0305001' and pt.status = '4'
+            <if test="timeStart != null   ">
+                and pt.examine_time >= #{timeStart}
+            </if>
+            <if test="timeEnd != null   ">
+                and  #{timeEnd} + numtodsinterval(1,'day') > pt.examine_time
+            </if>
+            union all
+            select 2 as xh,
+                    '外贸' as  qylx,
+                    count(1) as hcYwbs,
+                    nvl(sum(je),0) as hcZcke,
+                    nvl(sum(se),0) as hcZtmse,
+                    count(case when pt.examine_result = '1' then 1 else null end) as hcYwbsWt,
+                    nvl(sum(case when pt.examine_result  = '1' then je else null end),0) as hcCkeWt,
+                    nvl(sum(case when pt.examine_result  = '1' then se else null end),0) as hcTmseWt,
+                    count(case when pt.yjsl >0 then 1 else null end) as hcYwbsYj,
+                    nvl(sum(case when pt.yjsl >0 then je else null end),0) as hcZckeYj,
+                    nvl(sum(case when pt.yjsl >0 then se else null end),0) as hcZtmseYj,
+                    count(case when pt.examine_result = '1' and pt.yjsl >0 then 1 else null end) as hcYwbsWtYj,
+                    nvl(sum(case when pt.examine_result  = '1' and pt.yjsl >0 then je else null end),0) as hcCkeWtYj,
+                    nvl(sum(case when pt.examine_result  = '1' and pt.yjsl >0 then se else null end),0) as hcTmseWtYj
+            from edoc_examine_business pt
+            where  pt.swjgdm like  #{qxdm,jdbcType=VARCHAR} || '%'  and pt.sbywzl = 'A0301001' and pt.status = '4'
+            <if test="timeStart != null   ">
+                and pt.examine_time >= #{timeStart}
+            </if>
+            <if test="timeEnd != null   ">
+                and  #{timeEnd} + numtodsinterval(1,'day') > pt.examine_time
+            </if>
+            union all
+            select  3 as xh,
+                   '小计' as  qylx,
+                   count(1) as hcYwbs,
+                    nvl(sum(je),0) as hcZcke,
+                   nvl(sum(se),0) as hcZtmse,
+                   count(case when pt.examine_result = '1' then 1 else null end) as hcYwbsWt,
+                   nvl(sum(case when pt.examine_result  = '1' then je else null end),0) as hcCkeWt,
+                   nvl(sum(case when pt.examine_result  = '1' then se else null end),0) as hcTmseWt,
+                   count(case when pt.yjsl >0 then 1 else null end) as hcYwbsYj,
+                   nvl(sum(case when pt.yjsl >0 then je else null end),0) as hcZckeYj,
+                   nvl(sum(case when pt.yjsl >0 then se else null end),0) as hcZtmseYj,
+                   count(case when pt.examine_result = '1' and pt.yjsl >0 then 1 else null end) as hcYwbsWtYj,
+                   nvl(sum(case when pt.examine_result  = '1' and pt.yjsl >0 then je else null end),0) as hcCkeWtYj,
+                   nvl(sum(case when pt.examine_result  = '1' and pt.yjsl >0 then se else null end),0) as hcTmseWtYj
+            from edoc_examine_business pt
+            where  pt.swjgdm like  #{qxdm,jdbcType=VARCHAR} || '%' and pt.status = '4'
+            <if test="timeStart != null   ">
+                and pt.examine_time >= #{timeStart}
+            </if>
+            <if test="timeEnd != null   ">
+                and  #{timeEnd} + numtodsinterval(1,'day') > pt.examine_time
+            </if>
+            ) order by xh
+    </select>
+
+    <!--   日常审单核查情况(月度)统计 -查询  -->
+    <select id="statInspectDailyMonth" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.stat.StatGroupDTO"
+            resultType="com.tl.bjts.swgl.dzba.model.vo.stat.StatInspectDailyMonthVO$StatData">
+        select * from (
+            select
+                1 as xh,
+                <!--  只按月度分组  -->
+                <if test="groupByMonth != null and groupByMonth!='' and (groupByReleaser == null or groupByReleaser=='')">
+                    to_char(examine_time,'yyyyMM') as month,
+                </if>
+                <!--  只按下达人分组  -->
+                <if test="(groupByMonth == null or groupByMonth=='') and groupByReleaser != null and groupByReleaser!=''">
+                    releaser,
+                </if>
+                <!--  按月度和下达人分组  -->
+                <if test="groupByMonth != null and groupByMonth!='' and groupByReleaser != null and groupByReleaser!=''">
+                    to_char(examine_time,'yyyyMM') as month,releaser,
+                </if>
+                count(1) as hcYwbs,
+                nvl(sum(je),0) as hcZcke,
+                nvl(sum(se),0) as hcZtmse,
+                count(case when pt.examine_result = '1' then 1 else null end) as hcYwbsWt,
+                nvl(sum(case when pt.examine_result  = '1' then je else null end),0) as hcCkeWt,
+                nvl(sum(case when pt.examine_result  = '1' then se else null end),0) as hcTmseWt,
+                count(case when pt.yjsl >0 then 1 else null end) as hcYwbsYj,
+                nvl(sum(case when pt.yjsl >0 then je else null end),0) as hcZckeYj,
+                nvl(sum(case when pt.yjsl >0 then se else null end),0) as hcZtmseYj,
+                count(case when pt.examine_result = '1' and pt.yjsl >0 then 1 else null end) as hcYwbsWtYj,
+                nvl(sum(case when pt.examine_result  = '1' and pt.yjsl >0 then je else null end),0) as hcCkeWtYj,
+                nvl(sum(case when pt.examine_result  = '1' and pt.yjsl >0 then se else null end),0) as hcTmseWtYj
+            from edoc_examine_business pt
+            where  pt.swjgdm like  #{qxdm,jdbcType=VARCHAR} || '%'  and pt.status = '4'
+            <if test="timeStart != null   ">
+                and pt.examine_time >= #{timeStart}
+            </if>
+            <if test="timeEnd != null   ">
+                and  #{timeEnd} + numtodsinterval(1,'day') > pt.examine_time
+            </if>
+            <!--  下达人 -->
+            <if test="releaser != null and releaser!=''  ">
+                and pt.releaser = #{releaser,jdbcType=VARCHAR}
+            </if>
+            <!--  只按月度分组  -->
+            <if test="groupByMonth != null and groupByMonth!='' and (groupByReleaser == null or groupByReleaser=='')">
+                group by to_char(examine_time,'yyyyMM')
+            </if>
+            <!--  只按下达人分组  -->
+            <if test="(groupByMonth == null or groupByMonth=='') and groupByReleaser != null and groupByReleaser!=''">
+                group by releaser
+            </if>
+            <!--  按月度和下达人分组  -->
+            <if test="groupByMonth != null and groupByMonth!='' and groupByReleaser != null and groupByReleaser!=''">
+                group by to_char(examine_time,'yyyyMM'),releaser
+            </if>
+            union all
+            select  2 as xh,
+                <!--  只按月度分组  -->
+                <if test="groupByMonth != null and groupByMonth!='' and (groupByReleaser == null or groupByReleaser=='')">
+                    '' as month,
+                </if>
+                <!--  只按下达人分组  -->
+                <if test="(groupByMonth == null or groupByMonth=='') and groupByReleaser != null and groupByReleaser!=''">
+                    '' as releaser,
+                </if>
+                <!--  按月度和下达人分组  -->
+                <if test="groupByMonth != null and groupByMonth!='' and groupByReleaser != null and groupByReleaser!=''">
+                    '' as month, '' as releaser,
+                </if>
+                count(1) as hcYwbs,
+                nvl(sum(je),0) as hcZcke,
+                nvl(sum(se),0) as hcZtmse,
+                count(case when pt.examine_result = '1' then 1 else null end) as hcYwbsWt,
+                nvl(sum(case when pt.examine_result  = '1' then je else null end),0) as hcCkeWt,
+                nvl(sum(case when pt.examine_result  = '1' then se else null end),0) as hcTmseWt,
+                count(case when pt.yjsl >0 then 1 else null end) as hcYwbsYj,
+                nvl(sum(case when pt.yjsl >0 then je else null end),0) as hcZckeYj,
+                nvl(sum(case when pt.yjsl >0 then se else null end),0) as hcZtmseYj,
+                count(case when pt.examine_result = '1' and pt.yjsl >0 then 1 else null end) as hcYwbsWtYj,
+                nvl(sum(case when pt.examine_result  = '1' and pt.yjsl >0 then je else null end),0) as hcCkeWtYj,
+                nvl(sum(case when pt.examine_result  = '1' and pt.yjsl >0 then se else null end),0) as hcTmseWtYj
+            from edoc_examine_business pt
+            where  pt.swjgdm like  #{qxdm,jdbcType=VARCHAR} || '%' and pt.status = '4'
+            <if test="timeStart != null   ">
+                and pt.examine_time >= #{timeStart}
+            </if>
+            <if test="timeEnd != null   ">
+                and  #{timeEnd} + numtodsinterval(1,'day') > pt.examine_time
+            </if>
+            <!--  下达人 -->
+            <if test="releaser != null and releaser!=''  ">
+                and pt.releaser = #{releaser,jdbcType=VARCHAR}
+            </if>
+        ) order by xh
+        <choose>
+            <!--  存在按月分组 -->
+            <when test="groupByMonth != null and groupByMonth!=''">
+                ,month
+            </when>
+        </choose>
+    </select>
+
+    <!--   日常审单核查情况(分户)统计-查询  已核查  -->
+    <select id="statInspectDailySeparate" resultType="com.tl.bjts.swgl.dzba.model.vo.stat.StatInspectDailySepVO">
+          select  pt.swjgdm,
+                  pt.nsrsbh,
+                  pt.nsrmc,
+                  pt.qylx,
+                  count(1) as hcYwbs,
+                  nvl(sum(pt.je),0) as hcZcke,
+                  nvl(sum(pt.se),0) as hcZtmse,
+                  count(case when pt.examine_result = '1' then 1 else null end) as hcYwbsWt,
+                  nvl(sum(case when pt.examine_result  = '1' then je else null end),0) as hcCkeWt,
+                  nvl(sum(case when pt.examine_result  = '1' then se else null end),0) as hcTmseWt,
+                  count(case when pt.yjsl >0 then 1 else null end) as hcYwbsYj,
+                  nvl(sum(case when pt.yjsl >0 then je else null end),0) as hcZckeYj,
+                  nvl(sum(case when pt.yjsl >0 then se else null end),0) as hcZtmseYj,
+                  count(case when pt.examine_result = '1' and pt.yjsl >0 then 1 else null end) as hcYwbsWtYj,
+                  nvl(sum(case when pt.examine_result  = '1' and pt.yjsl >0 then je else null end),0) as hcCkeWtYj,
+                  nvl(sum(case when pt.examine_result  = '1' and pt.yjsl >0 then se else null end),0) as hcTmseWtYj
+          from edoc_examine_business pt
+          join (
+            select jsmode, (case when (shxyno is null or shxyno = '') then nsrdjno else shxyno end ) as nsrsbh
+            from  ${dbUserTssh}glxt_bb_shxt_djxx
+            where 1=1
+            <if test="jsmode != null and jsmode != ''">
+                and jsmode = #{jsmode, jdbcType=VARCHAR}
+            </if>
+            ) gbsd
+          on gbsd.nsrsbh = pt.nsrsbh
+          where  pt.swjgdm like  #{qxdm,jdbcType=VARCHAR} || '%'
+          and pt.void_flag = '0'
+          and pt.status in
+            <foreach collection="statusList" item="item" index="index" open="(" separator="," close=")" >
+            #{item}
+            </foreach>
+          <if test="timeStart != null   ">
+            and pt.release_time >= #{timeStart}
+          </if>
+          <if test="timeEnd != null   ">
+            and  #{timeEnd} + numtodsinterval(1,'day') > pt.release_time
+          </if>
+          <if test="flglcd != null and flglcd != ''">
+            and pt.flglcd = #{flglcd, jdbcType=VARCHAR}
+          </if>
+          group by pt.swjgdm,pt.nsrsbh,pt.nsrmc,pt.qylx
+          order by pt.swjgdm,pt.nsrsbh
+    </select>
+
+    <!--   日常审单核查情况(分户)统计-查询  未核查  -->
+    <select id="statInspectDailySeparateWhc" resultType="com.tl.bjts.swgl.dzba.model.vo.stat.StatInspectDailySepVO">
+        select
+            gbsd.swjgdm,
+            gbsd.nsrsbh,
+            gbsd.nsrmc,
+            gbsd.qylx,
+            0 as hcYwbs,
+            0 as hcZcke,
+            0 as hcZtmse,
+            0 as hcYwbsWt,
+            0 as hcCkeWt,
+            0 as hcTmseWt,
+            0 as hcYwbsYj,
+            0 as hcZckeYj,
+            0 as hcZtmseYj,
+            0 as hcYwbsWtYj,
+            0 as hcCkeWtYj,
+            0 as hcTmseWtYj
+        from (
+            select swjgdm, nsrmc, qylx, flglcd, jsmode, (case when (shxyno is null or shxyno = '') then nsrdjno else shxyno end ) as nsrsbh
+            from ${dbUserTssh}glxt_bb_shxt_djxx
+            where swjgdm like  #{qxdm,jdbcType=VARCHAR} || '%'
+            <if test="flglcd != null and flglcd != ''">
+                and flglcd = #{flglcd, jdbcType=VARCHAR}
+            </if>
+            <if test="jsmode != null and jsmode != ''">
+                and jsmode = #{jsmode, jdbcType=VARCHAR}
+            </if>
+            ) gbsd
+        where not exists (
+                select pt.id from edoc_examine_business pt
+                where gbsd.nsrsbh = pt.nsrsbh
+                and pt.void_flag = '0'
+                and pt.status in
+                <foreach collection="statusList" item="item" index="index" open="(" separator="," close=")" >
+                    #{item}
+                </foreach>
+                <if test="timeStart != null   ">
+                    and pt.release_time >= #{timeStart}
+                </if>
+                <if test="timeEnd != null   ">
+                    and  #{timeEnd} + numtodsinterval(1,'day') > pt.release_time
+                </if>
+            )
+
+        order by swjgdm, nsrsbh
+    </select>
+
+    <!-- 获取下达人员列表（具备单证备案管理岗和操作员岗）  -->
+    <select id="listReleaser" resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.ReleaserVO">
+        select  pt.czry_dm as releaserCode,czry_mc as releaser
+        from sys_user pt,sys_user_role rl
+        where pt.id = rl.czyid  and swjg_dm like #{swjgdm,jdbcType=VARCHAR} || '%' and qybz = '1'
+        and rl.rolecode = 'DZBAGL'
+        union
+          select  pt.czry_dm as releaserCode,czry_mc as releaser
+        from sys_user pt,sys_user_role rl
+        where pt.id = rl.czyid  and swjg_dm like #{swjgdm,jdbcType=VARCHAR} || '%' and qybz = '1'
+        and rl.rolecode = 'DZBACZ'
+    </select>
+
+    <!--  根据税号和报关单号查询用于退回的单证文件信息列表 -->
+    <select id="selectFileIndexForBack" resultType="com.tl.bjts.swgl.dzba.model.domain.InspectBackIndexProfile">
+        select
+            a.edoc_type as edocType,
+            a.dzdl,
+            a.edoc_type_sub as edocTypeSub,
+            a.edoc_id as edocId,
+            a.edoc_state as edocState,
+            a.edoc_flag as edocFlag,
+            b.edoc_name as edocName,
+            b.edoc_no as edocNo,
+            b.remark
+         from edoc_catalog_second a, edoc_file_info b
+         where a.nsrsbh = #{nsrsbh,jdbcType=VARCHAR}
+          and a.entry_id = #{entryId,jdbcType=VARCHAR}
+          and a.edoc_id = b.edoc_id
+    </select>
+
+    <!-- ==================== 物流信息查询（CKLLFX_DATA_BGDWL） ==================== -->
+
+    <!-- 查询物流信息是否存在 -->
+    <select id="countCkllfxByEntryId" resultType="int">
+        SELECT COUNT(1)
+        FROM tl_tssh.CKLLFX_DATA_BGDWL
+        WHERE BGDHGBH = #{entryId,jdbcType=VARCHAR} and djxh = #{djxh}
+    </select>
+
+    <!-- 查询物流信息 -->
+    <select id="getCkllfxByEntryId" resultType="com.tl.bjts.swgl.dzba.model.vo.interchange.WlxxVO">
+        SELECT
+            bgdhgbh,cph ,qyrq ,qyd ,wllx,wldh,wlxxly_dm as wlxxlyDm,
+            cpys_Code as cpysCode,cpys_Name as cpysName,
+            sjgxsj,wlxxly_bz as wlxxlyBz,djxh
+        FROM tl_tssh.CKLLFX_DATA_BGDWL
+        WHERE BGDHGBH = #{entryId,jdbcType=VARCHAR} and djxh =#{djxh}
+        <if test="wlxxlyDmHc != null and wlxxlyDmHc != ''">
+            and wlxxly_dm = #{wlxxlyDmHc}
+        </if>
+    </select>
+
+</mapper>

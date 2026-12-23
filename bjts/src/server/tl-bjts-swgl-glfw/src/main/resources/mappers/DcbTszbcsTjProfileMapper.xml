@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.DcbTszbcsTjProfileMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.extra.DcbTszbcsTjProfile" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="NSRDZDAH" property="nsrdzdah" jdbcType="DECIMAL" />
+    <id column="TJND" property="tjnd" jdbcType="CHAR" />
+    <id column="TJYF" property="tjyf" jdbcType="CHAR" />
+    <result column="TSJSFS_DM" property="tsjsfsDm" jdbcType="CHAR" />
+    <result column="KSB_CKE" property="ksbCke" jdbcType="DECIMAL" />
+    <result column="SYSB_CKE" property="sysbCke" jdbcType="DECIMAL" />
+    <result column="SYSB_MDE" property="sysbMde" jdbcType="DECIMAL" />
+    <result column="SYSB_TSE" property="sysbTse" jdbcType="DECIMAL" />
+    <result column="WSB_JXFPSE" property="wsbJxfpse" jdbcType="DECIMAL" />
+    <result column="SYKP_XXSE" property="sykpXxse" jdbcType="DECIMAL" />
+    <result column="SYKP_JXSE" property="sykpJxse" jdbcType="DECIMAL" />
+    <result column="SQLDSE" property="sqldse" jdbcType="DECIMAL" />
+    <result column="MDTYTSE" property="mdtytse" jdbcType="DECIMAL" />
+    <result column="QMLDSE" property="qmldse" jdbcType="DECIMAL" />
+    <result column="TJBZ" property="tjbz" jdbcType="CHAR" />
+    <result column="TJSTIME" property="tjstime" jdbcType="DATE" />
+    <result column="TJETIME" property="tjetime" jdbcType="DATE" />
+    <result column="SYKP_RZDK" property="sykpRzdk" jdbcType="DECIMAL" />
+    <result column="BZ" property="bz" jdbcType="VARCHAR" />
+  </resultMap>
+</mapper>

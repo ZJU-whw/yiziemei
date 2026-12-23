@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.AtfxYdfxYzjlMapper">
+
+    <!-- 按 (UUID, BUSINESS_TYPE) 落库：不存在则插入；存在且参数摘要变化才更新（需求3 通过HASH判断是否保存） -->
+    <update id="mergeYzjl" parameterType="com.tl.bjts.swgl.cxfw.model.domain.AtfxYdfxYzjl">
+        MERGE INTO TL_TSSH.ATFX_YDFX_YZJL A
+        USING (SELECT #{uuid} AS UUID, #{businessType} AS BUSINESS_TYPE FROM DUAL) B
+        ON (A.UUID = B.UUID AND A.BUSINESS_TYPE = B.BUSINESS_TYPE)
+        WHEN NOT MATCHED THEN
+            INSERT (ID, UUID, BUSINESS_TYPE, DATE_START, DATE_END, PARAM_JSON, PARAM_HASH, LAST_COUNT, CZRY_DM, CREATE_TIME, UPDATE_TIME)
+            VALUES (#{id}, #{uuid}, #{businessType},
+                    #{dateStart,jdbcType=DATE}, #{dateEnd,jdbcType=DATE},
+                    #{paramJson,jdbcType=CLOB}, #{paramHash}, #{lastCount},
+                    #{czryDm}, #{createTime,jdbcType=DATE}, #{updateTime,jdbcType=DATE})
+        WHEN MATCHED THEN
+            UPDATE SET
+                DATE_START  = #{dateStart,jdbcType=DATE},
+                DATE_END    = #{dateEnd,jdbcType=DATE},
+                PARAM_JSON  = #{paramJson,jdbcType=CLOB},
+                PARAM_HASH  = #{paramHash},
+                LAST_COUNT  = #{lastCount},
+                CZRY_DM     = #{czryDm},
+                UPDATE_TIME = #{updateTime,jdbcType=DATE}
+            WHERE A.PARAM_HASH IS NULL OR A.PARAM_HASH &lt;&gt; #{paramHash}
+    </update>
+
+    <!-- 按台账批量取全部指标的最近一次记录（参数JSON + 记录数） -->
+    <select id="selectByUuid" resultType="com.tl.bjts.swgl.cxfw.model.vo.atfx.AtfxYdfxYzjlVO">
+        SELECT BUSINESS_TYPE AS businessType,
+               DATE_START    AS dateStart,
+               DATE_END      AS dateEnd,
+               PARAM_JSON    AS paramJson,
+               LAST_COUNT    AS lastCount
+        FROM TL_TSSH.ATFX_YDFX_YZJL
+        WHERE UUID = #{uuid}
+    </select>
+
+</mapper>

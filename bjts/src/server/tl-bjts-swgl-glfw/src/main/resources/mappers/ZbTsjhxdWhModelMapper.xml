@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.ZbTsjhxdWhModelMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.ZbTsjhxdWhModel">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="TSZB_YN" jdbcType="VARCHAR" property="tszbYn" />
+    <id column="TSZB_PC" jdbcType="VARCHAR" property="tszbPc" />
+    <id column="ZBJG_DM" jdbcType="VARCHAR" property="zbjgDm" />
+    <result column="TSZBJE" jdbcType="DECIMAL" property="tszbje" />
+    <result column="LRR_DM" jdbcType="VARCHAR" property="lrrDm" />
+    <result column="LRSJ" jdbcType="DATE" property="lrsj" />
+    <result column="XGR_DM" jdbcType="VARCHAR" property="xgrDm" />
+    <result column="XGSJ" jdbcType="DATE" property="xgsj" />
+    <result column="SXBZ" jdbcType="CHAR" property="sxbz" />
+    <result column="WHQX" jdbcType="VARCHAR" property="whqx" />
+  </resultMap>
+
+
+  <select id="getZbxdWhlist" resultType="com.tl.bjts.swgl.glfw.model.vo.plan.ZbTsjhxdVo" parameterType="com.tl.bjts.swgl.glfw.model.dto.plan.ZbPlanDTO">
+      select t.tszb_yn as tszbYn,t.tszb_pc as tszbPc,t.zbjg_dm as zbjgDm,
+             t.tszbje,t.lrr_dm as lrrDm,t.lrsj,t.xgr_dm as xgrDm,t.xgsj,t.sxbz,d.whqx,d.lx,d.zbjg_mc  as zbjgMc
+      from zb_tsjhxd_wh t, dm_zbjg d
+      where d.zbjg_dm=t.zbjg_dm and t.tszb_yn=#{jhny}
+            and t.tszb_pc=#{pc}
+            and t.zbjg_dm like #{swjgdm}||'%' and t.whqx = #{whqx} order by d.showorder
+  </select>
+
+  <select id="selectZbdmList" resultType="java.lang.String">
+      select  zbjg_dm
+      from dm_zbjg
+      where whqx = #{whqx,jdbcType=VARCHAR} and yxbz='Y' order by showorder
+  </select>
+    <!--  根据计划年月和维护权限获取目前最大的批次 -->
+  <select id="selectMaxpcByCurMonth" resultType="com.tl.bjts.swgl.glfw.model.domain.ZbTsjhxdWhModel">
+      select max(tszb_pc) as tszbPc
+      from zb_tsjhxd_wh
+      where tszb_yn=#{tszbYn,jdbcType=VARCHAR} and whqx = #{whqx,jdbcType=VARCHAR}
+  </select>
+
+  <select id="countSxbz" resultType="java.lang.Integer">
+    select count(1) as cnt from  zb_tsjhxd_wh
+     where sxbz='1' and zbjg_dm like #{zbjgDm}||'%'  and tszb_yn=#{tszbYn} and tszb_pc=#{tszbPc} and whqx = #{whqx,jdbcType=VARCHAR}
+  </select>
+
+  <select id="getSubDatas" resultType="com.tl.bjts.swgl.glfw.model.vo.plan.SjzbJgHzVo">
+    select d.sj_zbjg as zbjgDm,sum(t.tszbje) as tszbje
+    from dm_zbjg d,zb_tsjhxd_wh t
+    where d.zbjg_dm=t.zbjg_dm and t.tszb_yn=#{mm} and t.tszb_pc=#{pc}
+         and  d.yxbz='Y' and d.whqx=#{qxdm} and d.lx = 1
+    group by sj_zbjg
+    order by sj_zbjg
+  </select>
+
+  <select id="getHzDataList" resultType="com.tl.bjts.swgl.glfw.model.vo.plan.SjzbJgHzVo">
+    select d.zbjg_dm as zbjgDm,d.sj_zbjg as sjZbjg from dm_zbjg d,zb_tsjhxd_wh t
+    where d.zbjg_dm=t.zbjg_dm and t.tszb_yn=#{mm} and t.tszb_pc=#{pc}
+    and  d.yxbz='Y' and d.whqx=#{qxdm} and d.lx = 2
+    order by sj_zbjg
+  </select>
+
+    <select id="getJhynListByQxdm" resultType="java.lang.String">
+        select distinct tszb_yn
+        from zb_tsjhxd_wh
+        where zbjg_dm like #{zbjgDm}||'%' and whqx = #{whqx} order by tszb_yn desc
+    </select>
+    <select id="getJhPcListByQxdm" resultType="java.lang.String">
+        select distinct tszb_pc
+        from zb_tsjhxd_wh
+        where zbjg_dm like #{zbjgDm}||'%'and  whqx = #{whqx}  and tszb_yn=#{jhny} order by tszb_pc desc
+    </select>
+
+    <!--  获取发放机关的下拉框数据 -->
+    <select id="getFfjgSelect" resultType="com.tl.bjts.swgl.glfw.model.vo.plan.FfjgSelVO">
+        select pt.whqx as code, t.zbjg_jc as label from (
+           select distinct whqx from dm_zbjg where whqx like #{whqx} || '%'
+        )pt left join dm_zbjg t on t.zbjg_dm=pt.whqx order by pt.whqx
+    </select>
+
+    <!--  根据退税年月和指标机关代码获取可分配指标余额 -->
+    <select id="getByjhye" resultType="java.math.BigDecimal">
+        select byjhye
+        from zb_tsjhzx_hzb
+        where tszb_yn = #{tszbYn,jdbcType=VARCHAR} and zbjg_dm = #{zbjgDm,jdbcType=VARCHAR}
+    </select>
+
+    <!-- 当前年月，本用户创建的批次是否有未生效记录  -->
+    <select id="getMaxPc4CurYnWsx" resultType="string">
+        select max(tszb_pc) as tszbPc
+        from ZB_TSJHXD_WH
+        where tszb_yn = #{tszbYn,jdbcType=VARCHAR} and whqx= #{whqx,jdbcType=VARCHAR} and sxbz='0'
+    </select>
+
+    <!--  省局用户，要保证（lx=2）汇总类指标机关代码的金额，需等于下级机关代码的金额合计 -->
+    <select id="checkShengju4Xd" resultType="hashmap">
+        <![CDATA[
+        select  a.zbjg_dm,a.zbjg_mc,b.tszbje
+        from dm_zbjg a, zb_tsjhxd_wh b
+        where a.zbjg_dm=b.zbjg_dm  and a.zbjg_dm like #{zbjgDm}||'%' and b.whqx='133' and b.tszb_yn = #{tszbYn,jdbcType=VARCHAR} and b.tszb_pc = #{tszbPc,jdbcType=VARCHAR} and a.lx='2'
+            and b.tszbje<>(select sum(tszbje) from zb_tsjhxd_wh c,dm_zbjg d where c.zbjg_dm=d.zbjg_dm and d.sj_zbjg=a.zbjg_dm
+            and c.whqx='133' and c.tszb_yn = #{tszbYn,jdbcType=VARCHAR} and c.tszb_pc = #{tszbPc,jdbcType=VARCHAR} ) and rownum = 1
+        ]]>
+    </select>
+
+    <!--  市局用户，总分配金额不能超过出库指标的余额（即：各辖区分配金额合计，应小于等于出库机关指标余额)-->
+    <select id="checkShiju4Xd" resultType="hashmap">
+           <![CDATA[
+         select  a.zbjg_dm,b.zbjg_mc,a.tszbje from zb_tsjhxd_wh a,dm_zbjg b
+         where a.zbjg_dm = b.zbjg_dm and a.zbjg_dm like #{zbjgDm}||'%' and a.whqx = #{whqx,jdbcType=VARCHAR} and a.tszb_yn=#{tszbYn,jdbcType=VARCHAR} and a.tszb_pc=#{tszbPc,jdbcType=VARCHAR} and b.zbjg_dm is not null
+             and a.tszbje < (select sum(tszbje) from zb_tsjhxd_wh c,dm_zbjg d where c.zbjg_dm = d.zbjg_dm and d.ck_zbjg=b.zbjg_dm and
+              c.whqx = #{whqx,jdbcType=VARCHAR}  and c.tszb_yn=#{tszbYn,jdbcType=VARCHAR} and c.tszb_pc=#{tszbPc,jdbcType=VARCHAR} and rownum = 1
+          )
+        ]]>
+    </select>
+    <!--  市局用户，总分配金额不能超过出库指标的余额（即：各辖区分配金额合计，应小于等于出库机关指标余额)-->
+    <select id="checkShiju4XdCj" resultType="hashmap">
+        <![CDATA[
+        select  a.zbjg_dm,b.zbjg_mc,a.tszbje
+        from  zb_tsjhxd_wh a,dm_zbjg b
+        where  a.zbjg_dm = b.zbjg_dm
+                and a.zbjg_dm like #{zbjgDm}||'%'
+                and a.whqx =  #{whqx,jdbcType=VARCHAR}
+                and a.tszb_yn = #{tszbYn,jdbcType=VARCHAR}
+                and a.tszb_pc = #{tszbPc,jdbcType=VARCHAR} and a.tszbje < 0
+                and exists (select 1 from zb_tsjhzx_hzb c
+                             where c.zbjg_dm = a.zbjg_dm
+                                    and  c.tszb_yn = #{tszbYn,jdbcType=VARCHAR}
+                                    and (c.byjhye + a.tszbje)< 0) and rownum = 1
+         ]]>
+    </select>
+
+    <!-- 调用函数FUNC_ZB_TSJHZX_HZB_INIT，生成zb_tsjhzx_hzb数据(必须要有返回参数) -->
+    <select id="callFunctionForZbTsjhzxHzb" statementType="CALLABLE" parameterType="map">
+        {#{res,mode=OUT,jdbcType=INTEGER} = call FUNC_ZB_TSJHZX_HZB_INIT(#{tszbYn,mode=IN,jdbcType=VARCHAR},#{zbjgDm,mode=IN,jdbcType=VARCHAR})}
+    </select>
+</mapper>

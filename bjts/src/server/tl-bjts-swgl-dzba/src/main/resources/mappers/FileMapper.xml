@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.FileMapper">
+
+    <!--  根据业务数据获取文件信息  -->
+    <select id="getDocFileInfoByBiz" resultType="com.tl.bjts.swgl.dzba.model.domain.file.DocFileInfo">
+        select * from (
+            select id as fileId,filename as fileName,fmcode as fmCode,title,filesize as fileSize,rootpath as rootPath,
+                    filepath as filePath,busitype as busiType,busikey as busiKey,filetype as fileType,issign as isSign,note,uptime
+            from ${dbUserBjts}doc_fileinfo
+            where busitype = #{busiType,jdbcType=VARCHAR} and busikey = #{busiKey,jdbcType=BIGINT}
+                   order by id desc )
+        where  rownum = 1
+    </select>
+
+    <!--  根据id查询文件扩展表  -->
+    <select id="getDocFileInfoKzById" resultType="com.tl.bjts.swgl.dzba.model.domain.file.DocFileInfoKz">
+         select id,clbz,rootpath,filepath,filehash,crtime,uptime,downloadnum,uptime
+         from ${dbUserBjts}doc_fileinfo_kz
+         where id = #{fileId,jdbcType=BIGINT}
+    </select>
+
+    <!--  新增文件扩展表 -->
+    <insert id="insertDocFileInfoKz" parameterType="com.tl.bjts.swgl.dzba.model.domain.file.DocFileInfoKz">
+        insert into ${dbUserBjts}doc_fileinfo_kz(id,clbz,rootpath,filepath,
+                   filehash,crtime,uptime,downloadnum)
+        values(#{id,jdbcType=BIGINT},#{clbz,jdbcType=CHAR},#{rootPath,jdbcType=VARCHAR},#{filePath,jdbcType=VARCHAR},
+               #{fileHash,jdbcType=VARCHAR},sysdate,sysdate,#{downloadNum})
+    </insert>
+
+    <!--  更新文件扩展表 -->
+    <update id="updateDocFileInfoKz" parameterType="com.tl.bjts.swgl.dzba.model.domain.file.DocFileInfoKz">
+        update ${dbUserBjts}doc_fileinfo_kz
+        set clbz = #{clbz,jdbcType=CHAR},
+            rootpath = #{rootPath,jdbcType=VARCHAR},
+            filepath = #{filePath,jdbcType=VARCHAR},
+            filehash = #{fileHash,jdbcType=VARCHAR},
+            uptime = sysdate,
+            downloadnum = #{downloadNum}
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <!--  根据业务信息查询是否存在附件 -->
+    <select id="selectDocFileInfoByBiz" resultType="int">
+        select count(1) as count
+        from ${dbUserBjts}doc_fileinfo
+        where busitype = #{busitype,jdbcType=VARCHAR} and busikey = #{busikey,jdbcType=BIGINT}
+    </select>
+
+    <!--  更新单证文件表的意见备注信息 -->
+    <update id="updateCatalogFileRemark" parameterType="com.tl.bjts.swgl.dzba.model.domain.CatalogFileProfile">
+        update edoc_file_info
+        set remark = #{remark,jdbcType=VARCHAR}
+        where edoc_id = #{edocId,jdbcType=BIGINT}
+    </update>
+
+    <!--  根据文件id获取数据  -->
+    <select id="getDocFileinfoByPrimary" resultType="com.tl.bjts.swgl.dzba.model.domain.file.DocFileInfo">
+        select id as fileId,filename as fileName,fmcode as fmCode,title,filesize as fileSize,rootpath as rootPath,
+               filepath as filePath,busitype as busiType,busikey as busiKey,filetype as fileType,issign as isSign,note,uptime
+        from ${dbUserBjts}doc_fileinfo
+        where id = #{fileId}
+    </select>
+
+    <!--  根据文件id删除数据  -->
+    <delete id="deleteByPrimaryKey" parameterType="long">
+        delete from ${dbUserBjts}doc_fileinfo
+        where id = #{fileId}
+    </delete>
+
+</mapper>

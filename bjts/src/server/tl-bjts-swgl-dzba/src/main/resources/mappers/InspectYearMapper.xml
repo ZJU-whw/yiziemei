@@ -1,0 +1,587 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.InspectYearMapper">
+
+    <!--    查询年度单证核查立项过滤条件      -->
+    <sql id="listInspectProjectWhere" >
+        <where>
+            <if test="swjgdm != null and swjgdm!=''">
+                and pt.swjgdm like  #{swjgdm,jdbcType=VARCHAR} || '%'
+            </if>
+            <if test="year != null and year!=''  ">
+                and pt.year = #{year,jdbcType=VARCHAR}
+            </if>
+            <if test="qyhgdm != null and qyhgdm!=''  ">
+                and pt.qyhgdm = #{qyhgdm,jdbcType=VARCHAR}
+            </if>
+            <if test="nsrsbh != null and nsrsbh!=''  ">
+                and pt.nsrsbh = #{nsrsbh,jdbcType=VARCHAR}
+            </if>
+            <if test="nsrmc != null and nsrmc!=''  ">
+                and pt.nsrmc like  '%' ||  #{nsrmc,jdbcType=VARCHAR} || '%'
+            </if>
+            <if test="qylx != null and qylx!=''  ">
+                and pt.qylx = #{qylx,jdbcType=CHAR}
+            </if>
+            <if test="flglcd != null and flglcd!=''  ">
+                and pt.flglcd = #{flglcd,jdbcType=CHAR}
+            </if>
+            <if test="qygm != null and qygm!=''  ">
+                and pt.qygm = #{qygm,jdbcType=CHAR}
+            </if>
+            <if test="status != null and status!=''  ">
+                and pt.status = #{status,jdbcType=CHAR}
+            </if>
+            <if test="balx != null and balx!=''  ">
+                and pt.balx = #{balx,jdbcType=CHAR}
+            </if>
+            <if test="source != null and source!=''  ">
+                and pt.source = #{source,jdbcType=CHAR}
+            </if>
+
+            <if test="inspector != null and inspector!=''  ">
+                and pt.inspector like  '%' || #{inspector,jdbcType=VARCHAR} || '%'
+            </if>
+
+            <!--  查询类型 -->
+            <if test="queryType != null and queryType!=''  ">
+                <choose>
+                    <!--  sh：审核列表(审核人为登录人，并且项目状态为审核、复核、发放、结案)  -->
+                    <when test='queryType == "sh" '>
+                        and pt.status != '0' and pt.inspector = #{inspectorQuery,jdbcType=VARCHAR}
+                    </when>
+                    <!--  fh：复核列表(项目状态为复核并且复核人为空，或者项目状态为发放、结案，复核人为登陆人) -->
+                    <when test='queryType == "fh" '>
+                        and ((pt.status = '2' and pt.reviewer is null)
+                            or (pt.status in ('3','9') and pt.reviewer = #{reviewerQuery,jdbcType=VARCHAR}))
+                    </when>
+                </choose>
+            </if>
+            <!--  上报状态(下拉框) 0：未上报 1：部分上报 2：已上报 -->
+            <if test="reportStatus != null and reportStatus!=''  ">
+                <choose>
+                    <!--  0：未上报  -->
+                    <when test='reportStatus == "0" '>
+                        and not exists (select 1 from edoc_inspect_business bus where pt.id = bus.project_id
+                                        and bus.status = '3')
+                    </when>
+                    <!--  1：部分上报 -->
+                    <when test='reportStatus == "1" '>
+                        and exists(select 1 from edoc_inspect_business bus where pt.id = bus.project_id
+                                    and bus.status = '3')
+                        and exists (select 1 from edoc_inspect_business bus2 where pt.id = bus2.project_id
+                                    and bus2.status != '3')
+                    </when>
+                    <!--  2：已上报 -->
+                    <when test='reportStatus == "2" '>
+                        and not exists (select 1 from edoc_inspect_business bus where pt.id = bus.project_id
+                           and bus.status != '3')
+                    </when>
+                </choose>
+            </if>
+
+            <!--  审核状态(下拉框) 0：未审核 1：部分审核 2：已审核 -->
+            <if test="examineStatus != null and examineStatus!=''  ">
+                <choose>
+                    <!--  0：未审核  -->
+                    <when test='examineStatus == "0" '>
+                        and not exists (select 1 from edoc_inspect_business bus where pt.id = bus.project_id
+                             and bus.status = '4')
+                    </when>
+                    <!--  1：部分审核 -->
+                    <when test='examineStatus == "1" '>
+                        and exists(select 1 from edoc_inspect_business bus where pt.id = bus.project_id
+                            and bus.status = '4')
+                        and exists (select 1 from edoc_inspect_business bus2 where pt.id = bus2.project_id
+                            and bus2.status != '4')
+                    </when>
+                    <!--  2：已审核 -->
+                    <when test='examineStatus == "2" '>
+                        and not exists (select 1 from edoc_inspect_business bus where pt.id = bus.project_id
+                             and bus.status != '4')
+                    </when>
+                </choose>
+            </if>
+
+            <!--  项目结论(下拉框) 1-合格 2-整改后合格、3-不合格 -->
+            <if test="projectResult != null and projectResult!=''  ">
+                and pt.project_result =  #{projectResult,jdbcType=VARCHAR}
+            </if>
+
+            <!--  复核人 -->
+            <if test="reviewer != null and reviewer!=''  ">
+                and pt.reviewer like  '%' || #{reviewer,jdbcType=VARCHAR} || '%'
+            </if>
+
+            <!--  	复核意见 -->
+            <if test="reviewNote != null and reviewNote!=''  ">
+                and pt.review_note like  '%' || #{reviewNote,jdbcType=VARCHAR} || '%'
+            </if>
+
+            <!--  逾期标志 1:一周后逾期 2：一月后逾期 3：三月后逾期 9：已逾期 -->
+            <if test="yqbz != null and yqbz!=''  ">
+                <choose>
+                    <!--  1:一周后逾期  -->
+                    <when test='yqbz == "1" '>
+                        and pt.deadline > sysdate +  numtodsinterval(7,'day')
+                    </when>
+                    <!--  2：一月后逾期 -->
+                    <when test='yqbz == "2" '>
+                        and pt.deadline > sysdate +  numtoyminterval(1,'month')
+                    </when>
+                    <!--  3：三月后逾期 -->
+                    <when test='yqbz == "3" '>
+                        and  pt.deadline > sysdate +  numtoyminterval(3,'month')
+                    </when>
+                    <!--  9：已逾期 -->
+                    <when test='yqbz == "9" '>
+                        and sysdate > pt.deadline
+                    </when>
+                </choose>
+            </if>
+            <!--  来自电子税务局特色应用，排除新建的项目  -->
+            <if test='dzswjTsglFlag == "Y" '>
+                and pt.status != '0'
+            </if>
+            <!--  回证状态 -->
+            <if test="receiptFlag != null and receiptFlag!=''  ">
+                and pt.receipt_flag = #{receiptFlag,jdbcType=CHAR}
+            </if>
+            <!-- 立项日期起  -->
+            <if test="approveTimeStart != null   ">
+                and pt.approve_time >= #{approveTimeStart}
+            </if>
+            <!-- 立项日期止  -->
+            <if test="approveTimeEnd != null   ">
+                and  #{approveTimeEnd} + numtodsinterval(1,'day') > pt.approve_time
+            </if>
+            <!-- 回证日期起  -->
+            <if test="receiptTimeStart != null   ">
+                and pt.receipt_time >= #{receiptTimeStart}
+            </if>
+            <!-- 回证日期止  -->
+            <if test="receiptTimeEnd != null   ">
+                and  #{receiptTimeEnd} + numtodsinterval(1,'day') > pt.receipt_time
+            </if>
+
+        </where>
+    </sql>
+
+    <!--    查询年度单证核查-项目出口业务过滤条件      -->
+    <sql id="listProjectBusinessWhere" >
+        <where>
+            <if test="sbnypc != null and sbnypc!=''">
+                and st.sbnypc = #{sbnypc,jdbcType=VARCHAR}
+            </if>
+            <if test="entryId != null and entryId!=''  ">
+                and st.entryId = #{entryId,jdbcType=VARCHAR}
+            </if>
+
+            <!--  查询类型 单证核查立项模块：lx  单证核查审核模块:sh 单证核查复核模块:fh -->
+            <!--<if test="queryType != null and queryType!=''  ">-->
+                <!--<choose>-->
+                    <!--&lt;!&ndash;  单证核查立项模块  &ndash;&gt;-->
+                    <!--<when test='queryType == "lx" '>-->
+
+                    <!--</when>-->
+                    <!--&lt;!&ndash;  单证核查审核模块（项目状态为审核） &ndash;&gt;-->
+                    <!--<when test='queryType == "sh" '>-->
+                        <!--and pro.status = '1'-->
+                    <!--</when>-->
+                    <!--&lt;!&ndash;  单证核查复核模块（项目状态为复核） &ndash;&gt;-->
+                    <!--<when test='queryType == "fh" '>-->
+                        <!--and pro.status = '2'-->
+                    <!--</when>-->
+                <!--</choose>-->
+            <!--</if>-->
+
+            <if test="ckrqq != null   ">
+                and bgd.e_date >= #{ckrqq}
+            </if>
+            <if test="ckrqz != null   ">
+                and  #{ckrqz} + numtodsinterval(1,'day') > bgd.e_date
+            </if>
+            <!--  来自电子税务局特色应用，排除未下达的任务  -->
+            <if test='dzswjTsglFlag == "Y" '>
+                and st.status != '0'
+            </if>
+        </where>
+    </sql>
+
+    <!--  年度单证核查立项-查询列表 -->
+    <select id="listInspectYearProject" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.year.InspectYearQueryDTO"
+            resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.year.InspectYearProjectVO">
+        select main.* from(
+            select pt.id,pt.swjgdm,swjg.swjg_jc as swjgmc,nsrsbh,nsrmc,qyhgdm,qylx,flglcd,year,
+                   balx,status,status as statusName,approve_time as approveTime,deadline,
+                   receipt_time as receiptTime,qygm,inspector,pt.ywbs
+            from edoc_inspect_project pt
+            left join dm_swjg swjg on (pt.swjgdm = swjg.swjg_dm)
+        <include refid="listInspectProjectWhere" />
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql ==''  ">
+            order by main.id desc
+        </if>
+    </select>
+
+    <!--  查日常审单核查查询-查询-获取记录数 -->
+    <select id="listInspectYearProject_Stat" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.year.InspectYearQueryDTO"
+            resultType="long" >
+        select count(*)
+        from edoc_inspect_project pt
+        <include refid="listInspectProjectWhere" />
+    </select>
+
+    <!--  获取年度单证核查项目-出口业务信息列表  -->
+    <select id="listProjectBusiness" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.year.ProjectBusinessQueryDTO"
+            resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.year.ProjectBusinessVO">
+        select main.* from (
+            select st.*, bgd.e_date as ckrq from (
+                select bus.id,pro.nsrsbh,pro.nsrmc,bus.sbywzl,bus.sbnypc,bus.entry_id as entryId,bus.status,
+                    bus.status as statusName,bus.report_time as reportTime,bus.examine_time as examineTime,
+                    bus.range,bus.back_count as backCount,bus.back_reason as backReason,bus.ywlx_code as ywlxCode,bus.sbrq,
+                    bus.back_time as backTime,bus.examine_result as examineResult,bus.examine_note as examineNote,
+                    bus.dzqqbz,bus.dzqqbz as dzqqbzName
+                from edoc_inspect_project pro,edoc_inspect_business bus
+                where pro.id = #{id,jdbcType=BIGINT} and pro.id =  bus.project_id ) st
+            left join edoc_entry_main bgd  on (st.nsrsbh = bgd.nsrsbh and st.entryId = bgd.entry_id)
+        <include refid="listProjectBusinessWhere" />
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql ==''  ">
+            order by main.ckrq desc
+        </if>
+    </select>
+
+    <!--  获取年度单证核查项目-出口业务信息列表(记录数) -->
+    <select id="listProjectBusiness_Stat" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.year.ProjectBusinessQueryDTO"
+            resultType="long" >
+        select count(1) from (
+            select pro.nsrsbh,bus.sbnypc,bus.entry_id as entryId,bus.status
+            from edoc_inspect_project pro,edoc_inspect_business bus
+            where pro.id = #{id,jdbcType=BIGINT} and pro.id =  bus.project_id ) st
+        left join edoc_entry_main bgd  on (st.nsrsbh = bgd.nsrsbh and st.entryId = bgd.entry_id)
+        <include refid="listProjectBusinessWhere" />
+    </select>
+
+    <!-- 获取审核人员列表  -->
+    <select id="listInspector" resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.year.InspectorVO">
+        select pt.czry_dm as inspectorCode,czry_mc as inspector,rl.rolecode
+        from sys_user pt,sys_user_role rl
+        where pt.id = rl.czyid  and swjg_dm like #{swjgdm,jdbcType=VARCHAR} || '%' and qybz = '1'
+           and rl.rolecode = 'DZBASH'
+    </select>
+
+    <!-- 是否存在审核人  -->
+    <select id="countInspector" resultType="int">
+        select count(*)
+        from sys_user pt,sys_user_role rl
+        where pt.id = rl.czyid  and swjg_dm like #{swjgdm,jdbcType=VARCHAR} || '%'
+        and (pt.czry_dm = #{czryDm,jdbcType=VARCHAR} or pt.czry_mc = #{czryDm,jdbcType=VARCHAR})
+        and qybz = '1'
+        and rl.rolecode = 'DZBASH'
+    </select>
+
+    <!--  上报-修改状态为已上报、已齐全  -->
+    <update id="inspectReport">
+        update edoc_inspect_business
+        set status = #{status,jdbcType=VARCHAR},
+            report_time = sysdate,
+            dzqqbz = '1',
+            back_reason = null
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <!--  根据主键更新退回的数据，包括退回次数、退回原因 -->
+    <update id="updateBackByPrimaryKey" parameterType="com.tl.bjts.swgl.dzba.model.domain.InspectBusinessProfile">
+        update edoc_inspect_business
+        set status = #{status,jdbcType=VARCHAR},
+            back_count = #{backCount},
+            back_reason = #{backReason,jdbcType=VARCHAR},
+            report_time = #{reportTime}
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <!--  年度单证核查审核、复核-查询列表 -->
+    <select id="listInspectYearQuery" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.year.InspectYearQueryDTO"
+            resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.year.InspectYearQueryVO">
+        select main.* from(
+        select pt.id,pt.swjgdm,swjg.swjg_jc as swjgmc,nsrsbh,nsrmc,qyhgdm,qylx,flglcd,year,
+            balx,status,status as statusName,ywbs,approve_time as approveTime,receipt_time as receiptTime,
+            deadline,inspector,inspect_time as inspectTime,project_result as projectResult,
+            reviewer,review_time as reviewTime,issue_time as issueTime,qygm,pt.inspect_note as inspectNote,
+            pt.receipt_flag as receiptFlag,pt.receipt_flag as receiptFlagName
+        from edoc_inspect_project pt
+        left join dm_swjg swjg on (pt.swjgdm = swjg.swjg_dm)
+        <include refid="listInspectProjectWhere" />
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql ==''  ">
+            order by main.id desc
+        </if>
+    </select>
+
+    <!--  年度单证核查审核、复核-查询列表(记录数) -->
+    <select id="listInspectYearQuery_Stat" resultType="long" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.year.InspectYearQueryDTO">
+        select count(*)
+        from edoc_inspect_project pt
+        <include refid="listInspectProjectWhere" />
+    </select>
+
+    <!--  获取海关商品信息列表 -->
+    <select id="listHgsp" resultType="com.tl.bjts.swgl.dzba.model.vo.dm.HgspVO" >
+        select cksp_dm as spdm,ckspmc as spmc
+        from ${dbUserBjts}ckts_dm_tslvwk
+        where cksp_dm like #{spdm} || '%' and sysdate between yxqq and yxqz
+              and   <![CDATA[ rownum <= 10   ]]>
+    </select>
+
+    <!--  获取海关商品信息 -->
+    <select id="getHgsp" resultType="com.tl.bjts.swgl.dzba.model.vo.dm.HgspVO" >
+        select cksp_dm as spdm,ckspmc as spmc
+        from ${dbUserBjts}ckts_dm_tslvwk
+        where cksp_dm =  #{spdm}  and sysdate between yxqq and yxqz
+          and  rownum = 1
+    </select>
+
+    <!--  获取国别信息  -->
+    <select id="getGbInfo" resultType="com.tl.bjts.swgl.dzba.model.vo.dm.GbxxVO">
+         select gb_code as gbCode,gb_name as gbName
+         from dm_gbcode
+         where gb_code = #{gbxx,jdbcType=VARCHAR} or gb_name = #{gbxx,jdbcType=VARCHAR}
+    </select>
+
+    <!--  获取某个权限税务机关下的申报户数 -->
+    <select id="countAllSbHs" resultType="int">
+        select count(distinct(djxh))
+        from ${dbUserTssh}ckts_lc_sbxx t
+        where tsswjg_dm like #{qxdm,jdbcType=VARCHAR} || '%'
+        and sbywb_dm in ('A0301001','A0305001') and (SB_ZZSTSE + SB_XFSTSE + SB_MDSE) > 0
+        <if test="timeStart != null   ">
+            and qdsj >= #{timeStart}
+        </if>
+        <if test="timeEnd != null   ">
+            and  #{timeEnd} + numtodsinterval(1,'day') > qdsj
+        </if>
+    </select>
+
+    <!--  获取某个权限税务机关下的申报批次数和申报退免税额 -->
+    <select id="statLcxxSimple" resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.stat.StatLcxxSimpleVO">
+        select
+            count(*) as sbpcs,
+           (nvl(sum(t.SB_ZZSTSE),0) + nvl(sum(t.SB_XFSTSE),0) + nvl(sum(t.SB_MDSE),0)) as sbtmse
+        from ${dbUserTssh}ckts_lc_sbxx t
+        where tsswjg_dm like #{qxdm,jdbcType=VARCHAR} || '%'
+        and sbywb_dm in ('A0301001','A0305001')
+        <if test="timeStart != null   ">
+            and qdsj >= #{timeStart}
+        </if>
+        <if test="timeEnd != null   ">
+            and  #{timeEnd} + numtodsinterval(1,'day') > qdsj
+        </if>
+    </select>
+
+    <!--  统计项目相关信息 -->
+    <select id="statInspectProject" resultType="com.tl.bjts.swgl.dzba.model.vo.stat.StatInspectYearVO">
+        select
+            count(case when pt.balx = '0' then 1 else null end) as szhCchs,
+            count(case when pt.balx = '1' then 1 else null end) as zzCchs,
+            count(*) as hjCchs,
+            count(case when pt.project_result = '1' and pt.balx = '0' then 1 else null end) as szhHghs,
+            count(case when pt.project_result = '1' and pt.balx = '1' then 1 else null end) as zzHghs,
+            count(case when pt.project_result = '1' then 1 else null end) as hjHghs
+        from edoc_inspect_project pt
+        where pt.swjgdm like  #{qxdm,jdbcType=VARCHAR} || '%' and pt.status = '9'
+        and pt.issue_time >= #{timeStart}
+        and  #{timeEnd} + numtodsinterval(1,'day') > pt.issue_time
+    </select>
+
+    <!--  统计项目下业务信息 -->
+    <select id="statInspectBusiness" resultType="com.tl.bjts.swgl.dzba.model.vo.stat.StatInspectYearVO">
+        select
+            count(*) as ywzbsCcqk,
+            count(case when bus.examine_result='0' and bus.back_count='0' then 1 else null end) as hctgbsCcqk,
+            count(case when bus.examine_result='0' and bus.back_count='1' then 1 else null end) as zghtgbsCcqk,
+            count(case when bus.examine_result='1' then 1 else null end) as bhgywbsCcqk
+        from edoc_inspect_business bus, edoc_inspect_project pro
+        where bus.project_id = pro.id and pro.swjgdm like #{qxdm,jdbcType=VARCHAR} || '%' and pro.status = '9'
+        and pro.issue_time >= #{timeStart}
+        and  #{timeEnd} + numtodsinterval(1,'day') > pro.issue_time
+    </select>
+
+    <!--  根据税务机关获取备案退免税额信息 -->
+    <select id="statRecordSe" resultType="com.tl.bjts.swgl.dzba.model.vo.stat.StatRecordInfoVO">
+        select
+            nvl(sum(se_total),0) as baRwse,
+            nvl(sum(case when t.bazt='3' then se_total else 0 end),0) as baWcse,
+            nvl(sum(t.dzfs),0) as dzfs
+        from edoc_record_task t,${dbUserBjts}gs_dj_cktmsdab g
+        where t.nsrsbh = g.nsrsbh
+        and g.swjg_dm  like #{qxdm,jdbcType=VARCHAR} || '%'
+        and exists (select 1 from edoc_apply pt where pt.nsrsbh = t.nsrsbh and t.sbrq >= trunc(pt.apply_time,'MONTH') and pt.result = '2')
+        <if test="timeStart != null   ">
+            and t.creat_time >= #{timeStart}
+        </if>
+        <if test="timeEnd != null   ">
+            and  #{timeEnd} + numtodsinterval(1,'day') > t.creat_time
+        </if>
+    </select>
+
+    <!--  根据税务机关获取已备案总户数 -->
+    <select id="statYbaZhs" resultType="int">
+        select
+           count(distinct(t.nsrsbh))
+        from edoc_record_task t,${dbUserBjts}gs_dj_cktmsdab g
+        where t.nsrsbh = g.nsrsbh and t.bazt = '3'
+           and g.swjg_dm  like #{qxdm,jdbcType=VARCHAR} || '%'
+        <if test="timeStart != null   ">
+            and t.creat_time >= #{timeStart}
+        </if>
+        <if test="timeEnd != null   ">
+            and  #{timeEnd} + numtodsinterval(1,'day') > t.creat_time
+        </if>
+    </select>
+
+    <!--  根据税务机关获取备案业务笔数信息 -->
+    <select id="statRecordYwbs" resultType="com.tl.bjts.swgl.dzba.model.vo.stat.StatRecordInfoVO">
+        select
+          count(1) as baCkyws,
+          count(case when a.bazt='3' then 1 else null end) as baWcyws
+        from edoc_record_task a,edoc_catalog_first b,${dbUserBjts}gs_dj_cktmsdab c
+        where a.baxh = b.baxh and a.nsrsbh = c.nsrsbh
+        and c.swjg_dm  like #{qxdm,jdbcType=VARCHAR} || '%'
+        and exists (select 1 from edoc_apply pt where pt.nsrsbh = a.nsrsbh and a.sbrq >= trunc(pt.apply_time,'MONTH') and pt.result='2')
+        <if test="timeStart != null   ">
+            and a.creat_time >= #{timeStart}
+        </if>
+        <if test="timeEnd != null   ">
+            and  #{timeEnd} + numtodsinterval(1,'day') > a.creat_time
+        </if>
+    </select>
+
+    <!--  根据税务机关获取备案批次数信息 -->
+    <select id="statRecordPcs" resultType="com.tl.bjts.swgl.dzba.model.vo.stat.StatRecordInfoVO">
+        select
+            count(1) as baRwpcs,
+            nvl(sum(case when t.bazt='3' then 1 else null end),0) as baWcpcs
+        from edoc_record_task t,${dbUserBjts}gs_dj_cktmsdab g
+        where t.nsrsbh = g.nsrsbh
+        and g.swjg_dm  like #{qxdm,jdbcType=VARCHAR} || '%'
+        and exists (select 1 from edoc_apply pt where pt.nsrsbh = t.nsrsbh and t.sbrq >= trunc(pt.apply_time,'MONTH') and pt.result='2')
+        <if test="timeStart != null   ">
+            and t.creat_time >= #{timeStart}
+        </if>
+        <if test="timeEnd != null   ">
+            and  #{timeEnd} + numtodsinterval(1,'day') > t.creat_time
+        </if>
+    </select>
+
+    <!--  根据登记序号获取企业规模 -->
+    <select id="getQygmByDjxh" resultType="string">
+        select ckgm_dm
+        from ${dbUserTssh}jcfx_nsr_badj
+        where djxh = #{djxh}
+    </select>
+
+    <!-- 备案单证数字化成果统计-获取上年活跃户数  -->
+    <select id="getSnhyhsOutcome" resultType="com.tl.bjts.swgl.dzba.model.vo.stat.StatInspectOutcomeVO">
+        SELECT SUBSTR(T.SWJGDM,1,decode(T.SWJGDM,'13300910000',7,${preLengthGroupSwjgdm})) as qxdm,
+               COUNT(1) as snhyhs
+        FROM ${dbUserTssh}GLXT_BB_SHXT_DJXX T
+        WHERE T.SWJGDM LIKE #{qxdm,jdbcType=VARCHAR} || '%'
+        AND NVL(T.ZX_FLAG,'N')='N'
+        AND EXISTS (SELECT 1
+                    FROM ${dbUserTssh}CKTS_LC_SBXX S
+                    WHERE S.DJXH=T.DJXH_JS
+                    AND S.SBYWB_DM IN ('A0301001','A0305001')
+                    AND S.QDSJ>=ADD_MONTHS(TRUNC(SYSDATE,'YY'),-12) AND  <![CDATA[  S.QDSJ<TRUNC(SYSDATE,'YY')  ]]>
+                    AND NVL(S.ZFBZ,'N')='N')
+        GROUP BY SUBSTR(T.SWJGDM,1,decode(T.SWJGDM,'13300910000',7,${preLengthGroupSwjgdm}))
+        ORDER BY SUBSTR(T.SWJGDM,1,decode(T.SWJGDM,'13300910000',7,${preLengthGroupSwjgdm}))
+    </select>
+
+    <!-- 备案单证数字化成果统计-开通备案户数  -->
+    <select id="getKtbahsOutcome" resultType="com.tl.bjts.swgl.dzba.model.vo.stat.StatInspectOutcomeVO">
+        SELECT SUBSTR(T.SWJGDM,1,decode(T.SWJGDM,'13300910000',7,${preLengthGroupSwjgdm})) as qxdm,
+               COUNT(CASE WHEN S.AUDIT_TIME>=TRUNC(SYSDATE,'YY') THEN T.DJXH_JS ELSE NULL END) AS bnxzKtbahs,
+               COUNT(1) AS ljKtbahs,
+               COUNT(CASE WHEN NVL(T.ZX_FLAG,'N')='Y' THEN T.DJXH_JS ELSE NULL END) AS yzxKtbahs
+        FROM ${dbUserTssh}GLXT_BB_SHXT_DJXX T
+                 INNER JOIN EDOC_APPLY S ON S.NSRSBH=NVL(T.SHXYNO,T.NSRDJNO)
+        WHERE T.SWJGDM LIKE #{qxdm,jdbcType=VARCHAR} || '%'
+          AND S.RESULT='2'
+        GROUP BY SUBSTR(T.SWJGDM,1,decode(T.SWJGDM,'13300910000',7,${preLengthGroupSwjgdm}))
+        ORDER BY SUBSTR(T.SWJGDM,1,decode(T.SWJGDM,'13300910000',7,${preLengthGroupSwjgdm}))
+    </select>
+
+    <!-- 备案单证数字化成果统计-备案情况(本年新增备案情况、累计备案情况)  -->
+    <select id="getBaqkOutcome" resultType="com.tl.bjts.swgl.dzba.model.vo.stat.StatInspectOutcomeVO">
+        SELECT SUBSTR(T.SWJGDM,1,decode(T.SWJGDM,'13300910000',7,${preLengthGroupSwjgdm})) as qxdm,
+               COUNT(DISTINCT CASE WHEN S.BASJ>=TRUNC(SYSDATE,'YY') THEN T.CPCODE ELSE NULL END) AS hsBnxzba,
+               COUNT(CASE WHEN S.BASJ>=TRUNC(SYSDATE,'YY') THEN S.BAXH ELSE NULL END) AS pcsBnxzba,
+               SUM(CASE WHEN S.BASJ>=TRUNC(SYSDATE,'YY') THEN NVL(S.CKYWBS,0) ELSE 0 END) AS ywbsBnxzba,
+               SUM(CASE WHEN S.BASJ>=TRUNC(SYSDATE,'YY') THEN NVL(S.DZFS,0) ELSE 0 END) AS dzfsBnxzba,
+               ROUND(SUM(CASE WHEN S.BASJ>=TRUNC(SYSDATE,'YY') THEN NVL(S.SE_TOTAL,0) ELSE 0 END)/10000, 2) AS tmseBnxzba,
+               COUNT(DISTINCT T.CPCODE) AS hsLjba,
+               COUNT(S.BAXH) AS pcsLjba,
+               SUM(NVL(S.CKYWBS,0)) AS ywbsLjba,
+               SUM(NVL(S.DZFS,0)) AS dzfsLjba,
+               ROUND(SUM(NVL(S.SE_TOTAL,0))/10000, 2) AS tmseLjba
+        FROM ${dbUserTssh}GLXT_BB_SHXT_DJXX T
+                 INNER JOIN EDOC_RECORD_TASK S ON S.NSRSBH=NVL(T.SHXYNO,T.NSRDJNO)
+        WHERE T.SWJGDM LIKE #{qxdm,jdbcType=VARCHAR} || '%'
+          AND S.BAZT='3'
+        GROUP BY SUBSTR(T.SWJGDM,1,decode(T.SWJGDM,'13300910000',7,${preLengthGroupSwjgdm}))
+        ORDER BY SUBSTR(T.SWJGDM,1,decode(T.SWJGDM,'13300910000',7,${preLengthGroupSwjgdm}))
+    </select>
+
+    <!--  案单证数字化情况分析 -->
+    <select id="getInspectAnalysis" resultType="com.tl.bjts.swgl.dzba.model.vo.stat.StatInspectAnalysisVO">
+        WITH
+        DZBA AS (
+            SELECT SUBSTR(S.TSSWJG_DM,1,decode(S.TSSWJG_DM,'13300910000',7,${preLengthGroupSwjgdm})) AS SWJGDM,S.DJXH,S.LCSLID_SB,S.SBYWB_DM,S.SSQ,S.SBPC,
+                KT.NSRSBH AS NSRSBH_KT,
+                BA.NSRSBH AS NSRSBH_BA,BA.BAXH,BA.BAZT,BA.BASJ,BA.BAQX,BA.JE_TOTAL,BA.SE_TOTAL,BA.CKYWBS,BA.DZFS
+            FROM ${dbUserTssh}GLXT_BB_SHXT_DJXX T
+            INNER JOIN ${dbUserTssh}CKTS_LC_SBXX S ON S.DJXH=T.DJXH_JS
+            LEFT JOIN EDOC_APPLY KT ON KT.NSRSBH=NVL(T.SHXYNO,T.NSRDJNO) AND KT.RESULT='2'
+            LEFT JOIN EDOC_RECORD_TASK BA ON BA.NSRSBH=KT.NSRSBH AND BA.SBYWZL=S.SBYWB_DM AND BA.SBNYPC=S.SSQ||'-'||NVL(S.SBPC,'001')
+            WHERE S.TSSWJG_DM LIKE #{qxdm,jdbcType=VARCHAR} || '%'
+            AND S.SBYWB_DM IN ('A0301001','A0305001')
+            AND S.QDSJ >= #{sbqqDate} AND (#{sbqzDate} + numtodsinterval(1,'day')) > S.QDSJ
+            AND NVL(S.ZFBZ,'N')='N'
+        )
+        SELECT SWJGDM as qxdm,
+        <![CDATA[
+            COUNT(DISTINCT DJXH) AS zsbsHstj,
+            COUNT(DISTINCT NSRSBH_KT) AS zsYktHstj,
+            COUNT(DISTINCT CASE WHEN BAZT='3' THEN NSRSBH_BA ELSE NULL END) AS ybaYktHstj,
+            COUNT(DISTINCT CASE WHEN BAZT='1' THEN NSRSBH_BA ELSE NULL END) AS wbaYktHstj,
+            COUNT(DISTINCT CASE WHEN BAZT='3' AND BASJ>BAQX THEN NSRSBH_BA ELSE NULL END) AS cqbaYktHstj,
+            COUNT(DISTINCT DJXH) - COUNT(DISTINCT NSRSBH_KT) AS wktsHstj,
+            COUNT(DISTINCT LCSLID_SB) AS zsbsPcstj,
+            COUNT(DISTINCT BAXH) AS ybasPcstj,
+            COUNT(DISTINCT CASE WHEN BAZT='3' AND BASJ<=BAQX THEN BAXH ELSE NULL END) AS zcbaPcstj,
+            COUNT(DISTINCT CASE WHEN BAZT='3' AND BASJ> BAQX THEN BAXH ELSE NULL END) AS cqbaPcstj,
+            COUNT(DISTINCT CASE WHEN BAZT='1' THEN BAXH ELSE NULL END) AS wbaPcstj,
+            SUM(CKYWBS) AS ybasYwstj,
+            SUM(CASE WHEN BAZT='3' AND BASJ<=BAQX THEN NVL(CKYWBS,0) ELSE 0 END) AS zcbaYwstj,
+            SUM(CASE WHEN BAZT='3' AND BASJ> BAQX THEN NVL(CKYWBS,0) ELSE 0 END) AS cqbaYwstj,
+            SUM(CASE WHEN BAZT='1' THEN NVL(CKYWBS,0) ELSE 0 END) AS wbaYwstj,
+            ROUND(SUM(SE_TOTAL)/10000, 2) AS ybasTmsetj,
+            ROUND(SUM(CASE WHEN BAZT='3' AND BASJ<=BAQX THEN SE_TOTAL ELSE 0 END)/10000, 2) AS zcbaTmsetj,
+            ROUND(SUM(CASE WHEN BAZT='3' AND BASJ> BAQX THEN SE_TOTAL ELSE 0 END)/10000, 2) AS cqbaTmsetj,
+            ROUND(SUM(CASE WHEN BAZT='1' THEN SE_TOTAL ELSE 0 END)/10000, 2) AS wbaTmsetj,
+            SUM(CASE WHEN BAZT='3' THEN NVL(DZFS,0) ELSE 0 END) AS baDzfs  ]]>
+        FROM DZBA
+        GROUP BY SWJGDM
+        ORDER BY SWJGDM
+    </select>
+</mapper>

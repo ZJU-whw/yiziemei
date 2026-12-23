@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.scmdts.SbMdtsXthhMapper" >
+
+    <!--    精细查询过滤条件    -->
+    <sql id="selectFilterPart" >
+        <if test='package_sql!= null  and package_sql !="" '>
+            <![CDATA[
+	            ${package_sql}
+	       ]]>
+        </if>
+    </sql>
+
+
+    <select id="selectHisMx" resultType="map" parameterType="map">
+        SELECT * from HX_CKTS.CKTS_SB_MDT_XTHH_JGB
+        <where>
+            <if test="useDSS != null and useDSS!='' ">
+                <choose>
+                    <when test='useDSS == "Y" '>
+                        djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+                    </when>
+                    <otherwise>
+                        lcslid=#{lcslid,jdbcType=VARCHAR}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="useDSS == null or useDSS =='' ">
+                lcslid=#{lcslid,jdbcType=VARCHAR}
+            </if>
+        </where>
+        <include refid="selectFilterPart" />
+        ORDER by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        sbxh
+    </select>
+
+    <select id="selectHisMxStat" resultType="map" parameterType="map">
+        select count(*) as reccount__, sum(MYLAJ) as mdtxse_hw_usd, sum(LJSBCKEMY) as mdtxse_hwlj_usd, sum(LJSBMDTSE) as mdtse_hwlj,
+        sum(SBCS) as ljsbcs, sum(RMBLAJ) as je_mxz, sum(PZFS) as skpzfs, sum(SKJEMY) as je_sk_usd
+        from HX_CKTS.CKTS_SB_MDT_XTHH_JGB
+        <where>
+            <if test="useDSS != null and useDSS!='' ">
+                <choose>
+                    <when test='useDSS == "Y" '>
+                        djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+                    </when>
+                    <otherwise>
+                        lcslid=#{lcslid,jdbcType=VARCHAR}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="useDSS == null or useDSS =='' ">
+                lcslid=#{lcslid,jdbcType=VARCHAR}
+            </if>
+        </where>
+        <include refid="selectFilterPart" />
+    </select>
+
+    <select id="selectXthhLjData" resultType="java.util.Map" parameterType="map">
+        select sum(t.mylaj) as mylaj, sum(t.mdtse) as mdtxse, count(1) as ljCount
+          from hx_ckts.ckts_sb_mdt_xthh_jgb t
+        where t.djxh=#{djxh} and t.ckhth=#{ckhth} and t.ckbgdh=#{ckbgdh}
+    </select>
+
+</mapper>

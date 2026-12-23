@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.ExtraMapper">
+
+    <!--    退税指标测算调表查询过滤条件    -->
+    <sql id="queryTszbcsWhere" >
+        where dj.swjg_dm like #{swjgdm,jdbcType=VARCHAR} || '%' and sb.tjnd = #{tjnd,jdbcType=CHAR}
+        <if test="tjyf != null and tjyf!=''  ">
+            and sb.tjyf = #{tjyf,jdbcType=CHAR}
+        </if>
+        <if test="qybs != null and qybs!=''  ">
+            and (dj.qyhgdm = #{qybs,jdbcType=VARCHAR}
+                 or dj.nsrsbh like '%' || #{qybs,jdbcType=VARCHAR}
+                 or dj.nsrmc like '%' || #{qybs,jdbcType=VARCHAR} || '%'
+                 )
+        </if>
+        <if test="tsjsfs_dm != null and tsjsfs_dm!=''  ">
+            and dj.tsjsfs_dm = #{tsjsfs_dm}
+        </if>
+        <if test="zdbz != null and zdbz!=''  ">
+            and nvl(fj.zdbz,'0') = #{zdbz,jdbcType=CHAR}
+        </if>
+    </sql>
+
+    <!--  退税指标测算调表-查询列表 -->
+    <select id="queryTszbcsList" parameterType="com.tl.bjts.swgl.glfw.model.dto.extra.TszbcsDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.extra.TszbcsListVO">
+        select pt.* from(
+            select
+                   dj.nsrdzdah,
+                   dj.nsrsbh as shxydm,
+                   dj.qyhgdm,
+                   dj.nsrmc,
+                   dj.djzclx_dm as jjlx,
+                   dj.qylx_dm as qylx,
+                   dj.tsjsfs_dm,
+                   round(fj.ckgm/10000,2) as sndckgm,
+                   round(fj.ckxse/10000,2) as sndsbcke,
+                   fj.zymyg,
+                   fj.zyspmc,
+                   nvl(fj.zdbz,'0') as zdbz,
+                    sb.tjyf,
+                    sb.ckxse,
+                    sb.mde,
+                    sb.tse,
+                    sb.ckhblv,
+                    sb.tshblv,
+                    sb.hbycyy,
+                    sb.jdtj_ksbcke,
+                    sb.jdtj_sbcke,
+                    sb.jdtj_mde,
+                    sb.jdtj_tse,
+                    round(tj.wsb_jxfpse/10000,2) as wsb_jxfpse,
+                    round(tj.sykp_xxse/10000,2) as sykp_xxse,
+                    greatest(round(tj.sykp_jxse/10000,2),round(tj.sykp_rzdk/10000,2)) as sykp_jxse,
+                    round(tj.sqldse/10000,2) as sqldse,
+                    round(tj.mdtytse/10000,2) as mdtytse,
+                    round(tj.qmldse/10000,2) as qmldse
+              from tl_bjts.gs_dj_cktmsdab dj
+                   left join tl_bjts.gs_dj_nsrfjxx fj on dj.nsrdzdah = fj.nsrdzdah
+                   inner join tl_admin.dcb_tszbcs_ddbdckxq sb on dj.nsrdzdah = sb.nsrdzdah
+                   left join tl_admin.dcb_tszbcs_tj tj on (sb.nsrdzdah = tj.nsrdzdah and sb.tjnd = tj.tjnd and sb.tjyf = tj.tjyf)
+              <include refid="queryTszbcsWhere" />
+        ) pt
+        <choose>
+            <when test="orderSql != null and orderSql!='' ">
+                order by pt.${orderSql}
+                <if test="tjyf == null or tjyf ==''  ">
+                   ,pt.nsrdzdah,pt.tjyf
+                </if>
+            </when>
+            <otherwise>
+                order by pt.nsrdzdah,pt.tjyf
+            </otherwise>
+        </choose>
+
+    </select>
+
+    <!--  退税指标测算调表-查询列表合计 -->
+    <select id="queryTszbcsListSum" parameterType="com.tl.bjts.swgl.glfw.model.dto.extra.TszbcsDTO" resultType="hashmap">
+        select
+            nvl(sum(sb.ckxse),0) as ckxse,
+            nvl(sum(sb.mde),0) as mde,
+            nvl(sum(sb.tse),0) as tse,
+            nvl(sum(sb.jdtj_sbcke),0) as jdtj_sbcke,
+            nvl(sum(sb.jdtj_ksbcke),0) as jdtj_ksbcke,
+            nvl(sum(sb.jdtj_mde),0) as jdtj_mde,
+            nvl(sum(sb.jdtj_tse),0) as jdtj_tse,
+            nvl(sum(round(tj.wsb_jxfpse/10000,2)),0) as wsb_jxfpse,
+            nvl(sum(round(tj.sykp_xxse/10000,2)),0) as sykp_xxse,
+            nvl(sum(round(tj.sykp_jxse/10000,2)),0) as sykp_jxse,
+            greatest(nvl(sum(round(tj.sykp_jxse/10000,2)),0),nvl(sum(round(tj.sykp_rzdk/10000,2)),0)) as sykp_jxse,
+            nvl(sum(round(tj.sqldse/10000,2)),0) as sqldse,
+            nvl(sum(round(tj.mdtytse/10000,2)),0) as mdtytse,
+            nvl(sum(round(tj.qmldse/10000,2)),0) as qmldse
+        from tl_bjts.gs_dj_cktmsdab dj
+        left join tl_bjts.gs_dj_nsrfjxx fj on dj.nsrdzdah = fj.nsrdzdah
+        inner join tl_admin.dcb_tszbcs_ddbdckxq sb on dj.nsrdzdah = sb.nsrdzdah
+        left join tl_admin.dcb_tszbcs_tj tj on (sb.nsrdzdah = tj.nsrdzdah and sb.tjnd = tj.tjnd and sb.tjyf = tj.tjyf)
+        <include refid="queryTszbcsWhere" />
+    </select>
+
+    <!--  税指标测算调表-查询上报状态  -->
+    <select id="queryTszbcsSbzt" parameterType="com.tl.bjts.swgl.glfw.model.dto.extra.TszbcsDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.extra.TszbcsSbztVO">
+        select pt.* from(
+            select dj.nsrsbh as shxydm,
+                    dj.qyhgdm,
+                    dj.nsrmc,
+                    dj.djzclx_dm as jjlx,
+                    dj.qylx_dm as qylx,
+                    dj.tsjsfs_dm,
+                    dj.bsy1_mc as bsrmc,
+                    dj.bsy1_dh as bsrdh,
+                    dj.nsrdh,
+                    round(fj.ckgm/10000,2) as sndckgm,
+                    round(fj.ckxse/10000,2) as sndsbcke,
+                    fj.zymyg,
+                    fj.zyspmc,
+                    nvl(fj.zdbz,'0') as zdbz,
+                    nvl(sb.sbbz,'0') as sbbz
+            from tl_bjts.gs_dj_cktmsdab dj
+            left join tl_bjts.gs_dj_nsrfjxx fj on dj.nsrdzdah = fj.nsrdzdah
+            left join tl_admin.dcb_tszbcs_ddbdckxq sb  on (dj.nsrdzdah = sb.nsrdzdah  and sb.tjnd = #{tjnd,jdbcType=CHAR} and  sb.tjyf = #{tjyf,jdbcType=CHAR})
+            where dj.swjg_dm like #{swjgdm,jdbcType=VARCHAR} || '%' and dj.tsjsfs_dm in ('1','2')
+            <![CDATA[
+                and nvl(dj.zx_flag,' ')<>'R'
+            ]]>
+            <if test="sbbz != null and sbbz!=''  ">
+                and nvl(sb.sbbz,'0') = #{sbbz,jdbcType=CHAR}
+            </if>
+            <if test="zdbz != null and zdbz!=''  ">
+                and nvl(fj.zdbz,'0') = #{zdbz,jdbcType=CHAR}
+            </if>
+            <if test="tsjsfs_dm != null and tsjsfs_dm!=''  ">
+                and dj.tsjsfs_dm = #{tsjsfs_dm}
+            </if>
+        ) pt
+        <if test="orderSql != null and orderSql!=''  ">
+            order by pt.${orderSql}
+        </if>
+    </select>
+
+    <!-- 税指标测算调表-订单变动情况统计-查询  -->
+    <select id="statTszbcsDdbz" parameterType="com.tl.bjts.swgl.glfw.model.dto.extra.TszbcsDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.extra.TszbcsTjDdbdVO">
+        select pt.* from(
+            select tjyf,
+                    sum(sb.lsdd) as lsdd,
+                    sum(sb.xjdd) as xjdd,
+                    sum(sb.zhfhdd) as zhfhdd,
+                    sum(sb.hhfhdd) as hhfhdd,
+                    nvl(sum(sb.ddze),0) as ddze,
+                    nvl(sum(sb.sndtqdd),0) as sndtqdd,
+                    sum(sb.yckdd) as yckdd,
+                    sum(sb.sjzhfhdd) as sjzhfhdd,
+                   (case
+                     when nvl(sum(sb.sndtqdd), 0) = 0 then
+                      100
+                     else
+                      round((sum(sb.ddze) - sum(sb.sndtqdd)) / sum(sb.sndtqdd) * 100, 2)
+                   end) as yjqnzjf
+              from tl_bjts.gs_dj_cktmsdab dj, tl_admin.dcb_tszbcs_ddbdckxq sb
+             where dj.swjg_dm like #{swjgdm,jdbcType=VARCHAR} || '%'
+                   and dj.nsrdzdah = sb.nsrdzdah
+                   and sb.tjnd = #{tjnd,jdbcType=CHAR}
+                   and sb.sbbz = #{sbbz,jdbcType=CHAR}
+             group by tjyf
+             order by tjyf
+        ) pt
+        <if test="orderSql != null and orderSql!=''  ">
+            order by pt.${orderSql}
+        </if>
+    </select>
+
+    <!-- 退税指标测算调表-退税需求情况统计-查询 -->
+    <select id="statTszbcsTsxq" parameterType="com.tl.bjts.swgl.glfw.model.dto.extra.TszbcsDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.extra.TszbcsTjTsxqVO">
+       select pt.* from(
+           select T.tjyf,
+                   nvl(T.ckxse,0) as ckxse,
+                   T.mde,
+                   T.tse,
+                   case
+                     when ckxse_sy = 0 then
+                      null
+                     else
+                      round((ckxse - ckxse_sy) / ckxse_sy * 100, 2)
+                   end as ckhblv,
+                   case
+                     when tse_sy = 0 then
+                      null
+                     else
+                      round((tse - tse_sy) / tse_sy * 100, 2)
+                   end as tshblv,
+                   T.jdtj_ksbcke,
+                   T.jdtj_sbcke,
+                   T.jdtj_mde,
+                   T.jdtj_tse
+              from (select *
+                      from (select tjyf,
+                                   sum(sb.ckxse) as ckxse,
+                                   sum(sb.mde) as mde,
+                                   sum(sb.tse) as tse,
+                                   sum(sb.jdtj_ksbcke) as jdtj_ksbcke,
+                                   sum(sb.jdtj_sbcke) as jdtj_sbcke,
+                                   sum(sb.jdtj_mde) as jdtj_mde,
+                                   sum(sb.jdtj_tse) as jdtj_tse,
+                                   to_number(tjyf) as RN
+                              from tl_bjts.gs_dj_cktmsdab       dj,
+                                   tl_admin.dcb_tszbcs_ddbdckxq sb
+                             where dj.swjg_dm  like #{swjgdm,jdbcType=VARCHAR} || '%'
+                               and dj.nsrdzdah = sb.nsrdzdah
+                               and sb.tjnd = #{tjnd, jdbcType = CHAR}
+                               and sb.sbbz = #{sbbz, jdbcType = CHAR}
+                             group by tjyf
+                             order by tjyf) T1
+                      left join (select sum(sb.ckxse) as ckxse_sy,
+                                       sum(sb.tse) as tse_sy,
+                                       to_number(tjyf) + 1 as RN
+                                  from tl_bjts.gs_dj_cktmsdab       dj,
+                                       tl_admin.dcb_tszbcs_ddbdckxq sb
+                                 where dj.swjg_dm like #{swjgdm,jdbcType=VARCHAR} || '%'
+                                   and dj.nsrdzdah = sb.nsrdzdah
+                                   and sb.tjnd = #{tjnd, jdbcType = CHAR}
+                                   and sb.sbbz = #{sbbz, jdbcType = CHAR}
+                                 group by tjyf
+                                 order by tjyf) T2 on T1.RN = T2.RN) T
+        ) pt
+        <if test="orderSql != null and orderSql!=''  ">
+            order by pt.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql ==''  ">
+            order by pt.tjyf
+        </if>
+    </select>
+
+    <!--  获取退税指标测算待统计的列表数据 -->
+    <select id="getTszbcsDtjList" resultType="hashmap">
+        <![CDATA[
+        select id,nsrdzdah,tjnd,tjyf
+        from tl_admin.dcb_tszbcs_ddbdckxq
+        where jdtj_flag = #{jdtjFlag} and tjyf <> #{tjyf,jdbcType=CHAR}  and  tjnd <= #{tjnd,jdbcType=CHAR}
+        ]]>
+    </select>
+
+    <!--  退税指标算调表-根据id更新统计的数据 -->
+    <update id="updateTszbcsStatByid" parameterType="com.tl.bjts.swgl.glfw.model.domain.extra.TszbcsStatData">
+        update tl_admin.dcb_tszbcs_ddbdckxq
+        set  jdtj_ksbcke = #{jdtjKsbcke,jdbcType=DECIMAL},
+             jdtj_sbcke = #{jdtjSbcke,jdbcType=DECIMAL},
+             jdtj_mde = #{jdtjMde,jdbcType=DECIMAL},
+             jdtj_tse = #{jdtjTse,jdbcType=DECIMAL},
+             jdtj_flag = #{jdtjFlag,jdbcType=CHAR},
+             jdtj_time = #{jdtjTime,jdbcType=TIMESTAMP},
+             note = #{note,jdbcType=VARCHAR}
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <!--  获取已申报清册纳税人的信息 -->
+    <select id="getNsrYsbqcList" resultType="hashmap">
+        select nsrdzdah,tsjsfs_dm
+        from tl_admin.dcb_nsr_ysbqc
+    </select>
+
+    <!--  根据税务机关代码模糊查询税务机关集合 -->
+    <select id="swjgTjlistBySwjgdm" resultType="com.tl.bjts.swgl.glfw.model.vo.extra.TszbcsTjSyqkVO">
+         select swjgdm,
+              (case when dispsx is not null then dispsx else swjgmc end) as swjgmc
+        from tl_bjts.dm_swjg_tj t
+        where swjgdm like #{swjgdm,jdbcType=VARCHAR} || '%'
+        order by swjgdm
+    </select>
+
+    <!--  根据税务机关代码、统计年月查询使用户数和退税额合计 -->
+    <select id="getTjSyqkSyhsTseHj" resultType="hashmap">
+        select count(1) as syhs,sum(tse) as tsehj
+        from tl_admin.dcb_tszbcs_ddbdckxq pt, tl_bjts.gs_dj_cktmsdab dab
+        where pt.nsrdzdah = dab.nsrdzdah and dab.swjg_dm like #{swjgdm,jdbcType=VARCHAR} || '%'
+              and  tjnd = #{tjnd,jdbcType=VARCHAR} and tjyf = #{tjyf,jdbcType=VARCHAR}
+    </select>
+
+    <!--  根据税务机关代码、所属时期查询申报户数 -->
+    <select id="getTjSyqkSbhs" resultType="int">
+        select count(1) as sbhs
+        from tl_bjts.sb_sbxx_hz pt, tl_bjts.gs_dj_cktmsdab dab
+        where  pt.nsrdzdah = dab.nsrdzdah and dab.swjg_dm like #{swjgdm,jdbcType=VARCHAR} || '%' and pt.sbzl_dm = 'TSSB' and  to_char(pt.sbrq,'yyyyMM') = #{sssq,jdbcType=VARCHAR}
+    </select>
+</mapper>

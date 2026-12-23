@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.fetch.data.dao.jdgl.ShxtMapper">
+
+  <!-- 从业务流程信息表中获取相关的数据 -->
+  <select id="selectFromYwlcInfo" resultType="hashmap" parameterType="string">
+      select a.lcslid,
+       a.lcswsx_dm as lc_id,
+       substr(a.ssq, 0, 6) as sbym,
+       a.sbpc as sbpc,
+       b.rysfmc as ht_name,
+       a.zfrq_1 as ht_date,
+       '' as ht_reason
+          from hx_ckts.ckts_ty_ywblxx a
+          left join hx_qx.dm_qx_swrysf b
+            on a.zfr_dm = b.swry_dm
+         where a.lcslid = #{lcslid}
+  </select>
+
+  <!-- 从审核主表中获取相关的数据 -->
+  <select id="selectFromShMain" resultType="hashmap" parameterType="string">
+      select t.lcswsx_dm as lc_id,
+               t.ckxsemy as CKAMT_USD,
+               t.ckxsermb as tsjsje,
+               0 as JLJGDJE,
+               t.slzzstse + t.slxfstse as TSE_AMT,
+               t.slzzstse as TSE_ZZS,
+               t.slxfstse as TSE_XFS,
+               t.slmdse as MDSE,
+               t.slrq as SL_DATE,
+               t.zbbltmse as TSE_ZH,
+               t.bytstmse as TSE_BY,
+               s.rysfmc as SH_USER
+          from hx_ckts.ckts_ty_lcblqk_gcb t
+          left join hx_qx.dm_qx_swrysf s
+            on t.shr_dm = s.swry_dm
+        where lcslid = #{lcslid} and rownum=1
+  </select>
+
+
+</mapper>

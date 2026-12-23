@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.fetch.data.dao.jdgl.FgSbCancelMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.fetch.data.model.jdgl.domain.FgSbCancel">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="LCSLID" jdbcType="VARCHAR" property="lcslid" />
+    <result column="QYHGDM" jdbcType="VARCHAR" property="qyhgdm" />
+    <result column="NSRSBH" jdbcType="VARCHAR" property="nsrsbh" />
+    <result column="NSRMC" jdbcType="VARCHAR" property="nsrmc" />
+    <result column="CPCODE" jdbcType="VARCHAR" property="cpcode" />
+    <result column="SWJG_DM" jdbcType="VARCHAR" property="swjgDm" />
+    <result column="QYLX" jdbcType="VARCHAR" property="qylx" />
+    <result column="GLLB" jdbcType="CHAR" property="gllb" />
+    <result column="LC_ID" jdbcType="VARCHAR" property="lcId" />
+    <result column="SBYM" jdbcType="VARCHAR" property="sbym" />
+    <result column="SBPC" jdbcType="VARCHAR" property="sbpc" />
+    <result column="CKAMT_USD" jdbcType="DECIMAL" property="ckamtUsd" />
+    <result column="TSJSJE" jdbcType="DECIMAL" property="tsjsje" />
+    <result column="JLJGDJE" jdbcType="DECIMAL" property="jljgdje" />
+    <result column="TSE_AMT" jdbcType="DECIMAL" property="tseAmt" />
+    <result column="TSE_ZZS" jdbcType="DECIMAL" property="tseZzs" />
+    <result column="TSE_XFS" jdbcType="DECIMAL" property="tseXfs" />
+    <result column="MDSE" jdbcType="DECIMAL" property="mdse" />
+    <result column="SL_DATE" jdbcType="DATE" property="slDate" />
+    <result column="SH_USER" jdbcType="VARCHAR" property="shUser" />
+    <result column="YJBZ" jdbcType="CHAR" property="yjbz" />
+    <result column="SJLY" jdbcType="CHAR" property="sjly" />
+    <result column="SQ_DATE" jdbcType="DATE" property="sqDate" />
+    <result column="SQ_REASON" jdbcType="VARCHAR" property="sqReason" />
+    <result column="SC_USER" jdbcType="VARCHAR" property="scUser" />
+    <result column="SC_REASON" jdbcType="VARCHAR" property="scReason" />
+    <result column="SC_DATE" jdbcType="DATE" property="scDate" />
+    <result column="TSE_ZH" jdbcType="DECIMAL" property="tseZh" />
+    <result column="TSE_BY" jdbcType="DECIMAL" property="tseBy" />
+    <result column="SJTB_BZ" jdbcType="CHAR" property="sjtbBz" />
+    <result column="SJTB_DATE" jdbcType="DATE" property="sjtbDate" />
+    <result column="CLBZ" jdbcType="CHAR" property="clbz" />
+    <result column="TQBZ" jdbcType="VARCHAR" property="tqbz" />
+    <result column="TQSJ" jdbcType="TIMESTAMP" property="tqsj" />
+    <result column="TQCS" jdbcType="DECIMAL" property="tqcs" />
+  </resultMap>
+
+</mapper>

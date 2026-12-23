@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.fetch.data.dao.jdgl.CktsSbMtsCkmxProfileMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.fetch.data.model.jdgl.domain.CktsSbMtsCkmxProfile">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="UUID" jdbcType="VARCHAR" property="uuid" />
+    <result column="LCSLID" jdbcType="CHAR" property="lcslid" />
+    <result column="DJXH" jdbcType="DECIMAL" property="djxh" />
+    <result column="SBPC" jdbcType="VARCHAR" property="sbpc" />
+    <result column="SBXH" jdbcType="VARCHAR" property="sbxh" />
+    <result column="GLH" jdbcType="VARCHAR" property="glh" />
+    <result column="CKFPH" jdbcType="VARCHAR" property="ckfph" />
+    <result column="CKBGDH" jdbcType="VARCHAR" property="ckbgdh" />
+    <result column="DLZMH" jdbcType="VARCHAR" property="dlzmh" />
+    <result column="CKRQ_1" jdbcType="DATE" property="ckrq1" />
+    <result column="CKSHHXDH" jdbcType="VARCHAR" property="ckshhxdh" />
+    <result column="CKSP_DM" jdbcType="VARCHAR" property="ckspDm" />
+    <result column="SBHGSPMC" jdbcType="VARCHAR" property="sbhgspmc" />
+    <result column="HGJLDWMC" jdbcType="VARCHAR" property="hgjldwmc" />
+    <result column="CKSL" jdbcType="DECIMAL" property="cksl" />
+    <result column="MYLAJ" jdbcType="DECIMAL" property="mylaj" />
+    <result column="CKJHJE" jdbcType="DECIMAL" property="ckjhje" />
+    <result column="SBSP_DM" jdbcType="VARCHAR" property="sbspDm" />
+    <result column="SBSPMC" jdbcType="VARCHAR" property="sbspmc" />
+    <result column="TSL" jdbcType="DECIMAL" property="tsl" />
+    <result column="ZZSTSE" jdbcType="DECIMAL" property="zzstse" />
+    <result column="XFSTSE" jdbcType="DECIMAL" property="xfstse" />
+    <result column="DZBQBZ" jdbcType="CHAR" property="dzbqbz" />
+    <result column="CKTMSYWLXDMJH" jdbcType="VARCHAR" property="cktmsywlxdmjh" />
+    <result column="CKTMSYWLXMCJH" jdbcType="VARCHAR" property="cktmsywlxmcjh" />
+    <result column="BZ" jdbcType="VARCHAR" property="bz" />
+    <result column="TBRQ_1" jdbcType="DATE" property="tbrq1" />
+    <result column="STSSL" jdbcType="DECIMAL" property="stssl" />
+    <result column="PJDJ" jdbcType="DECIMAL" property="pjdj" />
+    <result column="RMBLAJ" jdbcType="DECIMAL" property="rmblaj" />
+    <result column="MYGDQSZ_DM" jdbcType="CHAR" property="mygdqszDm" />
+    <result column="YUUID" jdbcType="VARCHAR" property="yuuid" />
+    <result column="GFHHGSPMC" jdbcType="VARCHAR" property="gfhhgspmc" />
+    <result column="HGSPMC" jdbcType="VARCHAR" property="hgspmc" />
+    <result column="TSSWJG_DM_1" jdbcType="CHAR" property="tsswjgDm1" />
+    <result column="LRR_DM" jdbcType="CHAR" property="lrrDm" />
+    <result column="LRRQ" jdbcType="DATE" property="lrrq" />
+    <result column="XGRQ" jdbcType="DATE" property="xgrq" />
+    <result column="XGR_DM" jdbcType="CHAR" property="xgrDm" />
+    <result column="SJGSDQ" jdbcType="CHAR" property="sjgsdq" />
+    <result column="SJTB_SJ" jdbcType="TIMESTAMP" property="sjtbSj" />
+    <result column="SSQ" jdbcType="VARCHAR" property="ssq" />
+    <result column="BYTSBZ" jdbcType="CHAR" property="bytsbz" />
+    <result column="BYBLBZ" jdbcType="CHAR" property="byblbz" />
+    <result column="JJHWBAQDH" jdbcType="VARCHAR" property="jjhwbaqdh" />
+    <result column="CHBZ" jdbcType="CHAR" property="chbz" />
+    <result column="GNQYFS_DM" jdbcType="VARCHAR" property="gnqyfsDm" />
+    <result column="HGZSRZQYLX_DM" jdbcType="VARCHAR" property="hgzsrzqylxDm" />
+  </resultMap>
+  <sql id="column_list" >
+        UUID,LCSLID,DJXH,SBPC,SBXH,GLH,CKFPH,CKBGDH,DLZMH,CKRQ_1,CKSHHXDH,CKSP_DM,SBHGSPMC,HGJLDWMC,
+        CKSL,MYLAJ,CKJHJE,SBSP_DM,SBSPMC,TSL,ZZSTSE,XFSTSE,DZBQBZ,CKTMSYWLXDMJH,CKTMSYWLXMCJH,BZ,
+        TBRQ_1,STSSL,PJDJ,RMBLAJ,MYGDQSZ_DM,YUUID,GFHHGSPMC,HGSPMC,TSSWJG_DM_1,LRR_DM,LRRQ,XGRQ,
+        XGR_DM,SJGSDQ,SJTB_SJ,SSQ,BYTSBZ,BYBLBZ,JJHWBAQDH,CHBZ,GNQYFS_DM,HGZSRZQYLX_DM
+  </sql>
+
+  <select id="selectList" parameterType="com.tl.bjts.fetch.data.model.dto.HisDataDownloadDTO"
+          resultMap="BaseResultMap">
+    select
+    <include refid="column_list" />
+    from HX_CKTS.CKTS_SB_MTS_TSSB_JGB
+    where djxh = #{djxh}
+      and ssq = #{sssq,jdbcType=VARCHAR}
+      and sbpc = #{sbpc,jdbcType=VARCHAR}
+  </select>
+</mapper>

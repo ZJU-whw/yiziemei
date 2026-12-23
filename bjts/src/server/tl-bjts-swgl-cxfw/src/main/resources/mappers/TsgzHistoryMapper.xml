@@ -1,0 +1,2703 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.TsgzHistoryMapper">
+
+    <!--  获取抽取数据的税务机关代码 -->
+    <select id="getAllSwjgDm" resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectSwjgInfo">
+        SELECT SWJG_DM swjgDm,SWJG_JC swjgMc,DISPSX area
+        FROM TL_ADMIN.DM_SWJG WHERE QYBZ = 'Y'
+        ORDER BY SWJG_DM
+    </select>
+
+    <select id="getPSwjgDm" parameterType="string" resultType="string">
+        SELECT SWJG_DM_SJ FROM TL_ADMIN.DM_SWJG WHERE SWJG_DM = #{swjgDm}
+    </select>
+
+    <select id="getArea" parameterType="string" resultType="string">
+        SELECT DISPSX FROM TL_ADMIN.DM_SWJG WHERE SWJG_DM = #{swjgDm}
+    </select>
+
+    <select id="collectASw" resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectASwInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        FQJG AS (
+        SELECT NVL(T.SWJG_DM,TJJG.SWJG_DM) AS SWJG_DM, NVL(T.DISPSX,TJJG.DISPSX) AS DISPSX, NVL(T.YXWS,TJJG.YXWS) AS YXWS
+        FROM TJJG
+        LEFT JOIN TL_ADMIN.DM_SWJG T ON T.SWJG_DM_SJ=TJJG.SWJG_DM
+        ),
+        BA AS (
+        SELECT FQJG.SWJG_DM, COUNT(DISTINCT T.DJXH_JS) AS BAHS
+        FROM FQJG
+        INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX T ON T.SWJGDM LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND T.ZX_FLAG='N'
+        GROUP BY FQJG.SWJG_DM
+        ),
+        SB AS (
+        SELECT FQJG.SWJG_DM, COUNT(DISTINCT T.DJXH) AS SBHS
+        FROM FQJG
+        INNER JOIN TL_TSSH.CKTS_LC_SBXX T ON T.TSSWJG_DM LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(T.QDSJ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') AND T.ZFBZ IS NULL
+        GROUP BY FQJG.SWJG_DM
+        ),
+        BNHZ AS (
+        SELECT FQJG.SWJG_DM,
+        NVL(SUM((CASE WHEN T.SEHZ_ZZSTSE>=0 THEN T.SEHZ_ZZSTSE ELSE NVL(T.GKBL_ZZSTSE,0) END)+
+                               (CASE WHEN T.SEHZ_XFSTSE>=0 THEN T.SEHZ_XFSTSE ELSE NVL(T.GKBL_XFSTSE,0) END)),0) AS TSE,
+        SUM(T.SEHZ_MDSE) AS MDE
+        FROM FQJG
+        INNER JOIN TL_TSSH.CKTS_LC_SEHZXX T ON T.cktmsjhssswjgdm LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(T.SEHZRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        GROUP BY FQJG.SWJG_DM
+        ),
+        BNFN AS (
+        SELECT FQJG.SWJG_DM, SUM(T.SJJE) AS FNE
+        FROM FQJG
+        INNER JOIN TL_ADMIN.FG_CKTSFN_HXZG T ON T.SKSSSWJG_DM LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(T.RKRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        AND T.YWHZBUUID IS NULL
+        GROUP BY FQJG.SWJG_DM
+        ),
+        SNHZ AS (
+        SELECT FQJG.SWJG_DM,
+        NVL(SUM((CASE WHEN T.SEHZ_ZZSTSE>=0 THEN T.SEHZ_ZZSTSE ELSE NVL(T.GKBL_ZZSTSE,0) END)+
+                               (CASE WHEN T.SEHZ_XFSTSE>=0 THEN T.SEHZ_XFSTSE ELSE NVL(T.GKBL_XFSTSE,0) END)),0) AS TSE,
+        SUM(T.SEHZ_MDSE) AS MDE
+        FROM FQJG
+        INNER JOIN TL_TSSH.CKTS_LC_SEHZXX T ON T.cktmsjhssswjgdm LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(T.SEHZRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        GROUP BY FQJG.SWJG_DM
+        ),
+        SNFN AS (
+        SELECT FQJG.SWJG_DM, SUM(T.SJJE) AS FNE
+        FROM FQJG
+        INNER JOIN TL_ADMIN.FG_CKTSFN_HXZG T ON T.SKSSSWJG_DM LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(T.RKRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        AND T.YWHZBUUID IS NULL
+        GROUP BY FQJG.SWJG_DM
+        ),
+        ZY AS (
+        SELECT FQJG.SWJG_DM, SUM(T.SEHZ_MDSE) AS TKZY
+        FROM FQJG
+        INNER JOIN TL_TSSH.CKTS_LC_SEHZXX T ON T.MDTKSSSWJGDM LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(T.XHRQ_MD,'YYYY') >= TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},12),'YYYY')
+        GROUP BY FQJG.SWJG_DM
+        )
+        SELECT FQJG.SWJG_DM swjgDm, FQJG.DISPSX areaOrMc,
+        NVL(BA.BAHS,0) AS BAHS, NVL(SB.SBHS,0) AS SBHS,
+        ROUND(NVL(BNHZ.TSE,0)/10000,2) AS BNTSE,
+        ROUND(NVL(BNHZ.MDE,0)/10000,2) AS BNMDE,
+        ROUND(NVL(BNFN.FNE,0)/10000,2) AS BNFNE,
+        ROUND(NVL(SNHZ.TSE,0)/10000,2) AS SNTSE,
+        ROUND(NVL(SNHZ.MDE,0)/10000,2) AS SNMDE,
+        ROUND(NVL(SNFN.FNE,0)/10000,2) AS SNFNE,
+        ROUND(NVL(JH.BNFPTSJHLJ,0)/10000,2) AS TSJH,
+        ROUND(NVL(ZY.TKZY,0)/10000,2) AS TKZY
+        FROM FQJG
+        LEFT JOIN BA ON FQJG.SWJG_DM=BA.SWJG_DM
+        LEFT JOIN SB ON FQJG.SWJG_DM=SB.SWJG_DM
+        LEFT JOIN BNHZ ON FQJG.SWJG_DM=BNHZ.SWJG_DM
+        LEFT JOIN BNFN ON FQJG.SWJG_DM=BNFN.SWJG_DM
+        LEFT JOIN SNHZ ON FQJG.SWJG_DM=SNHZ.SWJG_DM
+        LEFT JOIN SNFN ON FQJG.SWJG_DM=SNFN.SWJG_DM
+        LEFT JOIN TL_TSSH.CKTS_ZS_CKTSZB_JGB JH ON FQJG.SWJG_DM=JH.SKSSSWJG_DM
+                  AND JH.JHFPND=TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        LEFT JOIN ZY ON FQJG.SWJG_DM=ZY.SWJG_DM
+        ORDER BY DECODE(NVL(JH.BNFPTSJHLJ,0),0,0,(NVL(BNHZ.TSE,0)-NVL(BNFN.FNE,0))/NVL(JH.BNFPTSJHLJ,0)) DESC, FQJG.SWJG_DM
+    </select>
+
+    <select id="collectAQy" resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectAQyInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        BNHZ AS (
+        SELECT  T.DJXH,
+        NVL(SUM((CASE WHEN T.SEHZ_ZZSTSE>=0 THEN T.SEHZ_ZZSTSE ELSE NVL(T.GKBL_ZZSTSE,0) END)+
+                               (CASE WHEN T.SEHZ_XFSTSE>=0 THEN T.SEHZ_XFSTSE ELSE NVL(T.GKBL_XFSTSE,0) END)),0) AS TSE,
+        NVL(SUM(T.SEHZ_MDSE),0) AS MDE
+        FROM TJJG
+        LEFT JOIN TL_TSSH.CKTS_LC_SEHZXX T ON T.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(T.SEHZRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        GROUP BY TJJG.SWJG_DM, T.DJXH
+        ),
+        BNFN AS (
+        SELECT  T.DJXH, NVL(SUM(T.SJJE),0) AS FNE
+        FROM TJJG
+        LEFT JOIN TL_ADMIN.FG_CKTSFN_HXZG T ON T.SKSSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(T.RKRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        AND T.YWHZBUUID IS NULL
+        GROUP BY TJJG.SWJG_DM, T.DJXH
+        ),
+        SNHZ AS (
+        SELECT  T.DJXH,
+        NVL(SUM((CASE WHEN T.SEHZ_ZZSTSE>=0 THEN T.SEHZ_ZZSTSE ELSE NVL(T.GKBL_ZZSTSE,0) END)+
+                               (CASE WHEN T.SEHZ_XFSTSE>=0 THEN T.SEHZ_XFSTSE ELSE NVL(T.GKBL_XFSTSE,0) END)),0) AS TSE,
+        NVL(SUM(T.SEHZ_MDSE),0) AS MDE
+        FROM TJJG
+        LEFT JOIN TL_TSSH.CKTS_LC_SEHZXX T ON T.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(T.SEHZRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        GROUP BY TJJG.SWJG_DM, T.DJXH
+        ),
+        SNFN AS (
+        SELECT  T.DJXH, NVL(SUM(T.SJJE),0) AS FNE
+        FROM TJJG
+        LEFT JOIN TL_ADMIN.FG_CKTSFN_HXZG T ON T.SKSSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(T.RKRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        AND T.YWHZBUUID IS NULL
+        GROUP BY TJJG.SWJG_DM, T.DJXH
+        ),
+        ALLQY AS (
+        SELECT NVL(DJ.SHXYNO,DJ.NSRDJNO) swjgDm, DJ.NSRMC areaOrMc,
+        ROUND(NVL(BNHZ.TSE,0)/10000,2) AS BNTSE,
+        ROUND(NVL(BNHZ.MDE,0)/10000,2) AS BNMDE,
+        ROUND(NVL(BNFN.FNE,0)/10000,2) AS BNFNE,
+        ROUND(NVL(SNHZ.TSE,0)/10000,2) AS SNTSE,
+        ROUND(NVL(SNHZ.MDE,0)/10000,2) AS SNMDE,
+        ROUND(NVL(SNFN.FNE,0)/10000,2) AS SNFNE,
+        ROW_NUMBER() OVER (ORDER BY NVL(BNHZ.TSE,0)+NVL(BNHZ.MDE,0)-NVL(BNFN.FNE,0) DESC) AS PM
+        FROM TJJG
+        INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON DJ.SWJGDM=TJJG.SWJG_DM
+        LEFT JOIN BNHZ ON BNHZ.DJXH=DJ.DJXH_JS
+        LEFT JOIN BNFN ON BNFN.DJXH=DJ.DJXH_JS
+        LEFT JOIN SNHZ ON SNHZ.DJXH=DJ.DJXH_JS
+        LEFT JOIN SNFN ON SNFN.DJXH=DJ.DJXH_JS
+        )
+        SELECT ALLQY.*
+        FROM ALLQY
+        WHERE PM &lt;= 10
+        ORDER BY ALLQY.PM
+    </select>
+
+    <select id="collectBPjblTs" resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectPjblTsInfo">
+        <![CDATA[
+            WITH
+              TJJG AS ( --当前税务机关
+              SELECT SW.SWJG_DM, SW.DISPSX, SW.YXWS,
+                     NVL(SWZB1.VAL_DEF,ZB1.VAL_DEF) AS JCMONTH, NVL(SWZB2.VAL_DEF,ZB2.VAL_DEF) AS ZDMONTH
+                FROM TL_ADMIN.DM_SWJG SW
+               INNER JOIN TL_TSSH.FXGL_PZ_ZB_CS ZB1 ON ZB1.CSBM='C01001_MONTHS_SCSB'
+                LEFT JOIN TL_TSSH.FXGL_PZ_ZB_CS_SWJG SWZB1 ON SWZB1.CSBM=ZB1.CSBM AND SWZB1.SWJG_DM=SW.SWJG_DM AND SWZB1.YXBZ='Y'
+               INNER JOIN TL_TSSH.FXGL_PZ_ZB_CS ZB2 ON ZB2.CSBM='C01001_MONTHS_ZDCK'
+                LEFT JOIN TL_TSSH.FXGL_PZ_ZB_CS_SWJG SWZB2 ON SWZB2.CSBM=ZB2.CSBM AND SWZB2.SWJG_DM=SW.SWJG_DM AND SWZB2.YXBZ='Y'
+               WHERE SW.SWJG_DM = #{swjgDm} --参数：当前地图对应税务机关
+              ),
+              BGXX AS ( --出口企业迁移信息
+              SELECT DJXH,MAX(LRRQ) AS BGRQ --最近24个月内最后一次迁移
+                FROM TJJG
+               INNER JOIN TL_TSSH.CKTS_BA_BABGQK_JGB BA ON BA.TSSWJG_DM_1  LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+               WHERE BA.BABGZD_DM='TSSWJG_DM_1'
+                 AND BA.LRRQ>=ADD_MONTHS(SYSDATE, (-1) * TJJG.JCMONTH)
+               GROUP BY DJXH
+              ),
+              XBQY AS ( --新办类企业
+              SELECT LC.DJXH,TRUNC(MIN(LC.QDSJ)) AS SCSBRQ
+                FROM TJJG
+               INNER JOIN TL_TSSH.CKTS_LC_SBXX LC ON LC.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+               WHERE LC.QDSJ >= ADD_MONTHS(SYSDATE, (-1) * TJJG.JCMONTH) --新办类企业检查周期
+                 AND NVL(LC.ZFBZ, 'N') = 'N'
+                 AND NOT EXISTS (SELECT 1 --不存在更早的申报流程
+                                   FROM TL_TSSH.CKTS_LC_SBXX PRE
+                                  WHERE PRE.DJXH = LC.DJXH
+                                    AND NVL(PRE.ZFBZ, 'N') = 'N'
+                                    AND PRE.QDSJ < LC.QDSJ)
+               GROUP BY LC.DJXH
+               UNION ALL
+              SELECT LC.DJXH,TRUNC(MIN(LC.QDSJ)) AS SCSBRQ
+                FROM TJJG
+               INNER JOIN TL_TSSH.CKTS_LC_SBXX LC ON LC.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+               WHERE LC.QDSJ >= ADD_MONTHS(SYSDATE, (-1) * TJJG.JCMONTH) --新办类企业检查周期
+                 AND NVL(LC.ZFBZ, 'N') = 'N'
+                 AND NOT EXISTS (SELECT 1 --不存在中断周期后更早的申报流程
+                                   FROM TL_TSSH.CKTS_LC_SBXX ZD
+                                  WHERE ZD.DJXH = LC.DJXH
+                                    AND NVL(ZD.ZFBZ, 'N') = 'N'
+                                    AND ZD.QDSJ < LC.QDSJ
+                                    AND ZD.QDSJ >= ADD_MONTHS(LC.QDSJ, (-1) * TJJG.ZDMONTH))
+                 AND EXISTS (SELECT 1 --存在中断周期前更早的申报流程
+                               FROM TL_TSSH.CKTS_LC_SBXX PRE
+                              WHERE PRE.DJXH = LC.DJXH
+                                AND NVL(PRE.ZFBZ, 'N') = 'N'
+                                AND PRE.QDSJ < ADD_MONTHS(LC.QDSJ, (-1) * TJJG.ZDMONTH))
+               GROUP BY LC.DJXH
+               UNION ALL
+              SELECT LC.DJXH,TRUNC(MIN(LC.QDSJ)) AS SCSBRQ
+                FROM TJJG
+               INNER JOIN TL_TSSH.CKTS_LC_SBXX LC ON LC.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+               INNER JOIN BGXX ON BGXX.DJXH=LC.DJXH
+               WHERE LC.QDSJ >= BGXX.BGRQ --检查迁移以后的申报流程
+                 AND LC.SBYWB_DM='A0301001'
+                 AND NOT EXISTS (SELECT 1 --不存在迁移以后更早的申报流程
+                                   FROM TL_TSSH.CKTS_LC_SBXX ZD
+                                  WHERE ZD.DJXH = LC.DJXH
+                                    AND NVL(ZD.ZFBZ, 'N') = 'N'
+                                    AND ZD.QDSJ < LC.QDSJ
+                                    AND ZD.QDSJ >= BGXX.BGRQ)
+                 AND EXISTS (SELECT 1 --存在迁移以前更早的申报流程
+                               FROM TL_TSSH.CKTS_LC_SBXX PRE
+                              WHERE PRE.DJXH = LC.DJXH
+                                AND NVL(PRE.ZFBZ, 'N') = 'N'
+                                AND PRE.QDSJ < BGXX.BGRQ)
+               GROUP BY LC.DJXH
+              )
+              SELECT SUM(1) AS ALL_PCS,
+                     ROUND(AVG(T.SUM_DAY),2) AS allDay,
+                     SUM(CASE WHEN T.CKQYGLLB_DM IN ('A','B') THEN 1 ELSE 0 END) AS AB_PCS,
+                     ROUND(AVG(CASE WHEN T.CKQYGLLB_DM IN ('A','B') THEN T.SUM_DAY ELSE NULL END),2) AS abDay,
+                     SUM(CASE WHEN XBQY.DJXH IS NOT NULL  THEN 1 ELSE 0 END) AS XB_PCS,
+                     ROUND(AVG(CASE WHEN XBQY.DJXH IS NOT NULL THEN T.SUM_DAY ELSE NULL END),2) AS xblDay
+                FROM TJJG
+               INNER JOIN TL_TSSH.GLXT_BB_SHXT_LCXX T ON T.SWJGDM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+                LEFT JOIN XBQY ON XBQY.DJXH=T.DJXH AND T.SB_DATE>=XBQY.SCSBRQ
+               WHERE TO_CHAR(T.SL_DATE,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+                     AND T.ZLC_TS_AMT>0
+        ]]>
+    </select>
+
+    <select id="collectBZpPjblTs"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectChPjblTsInfo">
+        WITH
+            TJJG AS (
+                SELECT T.SWJG_DM, T.DISPSX, T.YXWS,T.SWJG_JC
+                FROM TL_ADMIN.DM_SWJG T
+                WHERE T.SWJG_DM=#{swjgDm}
+            ),
+            FQJG AS (
+                SELECT NVL(T.SWJG_DM,TJJG.SWJG_DM) AS SWJG_DM, NVL(T.DISPSX,TJJG.DISPSX) AS DISPSX, NVL(T.YXWS,TJJG.YXWS) AS YXWS,NVL(T.SWJG_JC,TJJG.SWJG_JC) AS SWJG_JC
+                FROM TJJG
+                         LEFT JOIN TL_ADMIN.DM_SWJG T ON T.SWJG_DM_SJ=TJJG.SWJG_DM
+            )
+        SELECT FQJG.SWJG_DM swjgDm, FQJG.SWJG_JC swjgMc,FQJG.DISPSX area,
+               COUNT(DISTINCT S.DJXH) AS SBHS,
+               COUNT(1) AS SBPCS,
+               ROUND(AVG(CASE WHEN S.ZLC_TS_AMT &gt; 0 THEN S.SUM_DAY ELSE NULL END),2) AS allDay
+        FROM FQJG, TL_TSSH.GLXT_BB_SHXT_LCXX S
+        WHERE S.SWJGDM LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(S.SL_DATE,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')  AND S.ZLC_TS_AMT>0
+        GROUP BY FQJG.SWJG_DM,FQJG.SWJG_JC,FQJG.DISPSX
+        ORDER BY FQJG.SWJG_DM
+    </select>
+
+    <select id="collectBZpABblTs"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectChPjblTsInfo">
+        WITH
+            TJJG AS (
+                SELECT T.SWJG_DM, T.DISPSX, T.YXWS,T.SWJG_JC
+                FROM TL_ADMIN.DM_SWJG T
+                WHERE T.SWJG_DM=#{swjgDm}
+            ),
+            FQJG AS (
+                SELECT NVL(T.SWJG_DM,TJJG.SWJG_DM) AS SWJG_DM, NVL(T.DISPSX,TJJG.DISPSX) AS DISPSX, NVL(T.YXWS,TJJG.YXWS) AS YXWS,NVL(T.SWJG_JC,TJJG.SWJG_JC) AS SWJG_JC
+                FROM TJJG
+                         LEFT JOIN TL_ADMIN.DM_SWJG T ON T.SWJG_DM_SJ=TJJG.SWJG_DM
+            )
+        SELECT FQJG.SWJG_DM swjgDm, FQJG.SWJG_JC swjgMc,FQJG.DISPSX area,
+               COUNT(DISTINCT S.DJXH) AS SBHS,
+               COUNT(1) AS SBPCS,
+               ROUND(AVG(CASE WHEN S.ZLC_TS_AMT &gt; 0 THEN S.SUM_DAY ELSE NULL END),2) AS abDay
+        FROM FQJG, TL_TSSH.GLXT_BB_SHXT_LCXX S
+        WHERE S.SWJGDM LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+          AND TO_CHAR(S.SL_DATE,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+          AND S.CKQYGLLB_DM IN ('A','B')
+        GROUP BY FQJG.SWJG_DM,FQJG.SWJG_JC,FQJG.DISPSX
+        ORDER BY FQJG.SWJG_DM
+    </select>
+
+    <!--取消该脚本-->
+    <select id="collectDByts" resultType="decimal">
+        WITH
+            TJJG AS (
+                SELECT T.SWJG_DM, SUBSTR(T.SWJG_DM, 1, DECODE(T.JGJC_DM,'11',3,'31',5,7))||'%' AS SWJG_FW
+                FROM HX_DM_ZDY.DM_GY_SWJG T
+                WHERE T.SWJG_DM=#{swjgDm}
+            ),
+            BYTSMX AS (
+                SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.LCSLID,S.SSQ,S.SBPC,S.SBXH,S.YTSE_1
+                FROM TJJG
+                         INNER JOIN HX_CKTS.CKTS_BL_MTS_SHYDCL_JGB S
+                                    ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND S.ZHSHCLYJLX_DM = '9' AND TO_CHAR(S.XGRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+                UNION ALL
+                SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.LCSLID,S.SSQ,S.SBPC,S.SBXH,S.YTSE_1
+                FROM TJJG
+                         INNER JOIN HX_CKTS.CKTS_BL_DB_SHYDCL_JGB S
+                                    ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND S.ZHSHCLYJLX_DM = '9' AND TO_CHAR(S.XGRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+                UNION ALL
+                SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.LCSLID,S.SSQ,'' AS SBPC,S.SBXH,S.MDTSE AS YTSE_1
+                FROM TJJG
+                         INNER JOIN HX_CKTS.CKTS_BL_MDT_SHYDCL_JGB S
+                                    ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND S.ZHSHCLYJLX_DM = '9' AND TO_CHAR(S.XGRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+                UNION ALL
+                SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.LCSLID,S.SSQ,S.SBPC,S.SBXH,S.MDTSE AS YTSE_1
+                FROM TJJG
+                         INNER JOIN HX_CKTS.CKTS_BL_ZB_SHYDCL_JGB S
+                                    ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND S.ZHSHCLYJLX_DM = '9' AND TO_CHAR(S.XGRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+            )
+        SELECT ROUND(NVL(SUM(YTSE_1),0)/10000,2) AS BYTS
+        FROM BYTSMX
+    </select>
+
+    <!--取消该脚本-->
+    <select id="collectDZhts" resultType="decimal">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, SUBSTR(T.SWJG_DM, 1, DECODE(T.JGJC_DM,'11',3,'31',5,7))||'%' AS SWJG_FW
+        FROM HX_DM_ZDY.DM_GY_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        ZHTSMX AS (
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.LCSLID,S.SSQ,S.SBPC,S.YZHTMSK,S.YZHYTMSKYY_DM
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_TK_YZHYTSKMXB_JGB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND TO_CHAR(S.LRRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        AND S.YZHYTMSKYY_DM &lt;&gt; '05' AND S.YZHYTMSKYY_DM &lt;&gt; '032'
+        )
+        SELECT ROUND(NVL(SUM(YZHTMSK),0)/10000,2) AS zhts
+        FROM ZHTSMX
+    </select>
+
+    <select id="collectDYsjchs" resultType="integer">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, SUBSTR(T.SWJG_DM, 1, DECODE(T.JGJC_DM,'11',3,'31',5,7))||'%' AS SWJG_FW
+        FROM HX_DM_ZDY.DM_GY_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        AYGLTZ AS (
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.XSYSQSRQ
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_QT_CKQYAYGLTZ_GCB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND TO_CHAR(S.XSYSQSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.XSYSQSRQ
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_QT_CKQYAYGLTZ_JGB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND TO_CHAR(S.XSYSQSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.YSRQ_1 AS XSYSQSRQ
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_QT_SXPSXSYSJCTZS_JGB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND TO_CHAR(S.YSRQ_1,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT S.QDSWJG_DM,S.SSSXNBYSJFKBUUID AS UUID,S.DJXH,S.QDRQ AS XSYSQSRQ
+        FROM TJJG
+        INNER JOIN HX_ZH.ZH_SSSXNBYSJFKB S
+        ON S.QDSWJG_DM LIKE TJJG.SWJG_FW AND TO_CHAR(S.QDRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        AND S.NBYSSSSXLX_DM LIKE '%03%' AND NVL(S.ZFBZ_1,'N') &lt;&gt; 'Y'
+        )
+        SELECT COUNT(DISTINCT AYGLTZ.DJXH) AS YSJCHS
+        FROM AYGLTZ
+    </select>
+
+    <select id="collectSszj"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectSszjInfo">
+        WITH
+            TJJG AS (
+                SELECT T.SWJG_DM, SUBSTR(T.SWJG_DM,1,T.YXWS)||'%' AS SWJG_FW, T.DISPSX
+                FROM TL_ADMIN.DM_SWJG T
+                WHERE T.SWJG_DM=#{swjgDm}
+            )
+        SELECT '1' AS YWLX, COUNT(1) AS num
+        FROM TJJG
+        INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX S ON S.SWJGDM LIKE TJJG.SWJG_FW
+        INNER JOIN TL_TSSH.JKGL_GY_FXSM_HGCK R ON R.DJXH=S.DJXH_JS
+        WHERE TO_CHAR(R.SMRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE} ,'YYYY')
+        UNION ALL
+        SELECT '2' AS YWLX, COUNT(1) AS num
+        FROM TJJG
+        INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX S ON S.SWJGDM LIKE TJJG.SWJG_FW
+        INNER JOIN TL_TSSH.JKGL_GY_FXSM_TSSBGH R ON R.DJXH=S.DJXH_JS
+        WHERE TO_CHAR(R.SMRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE} ,'YYYY')
+        UNION ALL
+        SELECT '3' AS YWLX, COUNT(1) AS num
+        FROM TJJG
+        INNER JOIN TL_TSSH.JKGL_FX_ZHZBSX S ON S.SWJG_DM LIKE TJJG.SWJG_FW AND S.STATUS &gt; '0'
+        WHERE TO_CHAR(S.CR_TIME,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE} ,'YYYY')
+        UNION ALL
+        SELECT '4' AS YWLX, COUNT(1) AS num
+        FROM TJJG
+        INNER JOIN TL_TSSH.JKGL_REPORT_RESULT S ON S.SWJG_DM LIKE TJJG.SWJG_FW AND S.ZTBZ='2'
+        WHERE TO_CHAR(S.SQSJ ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE} ,'YYYY')
+    </select>
+
+    <select id="collectDzba"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectDzbaInfo">
+        WITH
+            TJJG AS (
+                SELECT T.SWJG_DM, SUBSTR(T.SWJG_DM,1,T.YXWS)||'%' AS SWJG_FW, T.DISPSX
+                FROM TL_ADMIN.DM_SWJG T
+                WHERE T.SWJG_DM=#{swjgDm}
+            )
+        SELECT '1' AS YWLX, SUM(NVL(R.CKYWBS,0)) AS num
+        FROM TJJG
+                 INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX S ON S.SWJGDM LIKE TJJG.SWJG_FW
+                 INNER JOIN TL_ADMIN.EDOC_RECORD_TASK R ON R.NSRSBH=NVL(S.SHXYNO,S.NSRDJNO) AND R.BAZT='3' AND TO_CHAR(R.BASJ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT '2' AS YWLX, COUNT(1) AS num
+        FROM TJJG
+                 INNER JOIN TL_ADMIN.EDOC_EXAMINE_BUSINESS S ON S.SWJGDM LIKE TJJG.SWJG_FW
+            AND S.VOID_FLAG='0' AND S.STATUS='4' AND TO_CHAR(S.EXAMINE_TIME,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT '3' AS YWLX, COUNT(1) AS num
+        FROM TJJG
+                 INNER JOIN TL_ADMIN.EDOC_EXAMINE_BUSINESS S ON S.SWJGDM LIKE TJJG.SWJG_FW
+             AND S.STATUS='4' AND S.EXAMINE_RESULT='1' AND TO_CHAR(S.EXAMINE_TIME,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+    </select>
+
+    <!--取消该脚本-->
+    <select id="collectDHd"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectDHdInfo">
+        WITH
+            TJJG AS (
+                SELECT T.SWJG_DM, SUBSTR(T.SWJG_DM, 1, DECODE(T.JGJC_DM,'11',3,'31',5,7))||'%' AS SWJG_FW
+                FROM HX_DM_ZDY.DM_GY_SWJG T
+                WHERE T.SWJG_DM=#{swjgDm}
+            ),
+            FUHMX AS (
+                SELECT ROW_NUMBER() OVER(PARTITION BY S.FHXXBUUID ORDER BY S.QFRQ DESC, S.FUHXXBUUID) AS RN,
+                        S.FAHDSWJG_DM,S.FAHDSWJGMC,S.FHBH,R.GHQYNSRSBH,R.GHFQYMC,R.FPFS,R.JSHJ,R.FAHYY,
+                       S.FUHSWJG_DM,S.FUHSWJGMC,S.HSHBH,S.GHQYNSRSBH_1,S.GHFQYMC_1,NVL(S.FHLX_DM,'3') AS FHLX_DM,DM.FHLXMC
+                FROM TJJG
+                         INNER JOIN HX_ZH.ZH_CKTS_FUHXXB S ON S.FAHDSWJG_DM LIKE TJJG.SWJG_FW AND S.FAHDSWJG_DM NOT LIKE '13302%'
+                    AND NVL(S.ZFBZ_1,'N')='N' AND TO_CHAR(S.QFRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+                         INNER JOIN HX_ZH.ZH_CKTS_FHXXB R ON R.FHXXBUUID=S.FHXXBUUID AND NVL(R.ZFBZ_1,'N')='N'
+                         INNER JOIN HX_DM_ZDY.DM_CKTS_FHLX DM ON DM.FHLX_DM=NVL(S.FHLX_DM,'3')
+            )
+        SELECT
+               COUNT(CASE WHEN FHLX_DM='1' THEN 1 ELSE NULL END) AS ZCYWNUM,
+               COUNT(CASE WHEN FHLX_DM='2' THEN 1 ELSE NULL END) AS YCYWNUM,
+               COUNT(CASE WHEN FHLX_DM='3' THEN 1 ELSE NULL END) AS SWFHNUM,
+               COUNT(CASE WHEN FHLX_DM &gt; '3' THEN 1 ELSE NULL END) AS OTHERNUM
+        FROM FUHMX
+        WHERE RN=1
+    </select>
+
+    <!--取消该脚本-->
+    <select id="collectSdhc"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectSdhcInfo">
+        WITH
+            TJJG AS (
+                SELECT T.SWJG_DM, SUBSTR(T.SWJG_DM, 1, DECODE(T.JGJC_DM,'11',3,'31',5,7))||'%' AS SWJG_FW
+                FROM HX_DM_ZDY.DM_GY_SWJG T
+                WHERE T.SWJG_DM=#{swjgDm}
+            )
+        SELECT TO_CHAR(S.LRRQ,'YYYY') AS HCYEAR,
+               COUNT(1) AS ALLHC,
+               COUNT(CASE WHEN REGEXP_LIKE(S.HCJGSM,'^01') THEN 1 ELSE NULL END) AS WWTHC,
+               COUNT(CASE WHEN REGEXP_LIKE(S.HCJGSM,'^01') THEN NULL ELSE 1 END) AS YWTHC
+        FROM TJJG
+                 INNER JOIN HX_CKTS.CKTS_SDHC_SDHCBG_JGB S ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW
+                 AND S.LRRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-48)
+                 AND TO_CHAR(S.LRRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD')
+        GROUP BY TO_CHAR(S.LRRQ,'YYYY')
+        ORDER BY TO_CHAR(S.LRRQ,'YYYY')
+    </select>
+
+    <select id="collectAreaCktms"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectAreaCktmsInfo">
+        WITH
+            TJJG AS (
+                SELECT T.SWJG_DM, T.DISPSX, T.YXWS
+                FROM TL_ADMIN.DM_SWJG T
+                WHERE T.SWJG_DM=#{swjgDm}
+            )
+        SELECT TO_CHAR(TRUNC(T.SEHZRQ,'Q'),'YYYYMM') AS tjny,
+               ROUND(NVL(SUM(T.SEHZ_ZZSTSE + T.SEHZ_XFSTSE + T.SEHZ_MDSE),0)/10000,2) AS TMSE
+        FROM TJJG
+                 INNER JOIN TL_TSSH.CKTS_LC_SEHZXX T
+                            ON T.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+                                AND T.SEHZRQ &gt;= TRUNC(ADD_MONTHS(#{dataDate},-36),'YY')
+                                AND TO_CHAR(T.SEHZRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD')
+        GROUP BY TO_CHAR(TRUNC(T.SEHZRQ,'Q'),'YYYYMM')
+        ORDER BY TO_CHAR(TRUNC(T.SEHZRQ,'Q'),'YYYYMM')
+    </select>
+
+    <select id="collectChAQy" resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectQyPmInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        FQJG AS (
+        SELECT NVL(T.SWJG_DM,TJJG.SWJG_DM) AS SWJG_DM, NVL(T.DISPSX,TJJG.DISPSX) AS DISPSX, NVL(T.YXWS,TJJG.YXWS) AS YXWS
+        FROM TJJG
+        LEFT JOIN TL_ADMIN.DM_SWJG T ON T.SWJG_DM_SJ=TJJG.SWJG_DM
+        ),
+        BNHZ AS (
+        SELECT FQJG.SWJG_DM, T.DJXH,
+        NVL(SUM((CASE WHEN T.SEHZ_ZZSTSE>=0 THEN T.SEHZ_ZZSTSE ELSE NVL(T.GKBL_ZZSTSE,0) END)+
+                               (CASE WHEN T.SEHZ_XFSTSE>=0 THEN T.SEHZ_XFSTSE ELSE NVL(T.GKBL_XFSTSE,0) END)),0) AS TSE,
+        NVL(SUM(T.SEHZ_MDSE),0) AS MDE
+        FROM FQJG
+        LEFT JOIN TL_TSSH.CKTS_LC_SEHZXX T ON T.TSSWJG_DM LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(T.SEHZRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        GROUP BY FQJG.SWJG_DM, T.DJXH
+        ),
+        BNFN AS (
+        SELECT FQJG.SWJG_DM, T.DJXH, NVL(SUM(T.SJJE),0) AS FNE
+        FROM FQJG
+        LEFT JOIN TL_ADMIN.FG_CKTSFN_HXZG T ON T.SKSSSWJG_DM LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(T.RKRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        GROUP BY FQJG.SWJG_DM, T.DJXH
+        ),
+        SNHZ AS (
+        SELECT FQJG.SWJG_DM, T.DJXH,
+        NVL(SUM((CASE WHEN T.SEHZ_ZZSTSE>=0 THEN T.SEHZ_ZZSTSE ELSE NVL(T.GKBL_ZZSTSE,0) END)+
+                               (CASE WHEN T.SEHZ_XFSTSE>=0 THEN T.SEHZ_XFSTSE ELSE NVL(T.GKBL_XFSTSE,0) END)),0) AS TSE,
+        NVL(SUM(T.SEHZ_MDSE),0) AS MDE
+        FROM FQJG
+        LEFT JOIN TL_TSSH.CKTS_LC_SEHZXX T ON T.TSSWJG_DM LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(T.SEHZRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        GROUP BY FQJG.SWJG_DM, T.DJXH
+        ),
+        SNFN AS (
+        SELECT FQJG.SWJG_DM, T.DJXH, NVL(SUM(T.SJJE),0) AS FNE
+        FROM FQJG
+        LEFT JOIN TL_ADMIN.FG_CKTSFN_HXZG T ON T.SKSSSWJG_DM LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(T.RKRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        GROUP BY FQJG.SWJG_DM, T.DJXH
+        ),
+        ALLQY AS (
+        SELECT FQJG.SWJG_DM swjgDm, FQJG.DISPSX area, BNHZ.DJXH, DJ.NSRMC,NVL(DJ.SHXYNO,DJ.NSRDJNO) nsrsbh,
+        ROUND(NVL(BNHZ.TSE,0)/10000,2) AS BNTSE,
+        ROUND(NVL(BNHZ.MDE,0)/10000,2) AS BNMDE,
+        ROUND(NVL(BNFN.FNE,0)/10000,2) AS BNFNE,
+        ROUND(NVL(SNHZ.TSE,0)/10000,2) AS SNTSE,
+        ROUND(NVL(SNHZ.MDE,0)/10000,2) AS SNMDE,
+        ROUND(NVL(SNFN.FNE,0)/10000,2) AS SNFNE,
+        ROW_NUMBER() OVER (ORDER BY NVL(BNHZ.TSE,0)+NVL(BNHZ.MDE,0)-NVL(BNFN.FNE,0) DESC) AS PM
+        FROM FQJG
+        INNER JOIN BNHZ ON FQJG.SWJG_DM=BNHZ.SWJG_DM
+        LEFT JOIN BNFN ON FQJG.SWJG_DM=BNFN.SWJG_DM AND BNFN.DJXH=BNHZ.DJXH
+        LEFT JOIN SNHZ ON FQJG.SWJG_DM=SNHZ.SWJG_DM AND SNHZ.DJXH=BNHZ.DJXH
+        LEFT JOIN SNFN ON FQJG.SWJG_DM=SNFN.SWJG_DM AND SNFN.DJXH=BNHZ.DJXH
+        INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON DJ.DJXH_JS=BNHZ.DJXH AND DJ.JSMODE=#{qylx}
+        )
+        SELECT ALLQY.*
+        FROM ALLQY
+        WHERE PM &lt;= 100
+        ORDER BY ALLQY.PM
+    </select>
+
+    <select id="collectChADq"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectADqCkqkInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        BNMX AS (
+        SELECT SUBSTR(MDT.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MDT.CKSP_DM,0,2) AS SPDL, MDT.GBCODE, MDT.HGCODE, MDT.TDCODE, MDT.MYLAJ, MDT.MDTSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MDT_CKMX MDT ON MDT.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MDT.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT SUBSTR(MTS.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MTS.CKSP_DM,0,2) AS SPDL, MTS.GBCODE, MTS.HGCODE, MTS.TDCODE, MTS.MYLAJ, MTS.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MTS_CKMX MTS ON MTS.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MTS.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT SUBSTR(WZF.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(WZF.CKSP_DM,0,2) AS SPDL, WZF.GBCODE, WZF.HGCODE, WZF.TDCODE, WZF.MYLAJ, WZF.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_WZF_CKMX WZF ON WZF.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(WZF.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        ),
+        SNMX AS (
+        SELECT SUBSTR(MDT.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MDT.CKSP_DM,0,2) AS SPDL, MDT.GBCODE, MDT.HGCODE, MDT.TDCODE, MDT.MYLAJ, MDT.MDTSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MDT_CKMX MDT ON MDT.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MDT.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        UNION ALL
+        SELECT SUBSTR(MTS.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MTS.CKSP_DM,0,2) AS SPDL, MTS.GBCODE, MTS.HGCODE, MTS.TDCODE, MTS.MYLAJ, MTS.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MTS_CKMX MTS ON MTS.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MTS.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        UNION ALL
+        SELECT SUBSTR(WZF.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(WZF.CKSP_DM,0,2) AS SPDL, WZF.GBCODE, WZF.HGCODE, WZF.TDCODE, WZF.MYLAJ, WZF.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_WZF_CKMX WZF ON WZF.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(WZF.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        ),
+        BNFL AS (
+        SELECT BNMX.SWJG_DM, SUM(MYLAJ) AS MYLAJ, SUM(TMSE) AS TMSE
+        FROM BNMX
+        GROUP BY BNMX.SWJG_DM
+        ),
+        SNFL AS (
+        SELECT SNMX.SWJG_DM, SUM(MYLAJ) AS MYLAJ, SUM(TMSE) AS TMSE
+        FROM SNMX
+        GROUP BY SNMX.SWJG_DM
+        ),
+        FQJG AS (
+        SELECT SUBSTR(NVL(T.SWJG_DM,TJJG.SWJG_DM),1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, NVL(T.DISPSX,TJJG.DISPSX) AS DISPSX
+        FROM TJJG
+        LEFT JOIN TL_ADMIN.DM_SWJG T ON T.SWJG_DM_SJ=TJJG.SWJG_DM
+        )
+        SELECT FQJG.SWJG_DM swjgDm, FQJG.DISPSX area,
+        ROUND(NVL(BNFL.MYLAJ,0)/10000,2) AS cke,
+        ROUND(NVL(BNFL.TMSE,0)/10000,2) AS tmse,
+        ROUND(NVL(SNFL.MYLAJ,0)/10000,2) AS sncke,
+        ROUND(NVL(SNFL.TMSE,0)/10000,2) AS SNTMSE
+        FROM FQJG
+        LEFT JOIN BNFL ON BNFL.SWJG_DM=FQJG.SWJG_DM
+        LEFT JOIN SNFL ON SNFL.SWJG_DM=FQJG.SWJG_DM
+        ORDER BY NVL(BNFL.MYLAJ,0) DESC
+    </select>
+
+    <select id="collectChADl"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectADlCkqkInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        BNMX AS (
+        SELECT SUBSTR(MDT.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MDT.CKSP_DM,0,2) AS SPDL, MDT.GBCODE, MDT.HGCODE, MDT.TDCODE, MDT.MYLAJ, MDT.MDTSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MDT_CKMX MDT ON MDT.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MDT.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT SUBSTR(MTS.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MTS.CKSP_DM,0,2) AS SPDL, MTS.GBCODE, MTS.HGCODE, MTS.TDCODE, MTS.MYLAJ, MTS.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MTS_CKMX MTS ON MTS.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MTS.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT SUBSTR(WZF.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(WZF.CKSP_DM,0,2) AS SPDL, WZF.GBCODE, WZF.HGCODE, WZF.TDCODE, WZF.MYLAJ, WZF.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_WZF_CKMX WZF ON WZF.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(WZF.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        ),
+        SNMX AS (
+        SELECT SUBSTR(MDT.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MDT.CKSP_DM,0,2) AS SPDL, MDT.GBCODE, MDT.HGCODE, MDT.TDCODE, MDT.MYLAJ, MDT.MDTSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MDT_CKMX MDT ON MDT.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MDT.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        UNION ALL
+        SELECT SUBSTR(MTS.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MTS.CKSP_DM,0,2) AS SPDL, MTS.GBCODE, MTS.HGCODE, MTS.TDCODE, MTS.MYLAJ, MTS.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MTS_CKMX MTS ON MTS.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MTS.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        UNION ALL
+        SELECT SUBSTR(WZF.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(WZF.CKSP_DM,0,2) AS SPDL, WZF.GBCODE, WZF.HGCODE, WZF.TDCODE, WZF.MYLAJ, WZF.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_WZF_CKMX WZF ON WZF.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(WZF.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        ),
+        BNFL AS (
+        SELECT A.SPML, A.MLDM, A.MLMC, SUM(MYLAJ) AS MYLAJ, SUM(TMSE) AS TMSE
+        FROM TL_ADMIN.DM_SPML A
+        INNER JOIN TL_ADMIN.DM_SPFL B ON A.SPML=B.SPML
+        LEFT JOIN BNMX ON BNMX.SPDL = B.SPDL
+        GROUP BY A.SPML, A.MLDM, A.MLMC
+        ),
+        SNFL AS (
+        SELECT A.SPML, SUM(MYLAJ) AS MYLAJ, SUM(TMSE) AS TMSE
+        FROM TL_ADMIN.DM_SPML A
+        INNER JOIN TL_ADMIN.DM_SPFL B ON A.SPML=B.SPML
+        LEFT JOIN SNMX ON SNMX.SPDL = B.SPDL
+        GROUP BY A.SPML
+        )
+        SELECT BNFL.MLDM spdl, BNFL.MLMC spmc,
+        ROUND(NVL(BNFL.MYLAJ,0)/10000,2) AS cke,
+        ROUND(NVL(BNFL.TMSE,0)/10000,2) AS tmse,
+        ROUND(NVL(SNFL.MYLAJ,0)/10000,2) AS sncke,
+        ROUND(NVL(SNFL.TMSE,0)/10000,2) AS SNTMSE
+        FROM BNFL
+        LEFT JOIN SNFL ON SNFL.SPML=BNFL.SPML
+        ORDER BY NVL(BNFL.MYLAJ,0) DESC
+    </select>
+
+    <select id="collectChAGb"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectAGbCkqkInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        BNMX AS (
+        SELECT SUBSTR(MDT.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MDT.CKSP_DM,0,2) AS SPDL, MDT.GBCODE, MDT.HGCODE, MDT.TDCODE, MDT.MYLAJ, MDT.MDTSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MDT_CKMX MDT ON MDT.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MDT.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT SUBSTR(MTS.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MTS.CKSP_DM,0,2) AS SPDL, MTS.GBCODE, MTS.HGCODE, MTS.TDCODE, MTS.MYLAJ, MTS.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MTS_CKMX MTS ON MTS.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MTS.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT SUBSTR(WZF.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(WZF.CKSP_DM,0,2) AS SPDL, WZF.GBCODE, WZF.HGCODE, WZF.TDCODE, WZF.MYLAJ, WZF.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_WZF_CKMX WZF ON WZF.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(WZF.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        ),
+        SNMX AS (
+        SELECT SUBSTR(MDT.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MDT.CKSP_DM,0,2) AS SPDL, MDT.GBCODE, MDT.HGCODE, MDT.TDCODE, MDT.MYLAJ, MDT.MDTSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MDT_CKMX MDT ON MDT.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MDT.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        UNION ALL
+        SELECT SUBSTR(MTS.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MTS.CKSP_DM,0,2) AS SPDL, MTS.GBCODE, MTS.HGCODE, MTS.TDCODE, MTS.MYLAJ, MTS.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MTS_CKMX MTS ON MTS.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MTS.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        UNION ALL
+        SELECT SUBSTR(WZF.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(WZF.CKSP_DM,0,2) AS SPDL, WZF.GBCODE, WZF.HGCODE, WZF.TDCODE, WZF.MYLAJ, WZF.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_WZF_CKMX WZF ON WZF.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(WZF.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        ),
+        BNGB AS (
+        SELECT A.GB_CODE, A.GB_NAME, SUM(MYLAJ) AS MYLAJ, SUM(TMSE) AS TMSE
+        FROM TL_ADMIN.DM_GBCODE A
+        LEFT JOIN BNMX ON BNMX.GBCODE = A.GB_CODE
+        GROUP BY A.GB_CODE, A.GB_NAME
+        ),
+        SNGB AS (
+        SELECT A.GB_CODE, SUM(MYLAJ) AS MYLAJ, SUM(TMSE) AS TMSE
+        FROM TL_ADMIN.DM_GBCODE A
+        LEFT JOIN SNMX ON SNMX.GBCODE = A.GB_CODE
+        GROUP BY A.GB_CODE
+        )
+        SELECT A.DQ_CODE, A.DQ_NAME, BNGB.GB_CODE gbdm, BNGB.GB_NAME gbmc,
+        ROUND(NVL(BNGB.MYLAJ,0)/10000,2) AS cke,
+        ROUND(NVL(BNGB.TMSE,0)/10000,2) AS tmse,
+        ROUND(NVL(SNGB.MYLAJ,0)/10000,2) AS sncke,
+        ROUND(NVL(SNGB.TMSE,0)/10000,2) AS sntmse
+        FROM TL_ADMIN.DM_DQCODE A
+        INNER JOIN TL_ADMIN.DM_DQGROUP B ON A.DQ_CODE=B.DQ_CODE
+        LEFT JOIN BNGB ON BNGB.GB_CODE = B.GB_CODE
+        LEFT JOIN SNGB ON SNGB.GB_CODE=BNGB.GB_CODE
+        WHERE 1=1
+        <choose>
+            <when test="null != dqCode and dqCode != ''">
+                and A.DQ_CODE=#{dqCode}
+            </when>
+            <otherwise>
+                and A.DQ_TYPE='DQ'
+            </otherwise>
+        </choose>
+        ORDER BY NVL(BNGB.MYLAJ,0) DESC,A.DQ_CODE desc
+    </select>
+
+    <select id="collectChAKa"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectAKaCkqkInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        BNMX AS (
+        SELECT SUBSTR(MDT.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MDT.CKSP_DM,0,2) AS SPDL, MDT.GBCODE, MDT.HGCODE, MDT.TDCODE, MDT.MYLAJ, MDT.MDTSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MDT_CKMX MDT ON MDT.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MDT.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT SUBSTR(MTS.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MTS.CKSP_DM,0,2) AS SPDL, MTS.GBCODE, MTS.HGCODE, MTS.TDCODE, MTS.MYLAJ, MTS.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MTS_CKMX MTS ON MTS.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MTS.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT SUBSTR(WZF.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(WZF.CKSP_DM,0,2) AS SPDL, WZF.GBCODE, WZF.HGCODE, WZF.TDCODE, WZF.MYLAJ, WZF.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_WZF_CKMX WZF ON WZF.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(WZF.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        ),
+        SNMX AS (
+        SELECT SUBSTR(MDT.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MDT.CKSP_DM,0,2) AS SPDL, MDT.GBCODE, MDT.HGCODE, MDT.TDCODE, MDT.MYLAJ, MDT.MDTSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MDT_CKMX MDT ON MDT.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MDT.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        UNION ALL
+        SELECT SUBSTR(MTS.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MTS.CKSP_DM,0,2) AS SPDL, MTS.GBCODE, MTS.HGCODE, MTS.TDCODE, MTS.MYLAJ, MTS.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MTS_CKMX MTS ON MTS.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MTS.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        UNION ALL
+        SELECT SUBSTR(WZF.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(WZF.CKSP_DM,0,2) AS SPDL, WZF.GBCODE, WZF.HGCODE, WZF.TDCODE, WZF.MYLAJ, WZF.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_WZF_CKMX WZF ON WZF.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(WZF.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        ),
+        BNFL AS (
+        SELECT A.HGCODE, A.HGMC, SUM(MYLAJ) AS MYLAJ, SUM(TMSE) AS TMSE
+        FROM TL_ADMIN.DM_HGCODE A
+        LEFT JOIN BNMX ON BNMX.HGCODE = A.HGCODE
+        GROUP BY A.HGCODE, A.HGMC
+        ),
+        SNFL AS (
+        SELECT A.HGCODE, SUM(MYLAJ) AS MYLAJ, SUM(TMSE) AS TMSE
+        FROM TL_ADMIN.DM_HGCODE A
+        LEFT JOIN SNMX ON SNMX.HGCODE = A.HGCODE
+        GROUP BY A.HGCODE
+        )
+        SELECT BNFL.HGCODE hgdm, BNFL.HGMC hgmc,
+        ROUND(NVL(BNFL.MYLAJ,0)/10000,2) AS cke,
+        ROUND(NVL(BNFL.TMSE,0)/10000,2) AS tmse,
+        ROUND(NVL(SNFL.MYLAJ,0)/10000,2) AS sncke,
+        ROUND(NVL(SNFL.TMSE,0)/10000,2) AS SNTMSE
+        FROM BNFL
+        LEFT JOIN SNFL ON SNFL.HGCODE=BNFL.HGCODE
+        WHERE BNFL.MYLAJ+SNFL.MYLAJ &lt;&gt; 0
+        ORDER BY NVL(BNFL.MYLAJ,0) DESC
+    </select>
+
+    <select id="collectChAJg"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectAJgCkqkInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        BNMX AS (
+        SELECT SUBSTR(MDT.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MDT.CKSP_DM,0,2) AS SPDL, MDT.GBCODE, MDT.HGCODE, MDT.TDCODE, MDT.MYLAJ, MDT.MDTSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MDT_CKMX MDT ON MDT.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MDT.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT SUBSTR(MTS.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MTS.CKSP_DM,0,2) AS SPDL, MTS.GBCODE, MTS.HGCODE, MTS.TDCODE, MTS.MYLAJ, MTS.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MTS_CKMX MTS ON MTS.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MTS.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT SUBSTR(WZF.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(WZF.CKSP_DM,0,2) AS SPDL, WZF.GBCODE, WZF.HGCODE, WZF.TDCODE, WZF.MYLAJ, WZF.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_WZF_CKMX WZF ON WZF.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(WZF.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        ),
+        SNMX AS (
+        SELECT SUBSTR(MDT.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MDT.CKSP_DM,0,2) AS SPDL, MDT.GBCODE, MDT.HGCODE, MDT.TDCODE, MDT.MYLAJ, MDT.MDTSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MDT_CKMX MDT ON MDT.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MDT.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        UNION ALL
+        SELECT SUBSTR(MTS.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MTS.CKSP_DM,0,2) AS SPDL, MTS.GBCODE, MTS.HGCODE, MTS.TDCODE, MTS.MYLAJ, MTS.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MTS_CKMX MTS ON MTS.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MTS.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        UNION ALL
+        SELECT SUBSTR(WZF.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(WZF.CKSP_DM,0,2) AS SPDL, WZF.GBCODE, WZF.HGCODE, WZF.TDCODE, WZF.MYLAJ, WZF.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_WZF_CKMX WZF ON WZF.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(WZF.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        ),
+        BNFL AS (
+        SELECT A.TDCODE, A.TDMC, SUM(MYLAJ) AS MYLAJ, SUM(TMSE) AS TMSE
+        FROM TL_ADMIN.DM_TDCODE A
+        LEFT JOIN BNMX ON BNMX.TDCODE = A.TDCODE
+        GROUP BY A.TDCODE, A.TDMC
+        ),
+        SNFL AS (
+        SELECT A.TDCODE, SUM(MYLAJ) AS MYLAJ, SUM(TMSE) AS TMSE
+        FROM TL_ADMIN.DM_TDCODE A
+        LEFT JOIN SNMX ON SNMX.TDCODE = A.TDCODE
+        GROUP BY A.TDCODE
+        )
+        SELECT BNFL.TDCODE jgfsdm, BNFL.TDMC jgfsmc,
+        ROUND(NVL(BNFL.MYLAJ,0)/10000,2) AS cke,
+        ROUND(NVL(BNFL.TMSE,0)/10000,2) AS tmse,
+        ROUND(NVL(SNFL.MYLAJ,0)/10000,2) AS sncke,
+        ROUND(NVL(SNFL.TMSE,0)/10000,2) AS SNTMSE
+        FROM BNFL
+        LEFT JOIN SNFL ON SNFL.TDCODE=BNFL.TDCODE
+        WHERE BNFL.MYLAJ+SNFL.MYLAJ &lt;&gt; 0
+        ORDER BY NVL(BNFL.MYLAJ,0) DESC
+    </select>
+
+    <select id="collectChAJj"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectAJjCkqkInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        BNMX AS (
+        SELECT SUBSTR(MDT.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MDT.CKSP_DM,0,2) AS SPDL, MDT.GBCODE, MDT.HGCODE, MDT.TDCODE, MDT.MYLAJ, MDT.MDTSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MDT_CKMX MDT ON MDT.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MDT.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT SUBSTR(MTS.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MTS.CKSP_DM,0,2) AS SPDL, MTS.GBCODE, MTS.HGCODE, MTS.TDCODE, MTS.MYLAJ, MTS.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MTS_CKMX MTS ON MTS.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MTS.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT SUBSTR(WZF.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(WZF.CKSP_DM,0,2) AS SPDL, WZF.GBCODE, WZF.HGCODE, WZF.TDCODE, WZF.MYLAJ, WZF.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_WZF_CKMX WZF ON WZF.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(WZF.FSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        ),
+        SNMX AS (
+        SELECT SUBSTR(MDT.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MDT.CKSP_DM,0,2) AS SPDL, MDT.GBCODE, MDT.HGCODE, MDT.TDCODE, MDT.MYLAJ, MDT.MDTSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MDT_CKMX MDT ON MDT.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MDT.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        UNION ALL
+        SELECT SUBSTR(MTS.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(MTS.CKSP_DM,0,2) AS SPDL, MTS.GBCODE, MTS.HGCODE, MTS.TDCODE, MTS.MYLAJ, MTS.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_MTS_CKMX MTS ON MTS.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(MTS.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        UNION ALL
+        SELECT SUBSTR(WZF.TSSWJG_DM,1,DECODE(TJJG.YXWS,3,5,7)) AS SWJG_DM, SUBSTR(WZF.CKSP_DM,0,2) AS SPDL, WZF.GBCODE, WZF.HGCODE, WZF.TDCODE, WZF.MYLAJ, WZF.TSE AS TMSE
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_SB_WZF_CKMX WZF ON WZF.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        AND TO_CHAR(WZF.FSRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        ),
+        BNGB AS (
+        SELECT A.GB_CODE, A.GB_NAME, SUM(MYLAJ) AS MYLAJ, SUM(TMSE) AS TMSE
+        FROM TL_ADMIN.DM_GBCODE A
+        LEFT JOIN BNMX ON BNMX.GBCODE = A.GB_CODE
+        GROUP BY A.GB_CODE, A.GB_NAME
+        ),
+        SNGB AS (
+        SELECT A.GB_CODE, SUM(MYLAJ) AS MYLAJ, SUM(TMSE) AS TMSE
+        FROM TL_ADMIN.DM_GBCODE A
+        LEFT JOIN SNMX ON SNMX.GBCODE = A.GB_CODE
+        GROUP BY A.GB_CODE
+        )
+        ,BNZZ AS (
+        SELECT A.DQ_CODE, A.DQ_NAME, SUM(MYLAJ) AS MYLAJ, SUM(TMSE) AS TMSE
+        FROM TL_ADMIN.DM_DQCODE A
+        INNER JOIN TL_ADMIN.DM_DQGROUP B ON A.DQ_CODE=B.DQ_CODE
+        INNER JOIN BNGB ON BNGB.GB_CODE = B.GB_CODE
+        WHERE A.DQ_TYPE='ZZ'
+        GROUP BY A.DQ_CODE, A.DQ_NAME
+        ),
+        SNZZ AS (
+        SELECT A.DQ_CODE, SUM(MYLAJ) AS MYLAJ, SUM(TMSE) AS TMSE
+        FROM TL_ADMIN.DM_DQCODE A
+        INNER JOIN TL_ADMIN.DM_DQGROUP B ON A.DQ_CODE=B.DQ_CODE
+        INNER JOIN SNGB ON SNGB.GB_CODE = B.GB_CODE
+        WHERE A.DQ_TYPE='ZZ'
+        GROUP BY A.DQ_CODE
+        )
+        SELECT BNZZ.DQ_CODE dqCode, BNZZ.DQ_NAME dqName,
+        ROUND(NVL(BNZZ.MYLAJ,0)/10000,2) AS cke,
+        ROUND(NVL(BNZZ.TMSE,0)/10000,2) AS tmse,
+        ROUND(NVL(SNZZ.MYLAJ,0)/10000,2) AS sncke,
+        ROUND(NVL(SNZZ.TMSE,0)/10000,2) AS sntmse
+        FROM BNZZ
+        LEFT JOIN SNZZ ON SNZZ.DQ_CODE=BNZZ.DQ_CODE
+        ORDER BY NVL(BNZZ.MYLAJ,0) DESC
+    </select>
+
+    <select id="collectFxydSw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectChDFxydSwInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, SUBSTR(T.SWJG_DM,1,DECODE(T.JGJC_DM,'11',3,'31',5,7))||'%' AS SWJG_FW
+        FROM HX_DM_ZDY.DM_GY_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        BYTSMX AS (
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.LCSLID,S.SSQ,S.SBPC,S.SBXH,S.YTSE_1
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_BL_MTS_SHYDCL_JGB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND S.ZHSHCLYJLX_DM = '9' AND TO_CHAR(S.XGRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.LCSLID,S.SSQ,S.SBPC,S.SBXH,S.YTSE_1
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_BL_DB_SHYDCL_JGB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND S.ZHSHCLYJLX_DM = '9' AND TO_CHAR(S.XGRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.LCSLID,S.SSQ,'' AS SBPC,S.SBXH,S.MDTSE AS YTSE_1
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_BL_MDT_SHYDCL_JGB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND S.ZHSHCLYJLX_DM = '9' AND TO_CHAR(S.XGRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.LCSLID,S.SSQ,S.SBPC,S.SBXH,S.MDTSE AS YTSE_1
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_BL_ZB_SHYDCL_JGB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND S.ZHSHCLYJLX_DM = '9' AND TO_CHAR(S.XGRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        ),
+        ZHTSMX AS (
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.LCSLID,S.SSQ,S.SBPC,S.YZHTMSK,S.YZHYTMSKYY_DM
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_TK_YZHYTSKMXB_JGB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND TO_CHAR(S.LRRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        AND S.YZHYTMSKYY_DM &lt;&gt;'05' AND S.YZHYTMSKYY_DM &lt;&gt;'032'
+        ),
+        FQJG AS (
+        SELECT SUBSTR(T.SWJG_DM, 1, DECODE(T.JGJC_DM,'11',3,'31',5,7))||'%' AS SWJG_DM, T.SWJGJC
+        FROM TJJG
+        INNER JOIN HX_DM_ZDY.DM_GY_SWJG T ON T.SJSWJG_DM=TJJG.SWJG_DM AND T.SWJGBZ='0' AND T.YXBZ='Y' AND T.XYBZ='Y'
+        AND T.JGJC_DM &gt; (SELECT S.JGJC_DM FROM HX_DM_ZDY.DM_GY_SWJG S WHERE S.SWJG_DM=T.SJSWJG_DM)
+        ),
+        BYTSFZ AS (
+        SELECT FQJG.SWJG_DM, ROUND(SUM(YTSE_1)/10000,2) AS BYTS
+        FROM FQJG
+        INNER JOIN BYTSMX ON BYTSMX.TSSWJG_DM_1 LIKE FQJG.SWJG_DM
+        GROUP BY FQJG.SWJG_DM
+        ),
+        ZHTSFZ AS (
+        SELECT FQJG.SWJG_DM, ROUND(SUM(YZHTMSK)/10000,2) AS ZHTS
+        FROM FQJG
+        INNER JOIN ZHTSMX ON ZHTSMX.TSSWJG_DM_1 LIKE FQJG.SWJG_DM
+        GROUP BY FQJG.SWJG_DM
+        )
+        SELECT FQJG.SWJG_DM swjgDm,FQJG.SWJGJC unit,NVL(BYTS,0) AS BYTS,NVL(ZHTS,0) AS ZHTS
+        FROM FQJG
+        LEFT JOIN BYTSFZ ON BYTSFZ.SWJG_DM = FQJG.SWJG_DM
+        LEFT JOIN ZHTSFZ ON ZHTSFZ.SWJG_DM = FQJG.SWJG_DM
+        ORDER BY FQJG.SWJG_DM
+    </select>
+
+    <select id="collectFxydQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectChDFxydQyInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, SUBSTR(T.SWJG_DM,1,DECODE(T.JGJC_DM,'11',3,'31',5,7))||'%' AS SWJG_FW
+        FROM HX_DM_ZDY.DM_GY_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        BYTSMX AS (
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.LCSLID,S.SSQ,S.SBPC,S.SBXH,S.YTSE_1
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_BL_MTS_SHYDCL_JGB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND S.ZHSHCLYJLX_DM = '9' AND TO_CHAR(S.XGRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.LCSLID,S.SSQ,S.SBPC,S.SBXH,S.YTSE_1
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_BL_DB_SHYDCL_JGB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND S.ZHSHCLYJLX_DM = '9' AND TO_CHAR(S.XGRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.LCSLID,S.SSQ,'' AS SBPC,S.SBXH,S.MDTSE AS YTSE_1
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_BL_MDT_SHYDCL_JGB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND S.ZHSHCLYJLX_DM = '9' AND TO_CHAR(S.XGRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.LCSLID,S.SSQ,S.SBPC,S.SBXH,S.MDTSE AS YTSE_1
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_BL_ZB_SHYDCL_JGB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND S.ZHSHCLYJLX_DM = '9' AND TO_CHAR(S.XGRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        ),
+        ZHTSMX AS (
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.LCSLID,S.SSQ,S.SBPC,S.YZHTMSK,S.YZHYTMSKYY_DM
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_TK_YZHYTSKMXB_JGB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND TO_CHAR(S.LRRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        AND S.YZHYTMSKYY_DM &lt;&gt;'05' AND S.YZHYTMSKYY_DM &lt;&gt;'032'
+        ),
+        BYTSFZ AS (
+        SELECT DJXH, ROUND(SUM(YTSE_1)/10000,2) AS BYTS
+        FROM BYTSMX
+        GROUP BY DJXH
+        ),
+        ZHTSFZ AS (
+        SELECT DJXH, ROUND(SUM(YZHTMSK)/10000,2) AS ZHTS
+        FROM ZHTSMX
+        GROUP BY DJXH
+        )
+        SELECT DJ.DJXH,DJ.NSRSBH,DJ.NSRMC unit,NVL(BYTS,0) AS BYTS,NVL(ZHTS,0) AS ZHTS
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_BA_BAXX_JGB BA ON BA.TSSWJG_DM_1=TJJG.SWJG_DM
+        INNER JOIN HX_DJ.DJ_NSRXX DJ ON DJ.DJXH=BA.DJXH
+        LEFT JOIN BYTSFZ ON BYTSFZ.DJXH=BA.DJXH
+        LEFT JOIN ZHTSFZ ON ZHTSFZ.DJXH=BA.DJXH
+        WHERE NVL(BYTS,0)+NVL(ZHTS,0) &gt; 0
+        ORDER BY NVL(BYTS,0)+NVL(ZHTS,0) DESC
+    </select>
+
+    <select id="collectChDYsjc"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectChDYsjcInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, SUBSTR(T.SWJG_DM, 1, DECODE(T.JGJC_DM,'11',3,'31',5,7))||'%' AS SWJG_FW
+        FROM HX_DM_ZDY.DM_GY_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        AYGLTZ AS (
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.XSYSQSRQ
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_QT_CKQYAYGLTZ_GCB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND TO_CHAR(S.XSYSQSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.XSYSQSRQ
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_QT_CKQYAYGLTZ_JGB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND TO_CHAR(S.XSYSQSRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT S.TSSWJG_DM_1,S.UUID,S.DJXH,S.YSRQ_1 AS XSYSQSRQ
+        FROM TJJG
+        INNER JOIN HX_CKTS.CKTS_QT_SXPSXSYSJCTZS_JGB S
+        ON S.TSSWJG_DM_1 LIKE TJJG.SWJG_FW AND TO_CHAR(S.YSRQ_1,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        UNION ALL
+        SELECT S.QDSWJG_DM TSSWJG_DM_1,S.SSSXNBYSJFKBUUID AS UUID,S.DJXH,S.QDRQ AS XSYSQSRQ
+        FROM TJJG
+        INNER JOIN HX_ZH.ZH_SSSXNBYSJFKB S
+        ON S.QDSWJG_DM LIKE TJJG.SWJG_FW AND TO_CHAR(S.QDRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        AND S.NBYSSSSXLX_DM LIKE '%03%' AND NVL(S.ZFBZ_1,'N') &lt;&gt; 'Y'
+        )
+        SELECT AYGLTZ.TSSWJG_DM_1 swjgDm,NVL(DJ.SHXYDM,NSRSBH) AS NSRSBH,DJ.NSRMC,
+        TO_CHAR(AYGLTZ.XSYSQSRQ,'YYYY-MM-DD HH24:MI:SS') ysrq
+        FROM AYGLTZ
+        INNER JOIN HX_DJ.DJ_NSRXX DJ ON DJ.DJXH=AYGLTZ.DJXH
+        ORDER BY ysrq
+    </select>
+
+    <select id="collectChDMgsp"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectChDMgspInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS, SUBSTR(T.SWJG_DM,1,T.YXWS)||'%' AS SWJG_FW
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        BNCK AS (
+        SELECT BGD.TSSWJG_DM_1,BGD.DJXH, MIN(FX.FXGZ) AS FXGZ, SUM(BGD.MYLAJ) AS BN_MYLAJ,
+        ROW_NUMBER() OVER (ORDER BY SUM(BGD.MYLAJ) DESC) AS PM
+        FROM TJJG
+        INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON DJ.SWJGDM LIKE TJJG.SWJG_FW
+        INNER JOIN TL_TSSH.JKGL_GY_FXSM_HGCK FX ON FX.DJXH=DJ.DJXH_JS
+        INNER JOIN TL_TSSH.CKTS_WBSJ_HG_BGD BGD ON BGD.DJXH=FX.DJXH AND BGD.CKBGDH=FX.CKBGDH
+        WHERE TO_CHAR(BGD.CKRQ_1,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        GROUP BY BGD.TSSWJG_DM_1,BGD.DJXH
+        ),
+        SNCK AS (
+        SELECT FX.DJXH, SUM(BGD.MYLAJ) AS SN_MYLAJ
+        FROM BNCK
+        INNER JOIN TL_TSSH.JKGL_GY_FXSM_HGCK FX ON FX.DJXH=BNCK.DJXH
+        INNER JOIN TL_TSSH.CKTS_WBSJ_HG_BGD BGD ON BGD.DJXH=FX.DJXH AND BGD.CKBGDH=FX.CKBGDH
+        WHERE BNCK.PM &lt;= 10
+        AND TO_CHAR(BGD.CKRQ_1,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        GROUP BY FX.DJXH
+        ),
+        FQJG AS (
+        SELECT NVL(T.SWJG_DM,TJJG.SWJG_DM) AS SWJG_DM, NVL(T.DISPSX,TJJG.DISPSX) AS DISPSX,
+        SUBSTR(NVL(T.SWJG_DM,TJJG.SWJG_DM),1,NVL(T.YXWS,TJJG.YXWS))||'%' AS SWJG_FW
+        FROM TJJG
+        LEFT JOIN TL_ADMIN.DM_SWJG T ON T.SWJG_DM_SJ=TJJG.SWJG_DM
+        )
+        SELECT BNCK.PM,DJ.NSRMC,NVL(DJ.SHXYNO,DJ.NSRDJNO) nsrsbh,FQJG.DISPSX area,BNCK.FXGZ,BNCK.BN_MYLAJ cke,SNCK.SN_MYLAJ sncke
+        FROM FQJG
+        INNER JOIN BNCK ON BNCK.TSSWJG_DM_1 LIKE FQJG.SWJG_FW
+        LEFT JOIN SNCK ON SNCK.DJXH=BNCK.DJXH
+        INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON DJ.DJXH_JS=BNCK.DJXH
+        WHERE BNCK.PM &lt;= 100
+        ORDER BY BNCK.PM
+    </select>
+
+    <select id="collectChDYczz"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectChDYczzInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS, SUBSTR(T.SWJG_DM,1,T.YXWS)||'%' AS SWJG_FW
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        BNCK AS (
+        SELECT BGD.TSSWJG_DM_1,BGD.DJXH, SUM(BGD.MYLAJ) AS BN_MYLAJ
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_WBSJ_HG_BGD BGD ON BGD.TSSWJG_DM_1 LIKE TJJG.SWJG_FW
+        AND TO_CHAR(BGD.CKRQ_1,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        GROUP BY BGD.TSSWJG_DM_1,BGD.DJXH
+        ),
+        SNCK AS (
+        SELECT BGD.TSSWJG_DM_1,BGD.DJXH, SUM(BGD.MYLAJ) AS SN_MYLAJ
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_WBSJ_HG_BGD BGD ON BGD.TSSWJG_DM_1 LIKE TJJG.SWJG_FW
+        AND TO_CHAR(BGD.CKRQ_1,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        GROUP BY BGD.TSSWJG_DM_1,BGD.DJXH
+        ),
+        ZZPM AS (
+        SELECT BNCK.TSSWJG_DM_1,BNCK.DJXH,BNCK.BN_MYLAJ,SNCK.SN_MYLAJ,BNCK.BN_MYLAJ-NVL(SNCK.SN_MYLAJ,0) AS ZZ_MYLAJ,
+        ROW_NUMBER() OVER (ORDER BY BNCK.BN_MYLAJ-NVL(SNCK.SN_MYLAJ,0) DESC) AS PM
+        FROM BNCK
+        LEFT JOIN SNCK ON SNCK.TSSWJG_DM_1=BNCK.TSSWJG_DM_1 AND SNCK.DJXH=BNCK.DJXH
+        WHERE BNCK.BN_MYLAJ &gt; 1.5*NVL(SNCK.SN_MYLAJ,0)
+        ),
+        FQJG AS (
+        SELECT NVL(T.SWJG_DM,TJJG.SWJG_DM) AS SWJG_DM, NVL(T.DISPSX,TJJG.DISPSX) AS DISPSX,
+        SUBSTR(NVL(T.SWJG_DM,TJJG.SWJG_DM),1,NVL(T.YXWS,TJJG.YXWS))||'%' AS SWJG_FW
+        FROM TJJG
+        LEFT JOIN TL_ADMIN.DM_SWJG T ON T.SWJG_DM_SJ=TJJG.SWJG_DM
+        )
+        SELECT ZZPM.PM,DJ.NSRMC,NVL(DJ.SHXYNO,DJ.NSRDJNO) nsrsbh,FQJG.DISPSX area,ZZPM.BN_MYLAJ cke,ZZPM.SN_MYLAJ sncke,ZZPM.ZZ_MYLAJ zzcke
+        FROM ZZPM
+        INNER JOIN FQJG ON ZZPM.TSSWJG_DM_1 LIKE FQJG.SWJG_FW
+        INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON DJ.DJXH_JS=ZZPM.DJXH
+        WHERE ZZPM.PM &lt;= 100
+        ORDER BY ZZPM.PM
+    </select>
+
+    <select id="collectChDGhqy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectChDGhqyInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS, SUBSTR(T.SWJG_DM,1,T.YXWS)||'%' AS SWJG_FW
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        XZGH AS (
+        SELECT DJ.SWJG_DM,DJ.NSRDZDAH,DJ.NSRMC,DJ.NSRSBH,COUNT(1) AS XZGHS,ROW_NUMBER() OVER (ORDER BY COUNT(1) DESC) AS PM
+        FROM TJJG
+        INNER JOIN TL_BJTS.GS_DJ_CKTMSDAB DJ ON DJ.SWJG_DM LIKE TJJG.SWJG_FW
+        INNER JOIN TL_ADMIN.YJ_DATA_YJXX YJ ON YJ.NSRDZDAH=DJ.NSRDZDAH AND YJ.YJCODE='102'
+        AND TO_CHAR(YJ.CJ_DATE,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        INNER JOIN TL_BJTS.SB_SBXX_HZ SB ON SB.ID=YJ.SBID
+        GROUP BY DJ.SWJG_DM,DJ.NSRDZDAH,DJ.NSRMC,DJ.NSRSBH
+        ),
+        FQJG AS (
+        SELECT NVL(T.SWJG_DM,TJJG.SWJG_DM) AS SWJG_DM, NVL(T.DISPSX,TJJG.DISPSX) AS DISPSX,
+        SUBSTR(NVL(T.SWJG_DM,TJJG.SWJG_DM),1,NVL(T.YXWS,TJJG.YXWS))||'%' AS SWJG_FW
+        FROM TJJG
+        LEFT JOIN TL_ADMIN.DM_SWJG T ON T.SWJG_DM_SJ=TJJG.SWJG_DM
+        )
+        SELECT XZGH.PM,XZGH.NSRMC,XZGH.NSRSBH,FQJG.DISPSX area,XZGH.XZGHS,COUNT(DISTINCT JH.GHFNSRSBH_1) AS ALLGHS
+        FROM XZGH
+        INNER JOIN TL_BJTS.SB_SBXX_HZ HZ ON HZ.NSRDZDAH=XZGH.NSRDZDAH
+        AND TO_CHAR(HZ.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        INNER JOIN TL_BJTS.CKTS_SB_MTS_TSJH_LSB JH ON JH.SBID=HZ.ID
+        INNER JOIN FQJG ON XZGH.SWJG_DM LIKE FQJG.SWJG_FW
+        WHERE XZGH.PM &lt;= 100
+        GROUP BY XZGH.PM,XZGH.NSRMC,FQJG.DISPSX,XZGH.XZGHS,XZGH.NSRSBH
+        ORDER BY XZGH.PM
+    </select>
+
+    <select id="collectChDCksp"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectChDCkspInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS, SUBSTR(T.SWJG_DM,1,T.YXWS)||'%' AS SWJG_FW
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        XZSP AS (
+        SELECT DJ.SWJG_DM,DJ.NSRDZDAH,DJ.NSRMC,DJ.NSRSBH,COUNT(DISTINCT YJ.YJ_OBJECT) AS XZSPS,ROW_NUMBER() OVER (ORDER BY COUNT(DISTINCT YJ.YJ_OBJECT) DESC) AS PM
+        FROM TJJG
+        INNER JOIN TL_BJTS.GS_DJ_CKTMSDAB DJ ON DJ.SWJG_DM LIKE TJJG.SWJG_FW
+        INNER JOIN TL_ADMIN.YJ_DATA_YJXX YJ ON YJ.NSRDZDAH=DJ.NSRDZDAH AND YJ.YJCODE='101'
+        AND TO_CHAR(YJ.CJ_DATE,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        INNER JOIN TL_BJTS.SB_SBXX_HZ SB ON SB.ID=YJ.SBID
+        GROUP BY DJ.SWJG_DM,DJ.NSRDZDAH,DJ.NSRMC,DJ.NSRSBH
+        ),
+        ALLSP AS (
+        SELECT XZSP.NSRDZDAH,SUBSTR(CK.CKSP_DM,1,6) AS CKSP_DM
+        FROM XZSP
+        INNER JOIN TL_BJTS.SB_SBXX_HZ HZ ON HZ.NSRDZDAH=XZSP.NSRDZDAH
+        AND TO_CHAR(HZ.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        INNER JOIN TL_BJTS.CKTS_SB_MTS_TSSB_LSB CK ON CK.SBID=HZ.ID
+        WHERE XZSP.PM &lt;= 100
+        UNION ALL
+        SELECT XZSP.NSRDZDAH,SUBSTR(CK.CKSP_DM,1,8) AS CKSP_DM
+        FROM XZSP
+        INNER JOIN TL_BJTS.SB_SBXX_HZ HZ ON HZ.NSRDZDAH=XZSP.NSRDZDAH
+        AND TO_CHAR(HZ.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        INNER JOIN TL_BJTS.CKTS_SB_MDT_TSSB_LSB CK ON CK.SBID=HZ.ID
+        WHERE XZSP.PM &lt;= 100
+        ),
+        FQJG AS (
+        SELECT NVL(T.SWJG_DM,TJJG.SWJG_DM) AS SWJG_DM, NVL(T.DISPSX,TJJG.DISPSX) AS DISPSX,
+        SUBSTR(NVL(T.SWJG_DM,TJJG.SWJG_DM),1,NVL(T.YXWS,TJJG.YXWS))||'%' AS SWJG_FW
+        FROM TJJG
+        LEFT JOIN TL_ADMIN.DM_SWJG T ON T.SWJG_DM_SJ=TJJG.SWJG_DM
+        )
+        SELECT XZSP.PM,XZSP.NSRMC,XZSP.NSRSBH,FQJG.DISPSX area,XZSP.XZSPS,COUNT(DISTINCT ALLSP.CKSP_DM) AS ALLSPS
+        FROM XZSP
+        INNER JOIN ALLSP ON ALLSP.NSRDZDAH=XZSP.NSRDZDAH
+        INNER JOIN FQJG ON XZSP.SWJG_DM LIKE FQJG.SWJG_FW
+        WHERE XZSP.PM &lt;= 100
+        GROUP BY XZSP.PM,XZSP.NSRMC,FQJG.DISPSX,XZSP.XZSPS,XZSP.NSRSBH
+        ORDER BY XZSP.PM
+    </select>
+
+    <select id="collectFWzfQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFQyInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT ROW_NUMBER() OVER (ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qsPm,
+        ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,5) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS dsPm,
+        ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,7) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qxPm,
+        DJ.SWJGDM swjgDm,NVL(DJ.SHXYNO,DJ.NSRDJNO) AS NSRSBH,DJ.NSRMC,
+        ROUND(BN_MYLAJ/10000) AS cke,ROUND(BN_TMSE/10000) AS tmse,
+        ROUND(SN_MYLAJ/10000) AS sncke,ROUND(SN_TMSE/10000) AS sntmse
+        FROM QYFZ
+        INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON QYFZ.DJXH=DJ.DJXH_JS
+        WHERE BN_TMSE+SN_TMSE &lt;&gt; 0
+        ORDER BY qsPm
+    </select>
+
+    <select id="collectFKjd6sQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFQyInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD')
+        AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9610'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+          AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9610'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+          AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9610'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT ROW_NUMBER() OVER (ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,5) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS dsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,7) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qxPm,
+                DJ.SWJGDM swjgDm,NVL(DJ.SHXYNO,DJ.NSRDJNO) AS NSRSBH,DJ.NSRMC,
+               ROUND(BN_MYLAJ/10000) AS cke,ROUND(BN_TMSE/10000) AS tmse,
+               ROUND(SN_MYLAJ/10000) AS sncke,ROUND(SN_TMSE/10000) AS sntmse
+        FROM QYFZ
+                 INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON QYFZ.DJXH=DJ.DJXH_JS
+        WHERE BN_TMSE+SN_TMSE &lt;&gt; 0
+        ORDER BY qsPm
+    </select>
+
+    <select id="collectFKjd7sQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFQyInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9710'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9710'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9710'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT ROW_NUMBER() OVER (ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,5) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS dsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,7) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qxPm,
+                DJ.SWJGDM swjgDm,NVL(DJ.SHXYNO,DJ.NSRDJNO) AS NSRSBH,DJ.NSRMC,
+               ROUND(BN_MYLAJ/10000) AS cke,ROUND(BN_TMSE/10000) AS tmse,
+               ROUND(SN_MYLAJ/10000) AS sncke,ROUND(SN_TMSE/10000) AS sntmse
+        FROM QYFZ
+                 INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON QYFZ.DJXH=DJ.DJXH_JS
+        WHERE BN_TMSE+SN_TMSE &lt;&gt; 0
+        ORDER BY qsPm
+    </select>
+
+    <select id="collectFKjd8sQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFQyInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9810'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9810'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9810'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT ROW_NUMBER() OVER (ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,5) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS dsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,7) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qxPm,
+                DJ.SWJGDM swjgDm,NVL(DJ.SHXYNO,DJ.NSRDJNO) AS NSRSBH,DJ.NSRMC,
+               ROUND(BN_MYLAJ/10000) AS cke,ROUND(BN_TMSE/10000) AS tmse,
+               ROUND(SN_MYLAJ/10000) AS sncke,ROUND(SN_TMSE/10000) AS sntmse
+        FROM QYFZ
+                 INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON QYFZ.DJXH=DJ.DJXH_JS
+        <if test="isSdqy">
+            inner join  rcgl_sdqy_9810 d on d.djxh=QYFZ.djxh and d.qybj='Y'
+        </if>
+        WHERE BN_TMSE+SN_TMSE &lt;&gt; 0
+        ORDER BY qsPm
+    </select>
+
+    <select id="collectFFwmyQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFQyInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.YSFWYYEMY ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.YSFWYYEMY ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_GJYS SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.YSFWYYEMY ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.YSFWYYEMY ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_YFSJ SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.SKJEMY ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.ZZSTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.SKJEMY ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.ZZSTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_YSFW SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT ROW_NUMBER() OVER (ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,5) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS dsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,7) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qxPm,
+                DJ.SWJGDM swjgDm,NVL(DJ.SHXYNO,DJ.NSRDJNO) AS NSRSBH,DJ.NSRMC,
+               ROUND(BN_MYLAJ/10000) AS cke,ROUND(BN_TMSE/10000) AS tmse,
+               ROUND(SN_MYLAJ/10000) AS sncke,ROUND(SN_TMSE/10000) AS sntmse
+        FROM QYFZ
+                 INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON QYFZ.DJXH=DJ.DJXH_JS
+        WHERE BN_TMSE+SN_TMSE &lt;&gt; 0
+        ORDER BY qsPm
+    </select>
+
+    <select id="collectFLjtsQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFQyInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        0 AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.YWHZRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.FS_MDTSE ELSE 0 END) AS BN_TMSE,
+        0 AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.YWHZRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.FS_MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_LC_YWHZXX SB
+        WHERE SB.YWHZRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate,jdbcType=DATE},'YY'),-12)
+        AND TO_CHAR(SB.YWHZRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND SB.TBYY_DM='470'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT ROW_NUMBER() OVER (ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,5) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS dsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,7) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qxPm,
+                DJ.SWJGDM swjgDm,NVL(DJ.SHXYNO,DJ.NSRDJNO) AS NSRSBH,DJ.NSRMC,
+               ROUND(BN_MYLAJ/10000) AS cke,ROUND(BN_TMSE/10000) AS tmse,
+               ROUND(SN_MYLAJ/10000) AS sncke,ROUND(SN_TMSE/10000) AS sntmse
+        FROM QYFZ
+                 INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON QYFZ.DJXH=DJ.DJXH_JS
+        WHERE BN_TMSE+SN_TMSE &lt;&gt; 0
+        ORDER BY qsPm
+    </select>
+
+    <select id="collectFGcsbQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFQyInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        0 AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        0 AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_GJ_SBMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKTMSYWLXDMJH ,'^GCSB|^WZYFJG|^NZYFJG')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT ROW_NUMBER() OVER (ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,5) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS dsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,7) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qxPm,
+                DJ.SWJGDM swjgDm,NVL(DJ.SHXYNO,DJ.NSRDJNO) AS NSRSBH,DJ.NSRMC,
+               ROUND(BN_MYLAJ/10000) AS cke,ROUND(BN_TMSE/10000) AS tmse,
+               ROUND(SN_MYLAJ/10000) AS sncke,ROUND(SN_TMSE/10000) AS sntmse
+        FROM QYFZ
+                 INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON QYFZ.DJXH=DJ.DJXH_JS
+        WHERE BN_TMSE+SN_TMSE &lt;&gt; 0
+        ORDER BY qsPm
+    </select>
+
+    <select id="collectFSdqQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFQyInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        0 AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        0 AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_GJ_SBMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKTMSYWLXDMJH ,'^SDQ')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT ROW_NUMBER() OVER (ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,5) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS dsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,7) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qxPm,
+                DJ.SWJGDM swjgDm,NVL(DJ.SHXYNO,DJ.NSRDJNO) AS NSRSBH,DJ.NSRMC,
+               ROUND(BN_MYLAJ/10000) AS cke,ROUND(BN_TMSE/10000) AS tmse,
+               ROUND(SN_MYLAJ/10000) AS sncke,ROUND(SN_TMSE/10000) AS sntmse
+        FROM QYFZ
+                 INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON QYFZ.DJXH=DJ.DJXH_JS
+        WHERE BN_TMSE+SN_TMSE &lt;&gt; 0
+        ORDER BY qsPm
+    </select>
+
+    <select id="collectFYsyQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFQyInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        0 AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        0 AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_YS_SBMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT ROW_NUMBER() OVER (ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,5) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS dsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,7) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qxPm,
+                DJ.SWJGDM swjgDm,NVL(DJ.SHXYNO,DJ.NSRDJNO) AS NSRSBH,DJ.NSRMC,
+               ROUND(BN_MYLAJ/10000) AS cke,ROUND(BN_TMSE/10000) AS tmse,
+               ROUND(SN_MYLAJ/10000) AS sncke,ROUND(SN_TMSE/10000) AS sntmse
+        FROM QYFZ
+                 INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON QYFZ.DJXH=DJ.DJXH_JS
+        WHERE BN_TMSE+SN_TMSE &lt;&gt; 0
+        ORDER BY qsPm
+    </select>
+
+    <select id="collectFSccgQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFQyInfo"></select>
+
+    <select id="collectFEscQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFQyInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.CKSP_DM LIKE '8703%' AND SB.SBHGSPMC LIKE '旧%'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT ROW_NUMBER() OVER (ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,5) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS dsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,7) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qxPm,
+                DJ.SWJGDM swjgDm,NVL(DJ.SHXYNO,DJ.NSRDJNO) AS NSRSBH,DJ.NSRMC,
+               ROUND(BN_MYLAJ/10000) AS cke,ROUND(BN_TMSE/10000) AS tmse,
+               ROUND(SN_MYLAJ/10000) AS sncke,ROUND(SN_TMSE/10000) AS sntmse
+        FROM QYFZ
+                 INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON QYFZ.DJXH=DJ.DJXH_JS
+        WHERE BN_TMSE+SN_TMSE &lt;&gt; 0
+        ORDER BY qsPm
+    </select>
+
+    <select id="collectFXnyQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFQyInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^870220|^870230|^870240|^870340|^870350|^870360|^870370|^870380|^87044|^87045|^87046|^870122|^870123|^870124')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^870220|^870230|^870240|^870340|^870350|^870360|^870370|^870380|^87044|^87045|^87046|^870122|^870123|^870124')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^870220|^870230|^870240|^870340|^870350|^870360|^870370|^870380|^87044|^87045|^87046|^870122|^870123|^870124')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT ROW_NUMBER() OVER (ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,5) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS dsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,7) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qxPm,
+                DJ.SWJGDM swjgDm,NVL(DJ.SHXYNO,DJ.NSRDJNO) AS NSRSBH,DJ.NSRMC,
+               ROUND(BN_MYLAJ/10000) AS cke,ROUND(BN_TMSE/10000) AS tmse,
+               ROUND(SN_MYLAJ/10000) AS sncke,ROUND(SN_TMSE/10000) AS sntmse
+        FROM QYFZ
+                 INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON QYFZ.DJXH=DJ.DJXH_JS
+        WHERE BN_TMSE+SN_TMSE &lt;&gt; 0
+        ORDER BY qsPm
+    </select>
+
+    <select id="collectFLdzQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFQyInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^85076')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^85076')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^85076')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT ROW_NUMBER() OVER (ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,5) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS dsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,7) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qxPm,
+                DJ.SWJGDM swjgDm,NVL(DJ.SHXYNO,DJ.NSRDJNO) AS NSRSBH,DJ.NSRMC,
+               ROUND(BN_MYLAJ/10000) AS cke,ROUND(BN_TMSE/10000) AS tmse,
+               ROUND(SN_MYLAJ/10000) AS sncke,ROUND(SN_TMSE/10000) AS sntmse
+        FROM QYFZ
+                 INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON QYFZ.DJXH=DJ.DJXH_JS
+        WHERE BN_TMSE+SN_TMSE &lt;&gt; 0
+        ORDER BY qsPm
+    </select>
+
+    <select id="collectFTynQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFQyInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^8541402|^854142|^854143|^38180019')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^8541402|^854142|^854143|^38180019')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^8541402|^854142|^854143|^38180019')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT ROW_NUMBER() OVER (ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,5) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS dsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,7) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qxPm,
+                DJ.SWJGDM swjgDm,NVL(DJ.SHXYNO,DJ.NSRDJNO) AS NSRSBH,DJ.NSRMC,
+               ROUND(BN_MYLAJ/10000) AS cke,ROUND(BN_TMSE/10000) AS tmse,
+               ROUND(SN_MYLAJ/10000) AS sncke,ROUND(SN_TMSE/10000) AS sntmse
+        FROM QYFZ
+                 INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON QYFZ.DJXH=DJ.DJXH_JS
+        WHERE BN_TMSE+SN_TMSE &lt;&gt; 0
+        ORDER BY qsPm
+    </select>
+
+    <select id="collectFQygQy"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFQyInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKTMSYWLXDMJH,'^QYGTS')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKTMSYWLXDMJH,'^QYGTS')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKTMSYWLXDMJH,'^QYGTS')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT ROW_NUMBER() OVER (ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,5) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS dsPm,
+                ROW_NUMBER() OVER (PARTITION BY SUBSTR(QYFZ.TSSWJG_DM,1,7) ORDER BY BN_TMSE DESC,SN_TMSE DESC) AS qxPm,
+                DJ.SWJGDM swjgDm,NVL(DJ.SHXYNO,DJ.NSRDJNO) AS NSRSBH,DJ.NSRMC,
+               ROUND(BN_MYLAJ/10000) AS cke,ROUND(BN_TMSE/10000) AS tmse,
+               ROUND(SN_MYLAJ/10000) AS sncke,ROUND(SN_TMSE/10000) AS sntmse
+        FROM QYFZ
+                 INNER JOIN TL_TSSH.GLXT_BB_SHXT_DJXX DJ ON QYFZ.DJXH=DJ.DJXH_JS
+        WHERE BN_TMSE+SN_TMSE &lt;&gt; 0
+        ORDER BY qsPm
+    </select>
+
+    <select id="collectFWzfSw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFSwInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT T.SWJG_DM swjgDm,T.DISPSX area,COUNT(DJXH) AS SBHS,
+        ROUND(SUM(BN_MYLAJ)/10000) AS cke,ROUND(SUM(BN_TMSE)/10000) AS tmse,
+        ROUND(SUM(SN_MYLAJ)/10000) AS sncke,ROUND(SUM(SN_TMSE)/10000) AS sntmse
+        FROM TL_ADMIN.DM_SWJG T
+        <choose>
+            <when test="cityFlag">
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,7)=SUBSTR(T.SWJG_DM ,1,7)
+            </when>
+            <otherwise>
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,5)=SUBSTR(T.SWJG_DM ,1,5)
+            </otherwise>
+        </choose>
+        AND QYFZ.BN_TMSE+QYFZ.SN_TMSE &lt;&gt; 0
+        WHERE T.SWJG_DM_SJ = #{swjgDm}   AND T.TSJG_BZ='1' AND T.QYBZ='Y'
+        GROUP BY T.SWJG_DM,T.DISPSX
+        ORDER BY T.SWJG_DM
+    </select>
+
+    <select id="collectFKjd6sSw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFSwInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9610'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9610'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9610'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT T.SWJG_DM swjgDm,T.DISPSX area,COUNT(DJXH) AS SBHS,
+        ROUND(SUM(BN_MYLAJ)/10000) AS cke,ROUND(SUM(BN_TMSE)/10000) AS tmse,
+        ROUND(SUM(SN_MYLAJ)/10000) AS sncke,ROUND(SUM(SN_TMSE)/10000) AS sntmse
+        FROM TL_ADMIN.DM_SWJG T
+        <choose>
+            <when test="cityFlag">
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,7)=SUBSTR(T.SWJG_DM ,1,7)
+            </when>
+            <otherwise>
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,5)=SUBSTR(T.SWJG_DM ,1,5)
+            </otherwise>
+        </choose>
+        AND QYFZ.BN_TMSE+QYFZ.SN_TMSE &lt;&gt; 0
+        WHERE T.SWJG_DM_SJ = #{swjgDm}  AND T.TSJG_BZ='1' AND T.QYBZ='Y'
+        GROUP BY T.SWJG_DM,T.DISPSX
+        ORDER BY T.SWJG_DM
+    </select>
+
+    <select id="collectFKjd7sSw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFSwInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9710'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9710'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9710'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        ),
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS, SUBSTR(T.SWJG_DM,1,T.YXWS) AS SWJG_FW
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        )
+        SELECT T.SWJG_DM swjgDm,T.DISPSX area,COUNT(DJXH) AS SBHS,
+        ROUND(SUM(BN_MYLAJ)/10000) AS cke,ROUND(SUM(BN_TMSE)/10000) AS tmse,
+        ROUND(SUM(SN_MYLAJ)/10000) AS sncke,ROUND(SUM(SN_TMSE)/10000) AS sntmse
+        FROM TL_ADMIN.DM_SWJG T
+        <choose>
+            <when test="cityFlag">
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,7)=SUBSTR(T.SWJG_DM ,1,7)
+            </when>
+            <otherwise>
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,5)=SUBSTR(T.SWJG_DM ,1,5)
+            </otherwise>
+        </choose>
+        WHERE T.SWJG_DM_SJ = #{swjgDm}  AND T.TSJG_BZ='1' AND T.QYBZ='Y'
+        GROUP BY T.SWJG_DM,T.DISPSX
+        ORDER BY T.SWJG_DM
+    </select>
+
+    <select id="collectFKjd8sSw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFSwInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9810'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9810'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.TDCODE='9810'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT T.SWJG_DM swjgDm,T.DISPSX area,COUNT(QYFZ.djxh) AS SBHS,
+        ROUND(SUM(BN_MYLAJ)/10000) AS cke,ROUND(SUM(BN_TMSE)/10000) AS tmse,
+        ROUND(SUM(SN_MYLAJ)/10000) AS sncke,ROUND(SUM(SN_TMSE)/10000) AS sntmse
+        FROM TL_ADMIN.DM_SWJG T
+        <choose>
+            <when test="cityFlag">
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,7)=SUBSTR(T.SWJG_DM ,1,7)
+            </when>
+            <otherwise>
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,5)=SUBSTR(T.SWJG_DM ,1,5)
+            </otherwise>
+        </choose>
+        AND QYFZ.BN_TMSE+QYFZ.SN_TMSE &lt;&gt; 0
+        <if test="isSdqy">
+            inner join  (SELECT b.djxh  FROM tl_tssh.glxt_bb_shxt_djxx a,rcgl_sdqy_9810 b where a.djxh_js=b.djxh and b.qybj='Y') d
+            on d.djxh=QYFZ.djxh
+        </if>
+        WHERE T.SWJG_DM_SJ = #{swjgDm}
+        GROUP BY T.SWJG_DM,T.DISPSX
+        ORDER BY T.SWJG_DM
+    </select>
+
+    <select id="collectFFwmySw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFSwInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.YSFWYYEMY ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.YSFWYYEMY ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_GJYS SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.YSFWYYEMY ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.YSFWYYEMY ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_YFSJ SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.SKJEMY ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.ZZSTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.SKJEMY ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.ZZSTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_YSFW SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT T.SWJG_DM swjgDm,T.DISPSX area,COUNT(DJXH) AS SBHS,
+        ROUND(SUM(BN_MYLAJ)/10000) AS cke,ROUND(SUM(BN_TMSE)/10000) AS tmse,
+        ROUND(SUM(SN_MYLAJ)/10000) AS sncke,ROUND(SUM(SN_TMSE)/10000) AS sntmse
+        FROM TL_ADMIN.DM_SWJG T
+        <choose>
+            <when test="cityFlag">
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,7)=SUBSTR(T.SWJG_DM ,1,7)
+            </when>
+            <otherwise>
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,5)=SUBSTR(T.SWJG_DM ,1,5)
+            </otherwise>
+        </choose>
+        AND QYFZ.BN_TMSE+QYFZ.SN_TMSE &lt;&gt; 0
+        WHERE T.SWJG_DM_SJ = #{swjgDm}  AND T.TSJG_BZ='1' AND T.QYBZ='Y'
+        GROUP BY T.SWJG_DM,T.DISPSX
+        ORDER BY T.SWJG_DM
+    </select>
+
+    <select id="collectFLjtsSw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFSwInfo">
+        WITH
+        --税局统计范围
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS, SUBSTR(T.SWJG_DM,1,T.YXWS) AS SWJG_FW
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        )
+        -- 按下属税局统计
+        ,FQJG AS (
+        SELECT NVL(T.SWJG_DM,TJJG.SWJG_DM) AS SWJG_DM, NVL(T.DISPSX,TJJG.DISPSX) AS DISPSX, NVL(T.YXWS,TJJG.YXWS) AS YXWS,
+        SUBSTR(NVL(T.SWJG_DM,TJJG.SWJG_DM),1,NVL(T.YXWS,TJJG.YXWS)) AS SWJG_FW
+        FROM TJJG
+        LEFT JOIN TL_ADMIN.DM_SWJG T ON T.SWJG_DM_SJ=TJJG.SWJG_DM  and T.QYBZ='Y' and T.TSJG_BZ='1'
+        )
+        SELECT FQJG.SWJG_DM swjgDm,FQJG.DISPSX area,
+        BN.TSSD_SL sbhs,BN.SQDFS kds,BN.SQJE cke,BN.BLJE tmse,
+        SN.TSSD_SL,SN.SQDFS,SN.SQJE sncke,SN.BLJE sntmse,
+        CASE WHEN NVL(SN.BLJE,0) &lt;= 0 THEN NULL ELSE ROUND(100*BN.BLJE/SN.BLJE,2) END AS TSEBT
+        FROM FQJG
+        LEFT JOIN TL_ADMIN.TJBB_DT_B02102 BN
+        ON BN.SWJGDM=FQJG.SWJG_DM AND BN.BBLC='02' AND BN.SSNY=TO_CHAR(#{dataDate},'YYYYMM')
+        LEFT JOIN TL_ADMIN.TJBB_DT_B02102 SN
+        ON SN.SWJGDM=FQJG.SWJG_DM AND BN.BBLC='02' AND BN.SSNY=TO_CHAR(ADD_MONTHS(#{dataDate},-12),'YYYYMM')
+        ORDER BY FQJG.SWJG_DM
+    </select>
+
+    <select id="collectFGcsbSw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFSwInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        0 AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        0 AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_GJ_SBMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKTMSYWLXDMJH ,'^GCSB|^WZYFJG|^NZYFJG')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT T.SWJG_DM swjgDm,T.DISPSX area,COUNT(DJXH) AS SBHS,
+        ROUND(SUM(BN_MYLAJ)/10000) AS cke,ROUND(SUM(BN_TMSE)/10000) AS tmse,
+        ROUND(SUM(SN_MYLAJ)/10000) AS sncke,ROUND(SUM(SN_TMSE)/10000) AS sntmse
+        FROM TL_ADMIN.DM_SWJG T
+        <choose>
+            <when test="cityFlag">
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,7)=SUBSTR(T.SWJG_DM ,1,7)
+            </when>
+            <otherwise>
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,5)=SUBSTR(T.SWJG_DM ,1,5)
+            </otherwise>
+        </choose>
+        AND QYFZ.BN_TMSE+QYFZ.SN_TMSE &lt;&gt; 0
+        WHERE T.SWJG_DM_SJ = #{swjgDm}  AND T.TSJG_BZ='1' AND T.QYBZ='Y'
+        GROUP BY T.SWJG_DM,T.DISPSX
+        ORDER BY T.SWJG_DM
+    </select>
+
+    <select id="collectFSdqSw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFSwInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        0 AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        0 AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_GJ_SBMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKTMSYWLXDMJH ,'^SDQ')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT T.SWJG_DM swjgDm,T.DISPSX area,COUNT(DJXH) AS SBHS,
+        ROUND(SUM(BN_MYLAJ)/10000) AS cke,ROUND(SUM(BN_TMSE)/10000) AS tmse,
+        ROUND(SUM(SN_MYLAJ)/10000) AS sncke,ROUND(SUM(SN_TMSE)/10000) AS sntmse
+        FROM TL_ADMIN.DM_SWJG T
+        <choose>
+            <when test="cityFlag">
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,7)=SUBSTR(T.SWJG_DM ,1,7)
+            </when>
+            <otherwise>
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,5)=SUBSTR(T.SWJG_DM ,1,5)
+            </otherwise>
+        </choose>
+        AND QYFZ.BN_TMSE+QYFZ.SN_TMSE &lt;&gt; 0
+        WHERE T.SWJG_DM_SJ = #{swjgDm}  AND T.TSJG_BZ='1' AND T.QYBZ='Y'
+        GROUP BY T.SWJG_DM,T.DISPSX
+        ORDER BY T.SWJG_DM
+    </select>
+
+    <select id="collectFYsySw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFSwInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        0 AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        0 AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_YS_SBMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT T.SWJG_DM swjgDm,T.DISPSX area,COUNT(DJXH) AS SBHS,
+        ROUND(SUM(BN_MYLAJ)/10000) AS cke,ROUND(SUM(BN_TMSE)/10000) AS tmse,
+        ROUND(SUM(SN_MYLAJ)/10000) AS sncke,ROUND(SUM(SN_TMSE)/10000) AS sntmse
+        FROM TL_ADMIN.DM_SWJG T
+        <choose>
+            <when test="cityFlag">
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,7)=SUBSTR(T.SWJG_DM ,1,7)
+            </when>
+            <otherwise>
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,5)=SUBSTR(T.SWJG_DM ,1,5)
+            </otherwise>
+        </choose>
+        AND QYFZ.BN_TMSE+QYFZ.SN_TMSE &lt;&gt; 0
+        WHERE T.SWJG_DM_SJ = #{swjgDm}
+        GROUP BY T.SWJG_DM,T.DISPSX
+        ORDER BY T.SWJG_DM
+    </select>
+
+    <select id="collectFSccgSw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFSwInfo">
+        WITH
+            QYFZ AS (
+                SELECT A.SWJGDM TSSWJG_DM,A.SBHS,B.BN_MYLAJ,0 AS BN_TMSE,C.SN_MYLAJ,0 AS SN_TMSE
+                FROM (SELECT SB.SWJGDM,SB.JYZ_BAS AS SBHS FROM TL_ADMIN.TJBB_DT_B06101 SB
+                      WHERE SB.SSNY=TO_CHAR(#{dataDate},'YYYYMM')) A
+                         INNER JOIN (SELECT SB.SWJGDM, SUM(SB.CKE_MON) AS BN_MYLAJ FROM TL_ADMIN.TJBB_DT_B06102 SB
+                                     WHERE SB.SSNY=TO_CHAR(#{dataDate},'YYYYMM') AND SB.QJNY &gt;= TO_CHAR(TRUNC(#{dataDate},'YY'),'YYYYMM')
+                                     GROUP BY SB.SWJGDM) B ON B.SWJGDM=A.SWJGDM
+                         LEFT JOIN (SELECT SB.SWJGDM, SUM(SB.CKE_MON) AS SN_MYLAJ FROM TL_ADMIN.TJBB_DT_B06102 SB
+                                    WHERE SB.SSNY=TO_CHAR(ADD_MONTHS(#{dataDate},-12),'YYYYMM') AND SB.QJNY &gt;= TO_CHAR(TRUNC(ADD_MONTHS(#{dataDate},-12),'YY'),'YYYYMM')
+                                    GROUP BY SB.SWJGDM) C ON C.SWJGDM=A.SWJGDM
+            )
+        SELECT T.SWJG_DM swjgDm,T.DISPSX area,SUM(SBHS) AS SBHS,
+        SUM(BN_MYLAJ) AS cke,SUM(BN_TMSE) AS tmse,
+        SUM(SN_MYLAJ) AS sncke,SUM(SN_TMSE) AS sntmse
+        FROM TL_ADMIN.DM_SWJG T
+        <choose>
+            <when test="cityFlag">
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,7)=SUBSTR(T.SWJG_DM ,1,7)
+            </when>
+            <otherwise>
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,5)=SUBSTR(T.SWJG_DM ,1,5)
+            </otherwise>
+        </choose>
+        AND QYFZ.BN_TMSE+QYFZ.SN_TMSE &lt;&gt; 0
+        WHERE T.SWJG_DM_SJ = #{swjgDm}
+        GROUP BY T.SWJG_DM,T.DISPSX
+        ORDER BY T.SWJG_DM
+    </select>
+
+    <select id="collectFEscSw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFSwInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND SB.CKSP_DM LIKE '8703%' AND SB.SBHGSPMC LIKE '旧%'
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT T.SWJG_DM swjgDm,T.DISPSX area,COUNT(DJXH) AS SBHS,
+        ROUND(SUM(BN_MYLAJ)/10000) AS cke,ROUND(SUM(BN_TMSE)/10000) AS tmse,
+        ROUND(SUM(SN_MYLAJ)/10000) AS sncke,ROUND(SUM(SN_TMSE)/10000) AS sntmse
+        FROM TL_ADMIN.DM_SWJG T
+        <choose>
+            <when test="cityFlag">
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,7)=SUBSTR(T.SWJG_DM ,1,7)
+            </when>
+            <otherwise>
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,5)=SUBSTR(T.SWJG_DM ,1,5)
+            </otherwise>
+        </choose>
+        AND QYFZ.BN_TMSE+QYFZ.SN_TMSE &lt;&gt; 0
+        WHERE T.SWJG_DM_SJ = #{swjgDm}  AND T.TSJG_BZ='1' AND T.QYBZ='Y'
+        GROUP BY T.SWJG_DM,T.DISPSX
+        ORDER BY T.SWJG_DM
+    </select>
+
+    <select id="collectFXnySw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFSwInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^870220|^870230|^870240|^870340|^870350|^870360|^870370|^870380|^87044|^87045|^87046|^870122|^870123|^870124')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^870220|^870230|^870240|^870340|^870350|^870360|^870370|^870380|^87044|^87045|^87046|^870122|^870123|^870124')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^870220|^870230|^870240|^870340|^870350|^870360|^870370|^870380|^87044|^87045|^87046|^870122|^870123|^870124')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT T.SWJG_DM swjgDm,T.DISPSX area,COUNT(DJXH) AS SBHS,
+        ROUND(SUM(BN_MYLAJ)/10000) AS cke,ROUND(SUM(BN_TMSE)/10000) AS tmse,
+        ROUND(SUM(SN_MYLAJ)/10000) AS sncke,ROUND(SUM(SN_TMSE)/10000) AS sntmse
+        FROM TL_ADMIN.DM_SWJG T
+        <choose>
+            <when test="cityFlag">
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,7)=SUBSTR(T.SWJG_DM ,1,7)
+            </when>
+            <otherwise>
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,5)=SUBSTR(T.SWJG_DM ,1,5)
+            </otherwise>
+        </choose>
+        AND QYFZ.BN_TMSE+QYFZ.SN_TMSE &lt;&gt; 0
+        WHERE T.SWJG_DM_SJ = #{swjgDm}  AND T.TSJG_BZ='1' AND T.QYBZ='Y'
+        GROUP BY T.SWJG_DM,T.DISPSX
+        ORDER BY T.SWJG_DM
+    </select>
+
+    <select id="collectFLdzSw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFSwInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^85076')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^85076')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^85076')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT T.SWJG_DM swjgDm,T.DISPSX area,COUNT(DJXH) AS SBHS,
+        ROUND(SUM(BN_MYLAJ)/10000) AS cke,ROUND(SUM(BN_TMSE)/10000) AS tmse,
+        ROUND(SUM(SN_MYLAJ)/10000) AS sncke,ROUND(SUM(SN_TMSE)/10000) AS sntmse
+        FROM TL_ADMIN.DM_SWJG T
+        <choose>
+            <when test="cityFlag">
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,7)=SUBSTR(T.SWJG_DM ,1,7)
+            </when>
+            <otherwise>
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,5)=SUBSTR(T.SWJG_DM ,1,5)
+            </otherwise>
+        </choose>
+        AND QYFZ.BN_TMSE+QYFZ.SN_TMSE &lt;&gt; 0
+        WHERE T.SWJG_DM_SJ = #{swjgDm}  AND T.TSJG_BZ='1' AND T.QYBZ='Y'
+        GROUP BY T.SWJG_DM,T.DISPSX
+        ORDER BY T.SWJG_DM
+    </select>
+
+    <select id="collectFTynSw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFSwInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^8541402|^854142|^854143|^38180019')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^8541402|^854142|^854143|^38180019')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKSP_DM,'^8541402|^854142|^854143|^38180019')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT T.SWJG_DM swjgDm,T.DISPSX area,COUNT(DJXH) AS SBHS,
+        ROUND(SUM(BN_MYLAJ)/10000) AS cke,ROUND(SUM(BN_TMSE)/10000) AS tmse,
+        ROUND(SUM(SN_MYLAJ)/10000) AS sncke,ROUND(SUM(SN_TMSE)/10000) AS sntmse
+        FROM TL_ADMIN.DM_SWJG T
+        <choose>
+            <when test="cityFlag">
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,7)=SUBSTR(T.SWJG_DM ,1,7)
+            </when>
+            <otherwise>
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,5)=SUBSTR(T.SWJG_DM ,1,5)
+            </otherwise>
+        </choose>
+        AND QYFZ.BN_TMSE+QYFZ.SN_TMSE &lt;&gt; 0
+        WHERE T.SWJG_DM_SJ = #{swjgDm}  AND T.TSJG_BZ='1' AND T.QYBZ='Y'
+        GROUP BY T.SWJG_DM,T.DISPSX
+        ORDER BY T.SWJG_DM
+    </select>
+
+    <select id="collectFQygSw"
+            resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectFSwInfo">
+        WITH
+        QYFZ AS (
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MTS_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKTMSYWLXDMJH,'^QYGTS')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MDTSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MDTSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_MDT_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKTMSYWLXDMJH,'^QYGTS')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        UNION ALL
+        SELECT SB.TSSWJG_DM,SB.DJXH,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.MYLAJ ELSE 0 END) AS BN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY') THEN SB.TSE ELSE 0 END) AS BN_TMSE,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.MYLAJ ELSE 0 END) AS SN_MYLAJ,
+        SUM(CASE WHEN TO_CHAR(SB.SBRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY') THEN SB.TSE ELSE 0 END) AS SN_TMSE
+        FROM TL_TSSH.CKTS_SB_WZF_CKMX SB
+        WHERE SB.SBRQ &gt;= ADD_MONTHS(TRUNC(#{dataDate},'YY'),-12)
+        AND TO_CHAR(SB.SBRQ,'YYYY-MM-DD') &lt;= TO_CHAR(#{dataDate},'YYYY-MM-DD') AND NVL(SB.BYBLBZ,'N')='N' AND NVL(SB.BYTSBZ,'N')='N'
+        AND REGEXP_LIKE(SB.CKTMSYWLXDMJH,'^QYGTS')
+        GROUP BY SB.TSSWJG_DM,SB.DJXH
+        )
+        SELECT T.SWJG_DM swjgDm,T.DISPSX area,COUNT(DJXH) AS SBHS,
+        ROUND(SUM(BN_MYLAJ)/10000) AS cke,ROUND(SUM(BN_TMSE)/10000) AS tmse,
+        ROUND(SUM(SN_MYLAJ)/10000) AS sncke,ROUND(SUM(SN_TMSE)/10000) AS sntmse
+        FROM TL_ADMIN.DM_SWJG T
+        <choose>
+            <when test="cityFlag">
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,7)=SUBSTR(T.SWJG_DM ,1,7)
+            </when>
+            <otherwise>
+                LEFT JOIN QYFZ ON SUBSTR(QYFZ.TSSWJG_DM,1,5)=SUBSTR(T.SWJG_DM ,1,5)
+            </otherwise>
+        </choose>
+        AND QYFZ.BN_TMSE+QYFZ.SN_TMSE &lt;&gt; 0
+        WHERE T.SWJG_DM_SJ = #{swjgDm}  AND T.TSJG_BZ='1' AND T.QYBZ='Y'
+        GROUP BY T.SWJG_DM,T.DISPSX
+        ORDER BY T.SWJG_DM
+    </select>
+
+    <select id="collectChATsblqkSw" resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectASwInfo">
+        WITH
+        TJJG AS (
+        SELECT T.SWJG_DM, T.DISPSX, T.YXWS
+        FROM TL_ADMIN.DM_SWJG T
+        WHERE T.SWJG_DM=#{swjgDm}
+        ),
+        FQJG AS (
+        SELECT NVL(T.SWJG_DM,TJJG.SWJG_DM) AS SWJG_DM, NVL(T.DISPSX,TJJG.DISPSX) AS DISPSX, NVL(T.YXWS,TJJG.YXWS) AS YXWS
+        FROM TJJG
+        LEFT JOIN TL_ADMIN.DM_SWJG T ON T.SWJG_DM_SJ=TJJG.SWJG_DM
+        ),
+        BNHZ AS (
+        SELECT FQJG.SWJG_DM,
+        NVL(SUM((CASE WHEN T.SEHZ_ZZSTSE>=0 THEN T.SEHZ_ZZSTSE ELSE NVL(T.GKBL_ZZSTSE,0) END)+
+                               (CASE WHEN T.SEHZ_XFSTSE>=0 THEN T.SEHZ_XFSTSE ELSE NVL(T.GKBL_XFSTSE,0) END)),0) AS TSE,
+        SUM(T.SEHZ_MDSE) AS MDE
+        FROM FQJG
+        INNER JOIN TL_TSSH.CKTS_LC_SEHZXX T ON T.cktmsjhssswjgdm LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(T.SEHZRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        GROUP BY FQJG.SWJG_DM
+        ),
+        BNFN AS (
+        SELECT FQJG.SWJG_DM, SUM(T.SJJE) AS FNE
+        FROM FQJG
+        INNER JOIN TL_ADMIN.FG_CKTSFN_HXZG T ON T.SKSSSWJG_DM LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(T.RKRQ,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        AND T.YWHZBUUID IS NULL
+        GROUP BY FQJG.SWJG_DM
+        ),
+        SNHZ AS (
+        SELECT FQJG.SWJG_DM,
+        NVL(SUM((CASE WHEN T.SEHZ_ZZSTSE>=0 THEN T.SEHZ_ZZSTSE ELSE NVL(T.GKBL_ZZSTSE,0) END)+
+                               (CASE WHEN T.SEHZ_XFSTSE>=0 THEN T.SEHZ_XFSTSE ELSE NVL(T.GKBL_XFSTSE,0) END)),0) AS TSE,
+        SUM(T.SEHZ_MDSE) AS MDE
+        FROM FQJG
+        INNER JOIN TL_TSSH.CKTS_LC_SEHZXX T ON T.cktmsjhssswjgdm LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(T.SEHZRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        GROUP BY FQJG.SWJG_DM
+        ),
+        SNFN AS (
+        SELECT FQJG.SWJG_DM, SUM(T.SJJE) AS FNE
+        FROM FQJG
+        INNER JOIN TL_ADMIN.FG_CKTSFN_HXZG T ON T.SKSSSWJG_DM LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(T.RKRQ,'YYYY') = TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},-12),'YYYY')
+        AND T.YWHZBUUID IS NULL
+        GROUP BY FQJG.SWJG_DM
+        ),
+        ZY AS (
+        SELECT FQJG.SWJG_DM, SUM(T.SEHZ_MDSE) AS TKZY
+        FROM FQJG
+        INNER JOIN TL_TSSH.CKTS_LC_SEHZXX T ON T.MDTKSSSWJGDM LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+        AND TO_CHAR(T.XHRQ_MD,'YYYY') >= TO_CHAR(ADD_MONTHS(#{dataDate,jdbcType=DATE},12),'YYYY')
+        GROUP BY FQJG.SWJG_DM
+        )
+        SELECT FQJG.SWJG_DM swjgDm, FQJG.DISPSX areaOrMc,
+        ROUND(NVL(BNHZ.TSE,0)/10000,2) AS BNTSE,
+        ROUND(NVL(BNHZ.MDE,0)/10000,2) AS BNMDE,
+        ROUND(NVL(BNFN.FNE,0)/10000,2) AS BNFNE,
+        ROUND(NVL(SNHZ.TSE,0)/10000,2) AS SNTSE,
+        ROUND(NVL(SNHZ.MDE,0)/10000,2) AS SNMDE,
+        ROUND(NVL(SNFN.FNE,0)/10000,2) AS SNFNE,
+        ROUND(NVL(JH.BNFPTSJHLJ,0)/10000,2) AS TSJH,
+        ROUND(NVL(ZY.TKZY,0)/10000,2) AS TKZY
+        FROM FQJG
+        LEFT JOIN BNHZ ON FQJG.SWJG_DM=BNHZ.SWJG_DM
+        LEFT JOIN BNFN ON FQJG.SWJG_DM=BNFN.SWJG_DM
+        LEFT JOIN SNHZ ON FQJG.SWJG_DM=SNHZ.SWJG_DM
+        LEFT JOIN SNFN ON FQJG.SWJG_DM=SNFN.SWJG_DM
+        LEFT JOIN TL_TSSH.CKTS_ZS_CKTSZB_JGB JH ON FQJG.SWJG_DM=JH.SKSSSWJG_DM
+                  AND JH.JHFPND=TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+        LEFT JOIN ZY ON FQJG.SWJG_DM=ZY.SWJG_DM
+        ORDER BY  FQJG.SWJG_DM
+    </select>
+    <select id="collectXblblTs" resultType="com.tl.bjts.swgl.cxfw.model.vo.collect.CollectChPjblTsInfo">
+         <![CDATA[
+        WITH
+        TJJG AS (
+            SELECT SW.SWJG_DM, SW.DISPSX, SW.YXWS, SW.SWJG_JC,
+            NVL(SWZB1.VAL_DEF,ZB1.VAL_DEF) AS JCMONTH, NVL(SWZB2.VAL_DEF,ZB2.VAL_DEF) AS ZDMONTH
+            FROM TL_ADMIN.DM_SWJG SW
+            INNER JOIN TL_TSSH.FXGL_PZ_ZB_CS ZB1 ON ZB1.CSBM='C01001_MONTHS_SCSB'
+            LEFT JOIN TL_TSSH.FXGL_PZ_ZB_CS_SWJG SWZB1 ON SWZB1.CSBM=ZB1.CSBM AND SWZB1.SWJG_DM=SW.SWJG_DM AND SWZB1.YXBZ='Y'
+            INNER JOIN TL_TSSH.FXGL_PZ_ZB_CS ZB2 ON ZB2.CSBM='C01001_MONTHS_ZDCK'
+            LEFT JOIN TL_TSSH.FXGL_PZ_ZB_CS_SWJG SWZB2 ON SWZB2.CSBM=ZB2.CSBM AND SWZB2.SWJG_DM=SW.SWJG_DM AND SWZB2.YXBZ='Y'
+            WHERE SW.SWJG_DM = #{swjgDm} --参数：当前地图对应税务机关
+        ),
+        FQJG AS (
+        SELECT NVL(T.SWJG_DM, TJJG.SWJG_DM) AS SWJG_DM,
+        NVL(T.DISPSX, TJJG.DISPSX) AS DISPSX,
+        NVL(T.YXWS, TJJG.YXWS) AS YXWS,
+        NVL(T.SWJG_JC, TJJG.SWJG_JC) AS SWJG_JC
+        FROM TJJG
+        LEFT JOIN TL_ADMIN.DM_SWJG T ON T.SWJG_DM_SJ = TJJG.SWJG_DM
+        ),
+        BGXX AS (-- 出口企业迁移信息
+        SELECT DJXH,MAX(LRRQ) AS BGRQ --最近24个月内最后一次迁移
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_BA_BABGQK_JGB BA ON BA.TSSWJG_DM_1  LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        WHERE BA.BABGZD_DM='TSSWJG_DM_1'
+        AND BA.LRRQ>=ADD_MONTHS(SYSDATE, (-1) * TJJG.JCMONTH)
+        GROUP BY DJXH
+        ),
+        XBQY AS (-- 新办类企业
+        SELECT LC.DJXH,TRUNC(MIN(LC.QDSJ)) AS SCSBRQ
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_LC_SBXX LC ON LC.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        WHERE LC.QDSJ >= ADD_MONTHS(SYSDATE, (-1) * TJJG.JCMONTH) --新办类企业检查周期
+        AND NVL(LC.ZFBZ, 'N') = 'N'
+        AND NOT EXISTS (SELECT 1 --不存在更早的申报流程
+        FROM TL_TSSH.CKTS_LC_SBXX PRE
+        WHERE PRE.DJXH = LC.DJXH
+        AND NVL(PRE.ZFBZ, 'N') = 'N'
+        AND PRE.QDSJ < LC.QDSJ)
+        GROUP BY LC.DJXH
+        UNION ALL
+        SELECT LC.DJXH,TRUNC(MIN(LC.QDSJ)) AS SCSBRQ
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_LC_SBXX LC ON LC.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        WHERE LC.QDSJ >= ADD_MONTHS(SYSDATE, (-1) * TJJG.JCMONTH) --新办类企业检查周期
+        AND NVL(LC.ZFBZ, 'N') = 'N'
+        AND NOT EXISTS (SELECT 1 --不存在中断周期后更早的申报流程
+        FROM TL_TSSH.CKTS_LC_SBXX ZD
+        WHERE ZD.DJXH = LC.DJXH
+        AND NVL(ZD.ZFBZ, 'N') = 'N'
+        AND ZD.QDSJ < LC.QDSJ
+                      AND ZD.QDSJ >= ADD_MONTHS(LC.QDSJ, (-1) * TJJG.ZDMONTH))
+        AND EXISTS (SELECT 1 --存在中断周期前更早的申报流程
+        FROM TL_TSSH.CKTS_LC_SBXX PRE
+        WHERE PRE.DJXH = LC.DJXH
+        AND NVL(PRE.ZFBZ, 'N') = 'N'
+        AND PRE.QDSJ < ADD_MONTHS(LC.QDSJ, (-1) * TJJG.ZDMONTH))
+        GROUP BY LC.DJXH
+        UNION ALL
+        SELECT LC.DJXH,TRUNC(MIN(LC.QDSJ)) AS SCSBRQ
+        FROM TJJG
+        INNER JOIN TL_TSSH.CKTS_LC_SBXX LC ON LC.TSSWJG_DM LIKE SUBSTR(TJJG.SWJG_DM,1,TJJG.YXWS)||'%'
+        INNER JOIN BGXX ON BGXX.DJXH=LC.DJXH
+        WHERE LC.QDSJ >= BGXX.BGRQ --检查迁移以后的申报流程
+        AND LC.SBYWB_DM='A0301001'
+        AND NOT EXISTS (SELECT 1 --不存在迁移以后更早的申报流程
+        FROM TL_TSSH.CKTS_LC_SBXX ZD
+        WHERE ZD.DJXH = LC.DJXH
+        AND NVL(ZD.ZFBZ, 'N') = 'N'
+        AND ZD.QDSJ < LC.QDSJ
+                      AND ZD.QDSJ >= BGXX.BGRQ)
+        AND EXISTS (SELECT 1 --存在迁移以前更早的申报流程
+        FROM TL_TSSH.CKTS_LC_SBXX PRE
+        WHERE PRE.DJXH = LC.DJXH
+        AND NVL(PRE.ZFBZ, 'N') = 'N'
+        AND PRE.QDSJ < BGXX.BGRQ)
+        GROUP BY LC.DJXH
+        )
+        SELECT FQJG.SWJG_DM SWJGDM, FQJG.SWJG_JC SWJGMC,FQJG.DISPSX AREA,
+               COUNT(DISTINCT S.DJXH) AS SBHS,
+               COUNT(1) AS SBPCS,
+               ROUND(AVG(CASE WHEN S.ZLC_TS_AMT > 0 THEN S.SUM_DAY ELSE NULL END),2) AS xblDay
+        FROM FQJG
+         INNER JOIN TL_TSSH.GLXT_BB_SHXT_LCXX S ON S.SWJGDM LIKE SUBSTR(FQJG.SWJG_DM,1,FQJG.YXWS)||'%'
+         INNER JOIN XBQY ON XBQY.DJXH=S.DJXH AND S.SB_DATE>=XBQY.SCSBRQ
+         WHERE TO_CHAR(S.SL_DATE,'YYYY') = TO_CHAR(#{dataDate,jdbcType=DATE},'YYYY')
+         GROUP BY FQJG.SWJG_DM,FQJG.SWJG_JC,FQJG.DISPSX
+         ORDER BY FQJG.SWJG_DM
+        ]]>
+    </select>
+
+</mapper>

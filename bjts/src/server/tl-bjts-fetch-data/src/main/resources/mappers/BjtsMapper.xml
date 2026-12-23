@@ -1,0 +1,720 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.fetch.data.dao.BjtsMapper">
+
+    <!-- 无相关电子查询：根据产品code和报关单号查询报关单相关信息 -->
+    <select id="selectBgdDzxxcxb" resultType="hashmap" parameterType="map">
+        select  bgd_no as hgbgdh,
+        lj_date as ckrq,
+        rmb_amt as je_laj,
+        usd_amt as je_laj_usd,
+        cmcode as spdm_bg,
+        bg_qnt as sl_bg,
+        cjbz as hbzl_dm,
+        tdcode as hgmyxz_dm,
+        hxd_no as ckshhxd
+        from tssh.history_hg
+        where cpcode = #{tsshcpcode}  and bgd_no like #{p_bgdno}||'%'
+    </select>
+
+    <!-- 无相关电子查询：根据产品code查询新旧税号 -->
+    <select id="selectNsrsbhByCpcode" resultType="hashmap" parameterType="map">
+        SELECT NVL(t.nsrsbh, '999999999999999') as pv_nsrsbh1,
+               NVL(t.shxydm, '999999999999999') as pv_nsrsbh2
+                  FROM hx_dj.dj_nsrxx t
+         where djxh = #{djxh}
+    </select>
+
+    <!-- 无相关电子查询：根据产品code,发票代码、发票号码查询发票相关信息 -->
+    <select id="selectFpCorrectDzxxcxb" resultType="hashmap" parameterType="map">
+        SELECT fp_dm as fpdm,
+        inv_no as fphm,
+        gfswsbh as gfsbh,
+        xfswsbh as xfsbh,
+        kprq as kprq
+        from tssh.his_inv_correct
+        WHERE CPCODE = #{tsshcpcode}  AND fp_dm= #{p_fpdm} AND inv_no= #{p_fphm}
+    </select>
+
+    <!-- 根据进货凭证号查所有关联号 -->
+    <select id="selectGlhByJhpzh"  parameterType="map" resultType="hashmap">
+        <![CDATA[
+	 select distinct ldlp_no from (
+		select ldlp_no from tssh.gc_mts_tsjh
+		where cpcode = #{cpcode} and zyfp_no = #{zyfp_no}
+		union
+		select ldlp_no from tssh.gc_mts_tsjh
+		where cpcode = #{cpcode} and zyfp_no = #{zyfp_no}
+		) t
+    ]]>
+    </select>
+
+    <!-- 根据报关单号查所有关联号 -->
+    <select id="selectGlhByBgd"  parameterType="map" resultType="hashmap">
+        <![CDATA[
+	select distinct ldlp_no from (
+		select ldlp_no from tssh.gc_mts_tssb
+		where cpcode = #{cpcode} and bgd_no like #{bgd_no} || '%'
+		union
+		select ldlp_no from tssh.gc_mts_tssb
+		where cpcode = #{cpcode} and bgd_no like #{bgd_no} || '%'
+		) t
+    ]]>
+    </select>
+
+    <!-- 查询所有关联号的进货明细 -->
+    <select id="selectJhByGlh"  parameterType="map" resultType="hashmap">
+        <![CDATA[
+		select zyfp_no,sb_ym,sb_pc,ldlp_no,sb_no,sz,to_char(kpdate,'yyyy-MM-dd') as kpdate,cmcode,cmname,cmunit,qnt,amt,sl as zslv,se,tsl,ts_amt,note,flag,ghfns_no
+		from tssh.gc_mts_tsjh
+		where cpcode = #{cpcode} and ldlp_no in (${glhs})
+		union
+		select zyfp_no,sb_ym,sb_pc,ldlp_no,sb_no,sz,to_char(kpdate,'yyyy-MM-dd') as kpdate,cmcode,cmname,cmunit,qnt,amt,sl as zslv,se,tsl,ts_amt,note,flag,ghfns_no
+		from tssh.gc_mts_tsjh
+		where cpcode = #{cpcode} and ldlp_no in (${glhs})
+		order by sb_ym,sb_pc,sb_no
+    ]]>
+    </select>
+
+    <!-- 查询所有关联号的出口明细 -->
+    <select id="selectCkByGlh"  parameterType="map" resultType="hashmap">
+        <![CDATA[
+		select bgd_no,sb_ym,sb_pc,ldlp_no,sb_no,to_char(lj_date,'yyyy-MM-dd') as lj_date,inv_no,dlzm_no,cmcode,cmname,sbcmcode,sbcmname,cmunit,qnt,ts_qnt,
+		       usd_amt,rmb_amt,ckjh_amt,tsl,zzs_ts_amt,xfs_ts_amt,note,'' as htno,'' as itemno, flag as spzt
+		from tssh.gc_mts_tssb
+		where cpcode = #{cpcode} and ldlp_no  in (${glhs})
+		union
+		select bgd_no,sb_ym,sb_pc,ldlp_no,sb_no,to_char(lj_date,'yyyy-MM-dd') as lj_date,inv_no,dlzm_no,cmcode,cmname,sbcmcode,sbcmname,cmunit,qnt,ts_qnt,
+		       usd_amt,rmb_amt,ckjh_amt,tsl,zzs_ts_amt,xfs_ts_amt,note,'' as htno,'' as itemno, flag as spzt
+		from tssh.gc_mts_tssb
+		where cpcode = #{cpcode} and ldlp_no in (${glhs})
+		order by sb_ym,sb_pc,sb_no
+    ]]>
+    </select>
+
+    <!-- 根据纳税人识别号查询纳税人基本信息   -->
+    <select id= "selectJbxxByNsrdjNo" parameterType="map" resultType="hashmap">
+        <![CDATA[
+       with br as (select max(djxh) as djxh,
+          max(case when RN=1 then xm else '' end) as bsy1_mc,
+          max(case when RN=1 then sfzjhm else '' end) as bsy1_id,
+          max(case when RN=1 then lxdh else '' end) as bsy1_dh,
+          max(case when RN=2 then xm else '' end) as bsy2_mc,
+          max(case when RN=2 then sfzjhm else '' end) as bsy2_id,
+          max(case when RN=2 then lxdh else '' end) as bsy2_dh
+          from (select djxh,xm,sfzjhm,lxdh, row_number() over(order by xh) as RN
+          from hx_ckts.ckts_ba_bltmsry_jgb
+            where djxh in (select a.djxh from hx_dj.dj_nsrxx a,hx_ckts.ckts_ba_baxx_jgb b
+            where (a.nsrsbh=#{nsrdj_no} or a.shxydm=#{nsrdj_no}) and a.djxh=b.djxh and rownum=1)))
+        select * from (
+            SELECT
+               d.nsrmc as nsrmc,
+               '' as nsrmcyw,
+               t.hgqy_dm as qyhgdm,
+               k.zcdlxdh as nsrdh,
+               '' as nsrcz,
+               k.zcdyzbm as nsryb,
+               '' as nsryx,
+               d.zcdz as zcdz,
+               d.scjydz as scjydz,
+               decode(TRIM(NVL(d.shxydm,'')), '', d.nsrsbh, d.shxydm) as nsrsbh,
+               d.nsrsbh as nsrdjno,
+               case when t.ckhwtmsjsff_dm in ('1', '2') then '1' else '2' end as nsrlx_dm,
+               t.tsswjg_dm_1 as swjg_dm,
+               '' as nsrxydj_dm,
+               d.djzclx_dm as djzclx_dm,
+               d.hy_dm as hy_dm,
+               d.dwlsgx_dm as lsgx_dm,
+               '' as jyzlx_dm,
+               t.dwmyjyzbadjbbh as badjbbh,
+               case tglslysfwbz when 'Y' then 'Y' else 'N' end as sfysfw,
+               t.lslysfw as ysfw,
+               t.gjysfwysfs as ysfs,
+               t.yfsjfw as yfsj,
+               '' as gsdjzzh,
+               d.djrq as gskyrq,
+               null as gsyxqz,
+               null as gsdjyxq,
+               k.zczb as gszczb,
+               d.fddbrxm as fddbrmc,
+               d.fddbrsfzjhm as frzjhm,
+               k.fddbrgddh as frdhhm,
+               t.tskhyhmc as yhmc,
+               t.tskhyhzh as yhzh,
+               br.bsy1_mc as bsy1_mc,
+               br.bsy1_id as bsy1_id,
+               br.bsy1_dh as bsy1_dh,
+               br.bsy2_mc as bsy2_mc,
+               br.bsy2_id as bsy2_id,
+               br.bsy2_dh as bsy2_dh,
+               t.xszzsyhzc as zzsyhzc,
+               '' as zgwhj,
+               t.fszl as fszl,
+               t.ckhwtmsjsff_dm as tsjsfs_dm,
+               null as sbfs_mc_zzbz,
+               null as sbfs_mc_sjdw,
+               null as sffbhs,
+               null as fbhsdm,
+               t.cktsqylx_dm as qylx_dm,
+               to_char(d.djxh) as cpcode,
+               d.shxydm as shxyno,
+               t.cktmsgllx as tsgllx_dm,
+               wmzhfwqybz,
+               cktszhbltgdkywbz  as yhzhtgbz,
+               zsqsdybnsrbz as zsqybbsrbz,
+               t.ztxthhbz,
+               s.scsbsj as  scsbrq
+            FROM hx_ckts.ckts_ba_baxx_jgb t
+        inner join hx_dj.dj_nsrxx d on t.djxh=d.djxh
+        inner join hx_dj.dj_nsrxx_kz k on t.djxh=k.djxh
+        left join hx_ckts.ckts_ty_scsbqk s on t.djxh=s.djxh
+        left join  br on br.djxh=t.djxh
+            WHERE  (d.nsrsbh=#{nsrdj_no} or d.shxydm=#{nsrdj_no})
+        ) where rownum = 1
+       ]]>
+    </select>
+
+    <!-- 根据cpcode查询纳税人扩展信息 -->
+    <select id= "selectKzxxByNsrdjNo" parameterType="map" resultType="hashmap">
+        select kz.cktmsbakzlx_dm as kzlx,
+               kz.kznr as kzxx,
+               yxqq as st_date,
+               yxqz as end_date,
+               case yxbz when 'Y' then '1' else '0' end as flag,
+               bz as note
+        from hx_ckts.ckts_ba_kz_jgb kz where djxh=#{djxh}
+        <![CDATA[      and kz.kznr<>'YBNSRRD' ]]>
+        union all
+        select 'YBNSRRD' as kzlx,
+              '1' as  kzxx,st_date,end_date,'1' as flag,'' as note
+        from (select rd.yxqq as st_date, rd.yxqz as end_date
+              from hx_rd.rd_nsrzgxx_jgb rd
+              where djxh=#{djxh}
+              and rd.nsrzglx_dm='201'
+              and nvl(rd.qxbz,'N')='N'
+              and nvl(rd.zfbz_1,'N')='N' )
+    </select>
+
+    <!-- 获取审批通知单信息（外贸免退税） -->
+    <select id="selectSptzdA0301001"  parameterType="map" resultType="hashmap">
+        select sl_date,fh_date,js2_date,sp_date,hz_date,tstk_date,zhqr_flag,
+        sl_zzs_ts_amt,sl_xfs_ts_amt,hz_zzs_amt,hz_xfs_amt,zh_zzs_amt,zh_xfs_amt,
+        by_zzs_amt,by_xfs_amt,tk_zzs,tk_xfs
+        from tssh.gc_sh_mts_main_jgb
+        where cpcode = #{cpcode} and sb_ym = #{sssq} and sb_pc = #{sbpc}
+    </select>
+
+    <!-- 获取审批通知单信息（购进自用货物） -->
+    <select id="selectSptzdA0304001"  parameterType="map" resultType="hashmap">
+        select sl_date,fh_date,js2_date,sp_date,hz_date,tstk_date,zhqr_flag,
+        sl_zzs_ts_amt,sl_xfs_ts_amt,hz_zzs_amt,hz_xfs_amt,zzs_zh_amt,xfs_zh_amt,
+        zzs_byts_amt,xfs_byts_amt,tk_zzs,tk_xfs
+        from tssh.gc_sh_tyz_main_jgb
+        where cpcode = #{cpcode} and sb_ym = #{sssq}  and rownum=1
+    </select>
+
+    <!-- 获取审批通知单信息（生产免抵退） -->
+    <select id="selectSptzdA0305001"  parameterType="map" resultType="hashmap">
+        select sl_date,fh_date,js2_date,sp_date,hz_date,tstk_date,mdtk_date,
+        zhqr_flag,sl_tse,sl_mdse,hz_tse,hz_mde,zh_amt,byts_amt,tstk_amt,mdtk_amt
+        from tssh.gc_sh_mdt_main_jgb
+        where cpcode = #{cpcode} and sb_ym = #{sssq}
+    </select>
+
+    <!-- 根据企业海关代码查询 流程处于外部状态的lcslid -->
+    <select id = "selectNameBySwjgDm" parameterType = "string" resultType="hashmap">
+     select swjgmc as name,
+        swjgjc,
+        sjswjg_dm as up_swcode
+        from hx_dm_zdy.dm_gy_swjg
+        where swjg_dm=#{zgswjgdm}
+  </select>
+
+
+
+    <!-- P_TB_GS_NSRXX -->
+    <select id="P_TB_GS_NSRXX"  parameterType="java.util.Map"   statementType="CALLABLE" >
+        { call P_TB_GS_NSRXX(
+        #{av_qyhgdm,mode=IN,jdbcType=VARCHAR},
+        #{av_retcode,mode=OUT,jdbcType=VARCHAR},
+        #{av_retmsg,mode=OUT,jdbcType=VARCHAR}
+        )}
+    </select>
+
+    <!-- P_TB_GS_DJ_CKTMSDAB  出口退免税档案表-->
+    <select id="P_TB_GS_DJ_CKTMSDAB"  parameterType="java.util.Map"   statementType="CALLABLE" >
+        { call P_TB_GS_DJ_CKTMSDAB(
+        #{av_qyhgdm,mode=IN,jdbcType=VARCHAR},
+        #{av_tblx,mode=IN,jdbcType=VARCHAR}
+        )}
+    </select>
+
+    <!-- P_TB_GS_DJ_CKTMSDAB_KZ 出口退免税档案扩展表-->
+    <select id="P_TB_GS_DJ_CKTMSDAB_KZ"  parameterType="java.util.Map"   statementType="CALLABLE" >
+        { call P_TB_GS_DJ_CKTMSDAB_KZ(
+        #{av_qyhgdm,mode=IN,jdbcType=VARCHAR},
+        #{av_tblx,mode=IN,jdbcType=VARCHAR}
+        )}
+    </select>
+
+
+    <!--    获取退税机关代码     -->
+    <select id="selectBySwjgdm" resultType="hashmap" parameterType="string" >
+        select swjg_dm,swjg_jc
+        from dm_swjg
+        where tsjg_bz = '1'
+    </select>
+
+    <!--   根据税务机关代码获取税务机关名称     -->
+    <select id="selectSwjgjcBySwjgdm" resultType="string" parameterType="string" >
+        <![CDATA[
+    select swjg_jc
+    from dm_swjg
+    where swjg_dm = #{swjg_dm}  and rownum < 2
+   ]]>
+    </select>
+
+    <!-- 根据税务机关代码更新退税机关标志 -->
+    <update id="updateTsjgBzBySwjgdm" parameterType="string">
+        update dm_swjg
+        set tsjg_bz = '1'
+        where swjg_dm = #{swjg_dm}
+    </update>
+
+    <insert id="insertMap"  parameterType="map">
+        insert into dm_swjg(swjg_dm,swjg_mc,swjg_jc,swjg_dm_sj,yxws,swjg_bz,qybz,tsjg_bz)
+        values(#{swjg_dm},#{swjg_mc},#{swjg_jc},#{swjg_dm_sj},0,'0','Y','1')
+    </insert>
+
+
+    <!-- 根据纳税人识别号查询cpcode,nsrsbh -->
+    <select id ="selectNsrxxByNsrsbh" resultType="hashmap" parameterType="map">
+        select nsrdzdah,cpcode,nsrsbh,shxyno,qyhgdm,tsjsfs_dm,zx_flag
+        from gs_dj_cktmsdab
+        where nsrsbh = #{nsrsbh}
+    </select>
+
+    <!-- 根据纳税人识别号查询cpcode,nsrsbh -->
+    <select id ="selectNsrxxByQyhgdm" resultType="com.tl.bjts.fetch.data.model.vo.NsrxxVO" parameterType="string">
+        select to_char(cpcode) as djxh,nsrsbh,shxyno,tsjsfs_dm as tsjsfsDm,qyhgdm,nvl(WMZHFWQYBZ,'N') as wmzhfwqybz
+        from gs_dj_cktmsdab
+        where qyhgdm = #{qyhgdm,jdbcType=VARCHAR} and rownum = 1
+    </select>
+
+    <!-- gs_dj_cktmsdab中新增记录(用于首次出口备案) -->
+    <insert id="insertGsDjCktmsdabForFirst" parameterType="map">
+        INSERT INTO GS_DJ_CKTMSDAB
+        (
+        NSRDZDAH,
+        NSRSBH,
+        QYHGDM,
+        NSRMC,
+        SWJG_DM,
+        QYLX_DM,
+        TSJSFS_DM,
+        CPCODE,
+        NSRDJNO
+        )values(
+        #{nsrdzdah},
+        #{nsrsbh},
+        #{qyhgdm},
+        #{nsrmc},
+        #{swjg_dm},
+        #{qylx_dm},
+        #{tsjsfs_dm},
+        #{djxh},
+        #{nsrsbh}
+        )
+    </insert>
+
+
+    <!-- gs_dj_cktmsdab中更新(用于首次出口备案) -->
+    <update id="updateCktmsdabForFirst" parameterType="map">
+        update GS_DJ_CKTMSDAB
+        set
+        qyhgdm = #{qyhgdm},
+        nsrmc = #{nsrmc},
+        swjg_dm = #{swjg_dm},
+        qylx_dm = #{qylx_dm},
+        tsjsfs_dm = #{tsjsfs_dm},
+        nsrdjno = #{nsrsbh},
+        cpcode = #{djxh},
+        nsrdzdah = #{nsrdzdah}
+        where nsrsbh = #{nsrsbh}
+    </update>
+
+
+    <!-- 根据海关代码或纳税人识别号 查询纳税人识别号、社会信用代码 -->
+    <select id ="selectNsrxxByZjType" resultType="hashmap" parameterType="map">
+        select nsrdjno as nsrsbh,shxyno,cpcode
+        from gs_dj_cktmsdab
+        where
+        <if test='zjType == "01"'>
+            qyhgdm = #{zjNo}
+        </if>
+        <if test='zjType == "02"'>
+            nsrdjno = #{zjNo} or nsrsbh = #{zjNo}
+        </if>
+    </select>
+
+    <select id ="selectNsrxxQyhgdm" resultType="string" parameterType="map">
+        select qyhgdm
+        from gs_dj_cktmsdab
+        where
+        <if test="hgqydm != null and hgqydm!=''">
+            qyhgdm = #{hgqydm}
+        </if>
+        <if test="nsrsbh != null and nsrsbh!=''">
+            nsrdjno = #{nsrsbh} or nsrsbh = #{nsrsbh}
+        </if>
+    </select>
+
+
+    <!-- 获取扩展表的sequence  -->
+    <select id="selectDabKzSeq" resultType="long">
+        select SEQ_GS_DJ_CKTMSDAB_KZ.nextval as id from dual
+    </select>
+
+
+    <!-- 根据纳税人电子档案号删除扩展表信息 -->
+    <delete id="deleteKzByNsrdzdah" parameterType="map">
+        delete from gs_dj_cktmsdab_kz
+        where nsrdzdah = #{nsrdzdah}
+    </delete>
+
+
+    <!-- gs_dj_cktmsdab_kz中新增记录 -->
+    <insert id="insertGsDjCktmsdabKz" parameterType="map">
+        INSERT INTO GS_DJ_CKTMSDAB_KZ
+        (
+        uuid,
+        TBPC,
+        ID,
+        NSRDZDAH,
+        KZLX,
+        KZXX,
+        ST_DATE,
+        END_DATE,
+        FLAG,
+        NOTE
+        )VALUES(
+        #{uuid},
+        #{tbpc},
+        SEQ_GS_DJ_CKTMSDAB_KZ.NEXTVAL,
+        #{nsrdzdah},
+        #{kzlx,jdbcType=VARCHAR},
+        #{kzxx,jdbcType=VARCHAR},
+        #{st_date,jdbcType=DATE},
+        #{end_date,jdbcType=DATE},
+        #{flag,jdbcType=CHAR},
+        #{note,jdbcType=VARCHAR}
+        )
+    </insert>
+
+
+    <!-- 根据纳税人电子档案号更新纳税人信息 -->
+    <update id="updateGsDjCktmsdab" parameterType="map" >
+        update gs_dj_cktmsdab
+        set nsrmc = #{nsrmc,jdbcType=VARCHAR},
+        nsrmcyw = #{nsrmcyw,jdbcType=VARCHAR},
+        qyhgdm = #{qyhgdm,jdbcType=VARCHAR},
+        nsrdh = #{nsrdh,jdbcType=VARCHAR},
+        nsrcz = #{nsrcz,jdbcType=VARCHAR},
+        nsryb = #{nsryb,jdbcType=VARCHAR},
+        nsryx = #{nsryx,jdbcType=VARCHAR},
+        zcdz = #{zcdz,jdbcType=VARCHAR},
+        scjydz = #{scjydz,jdbcType=VARCHAR},
+        nsrsbh = #{nsrsbh,jdbcType=VARCHAR},
+        nsrlx_dm = #{nsrlx_dm,jdbcType=CHAR},
+        swjg_dm = #{swjg_dm,jdbcType=VARCHAR},
+        nsrxydj_dm = #{nsrxydj_dm,jdbcType=VARCHAR},
+        djzclx_dm = #{djzclx_dm,jdbcType=VARCHAR},
+        hy_dm = #{hy_dm,jdbcType=VARCHAR},
+        lsgx_dm = #{lsgx_dm,jdbcType=VARCHAR},
+        jyzlx_dm = #{jyzlx_dm,jdbcType=VARCHAR},
+        badjbbh = #{badjbbh,jdbcType=VARCHAR},
+        sfysfw = #{sfysfw,jdbcType=VARCHAR},
+        ysfw = #{ysfw,jdbcType=VARCHAR},
+        ysfs = #{ysfs,jdbcType=VARCHAR},
+        yfsj = #{yfsj,jdbcType=VARCHAR},
+        gsdjzzh = #{gsdjzzh,jdbcType=VARCHAR},
+        gskyrq = #{gskyrq,jdbcType=DATE},
+        gsyxqz = #{gsyxqz,jdbcType=DATE},
+        gsdjyxq = #{gsdjyxq,jdbcType=INTEGER},
+        gszczb = #{gszczb,jdbcType=VARCHAR},
+        fddbrmc = #{fddbrmc,jdbcType=VARCHAR},
+        frzjhm = #{frzjhm,jdbcType=VARCHAR},
+        frdhhm = #{frdhhm,jdbcType=VARCHAR},
+        yhmc = #{yhmc,jdbcType=VARCHAR},
+        yhzh = #{yhzh,jdbcType=VARCHAR},
+        bsy1_mc = #{bsy1_mc,jdbcType=VARCHAR},
+        bsy1_id = #{bsy1_id,jdbcType=VARCHAR},
+        bsy1_dh = #{bsy1_dh,jdbcType=VARCHAR},
+        bsy2_mc = #{bsy2_mc,jdbcType=VARCHAR},
+        bsy2_id = #{bsy2_id,jdbcType=VARCHAR},
+        bsy2_dh = #{bsy2_dh,jdbcType=VARCHAR},
+        zzsyhzc = #{zzsyhzc,jdbcType=VARCHAR},
+        zgwhj = #{zgwhj,jdbcType=VARCHAR},
+        fszl = #{fszl,jdbcType=VARCHAR},
+        tsjsfs_dm = #{tsjsfs_dm,jdbcType=CHAR},
+        sbfs_mc_zzbz = #{sbfs_mc_zzbz,jdbcType=VARCHAR},
+        sbfs_mc_sjdw = #{sbfs_mc_sjdw,jdbcType=VARCHAR},
+        sffbhs = #{sffbhs,jdbcType=CHAR},
+        fbhsdm = #{fbhsdm,jdbcType=VARCHAR},
+        qylx_dm = #{qylx_dm,jdbcType=VARCHAR},
+        shxyno = #{shxyno,jdbcType=VARCHAR},
+        cpcode = #{cpcode,jdbcType=VARCHAR},
+        nsrdjno = #{nsrdjno,jdbcType=VARCHAR},
+        tsgllx_dm = #{tsgllx_dm,jdbcType=VARCHAR},
+        ztxthhbz = #{ztxthhbz,jdbcType=VARCHAR},
+        scsbrq = #{scsbrq,jdbcType=DATE}
+        where nsrdzdah = #{nsrdzdah,jdbcType=NUMERIC}
+    </update>
+
+
+
+    <!-- 根据申报id和纳税人电子档案号查询  -->
+    <select id="selectByIdAndNsrdzdah" parameterType="map" resultType="hashmap">
+        select hz.id,hz.nsrdzdah,hz.sbzt_dm,hz.tqbz,hz.lcslid,hz.sbywb_dm as lc_id,hz.sbsj,dab.qyhgdm
+        from sb_sbxx_hz hz left join gs_dj_cktmsdab dab on(hz.nsrdzdah = dab.nsrdzdah)
+        where hz.id = #{sbid} and hz.nsrdzdah = #{nsrdzdah}
+    </select>
+
+    <!-- 根据申报id查询  -->
+    <select id="selectSbxxBySbid" parameterType="Long" resultType="hashmap">
+        select id,nsrdzdah,sbzt_dm,tqbz,lcslid,sbywb_dm as lc_id,sbsj
+        from sb_sbxx_hz
+        where id = #{sbid}
+    </select>
+
+
+    <!-- 根据申报id删除 -->
+    <delete id="updateQybjById" parameterType="map">
+        update  sb_sbxx_hz
+        set qybj = #{qybj}
+        where id = #{sbid}
+    </delete>
+
+
+    <!-- 定时同步查询状态结果(有变化) -->
+    <update id="updateSbxxSh" parameterType="map">
+        update sb_sbxx_hz set
+        tqbz = null,
+        sbzt_dm = #{sbzt_dm,jdbcType=VARCHAR},
+        lzhj = #{lzhj,jdbcType=VARCHAR},
+        tbsj = sysdate,
+        fkrq = sysdate,
+        fkxx = #{fkxx,jdbcType=VARCHAR},
+        tbcs = tbcs + 1
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <!-- 根据id查询申报状态代码 -->
+    <select id="selectSbztDmById" parameterType="long" resultType="string">
+        select sbzt_dm
+        from sb_sbxx_hz
+        where id = #{sbid}
+    </select>
+
+
+    <!-- 根据纳税人电子档案号查询纳税人信息-->
+    <select id ="selectNsrxxByNsrdzdah" resultType="hashmap" parameterType="map">
+        select nsrdzdah,cpcode,nsrdjno as nsrsbh,shxyno,qyhgdm,nsrmc,qylx_dm,swjg_dm
+        from gs_dj_cktmsdab
+        where nsrdzdah = #{nsrdzdah}
+    </select>
+
+    <!-- 根据纳税人电子档案号查询纳税人信息 -->
+    <select id ="getNsrxxByNsrdzdah" resultType="hashmap" parameterType="java.math.BigDecimal">
+        select nsrdzdah,cpcode,nsrdjno as nsrsbh,shxyno,qyhgdm,nsrmc,qylx_dm,swjg_dm
+        from gs_dj_cktmsdab
+        where nsrdzdah = #{nsrdzdah}
+    </select>
+
+    <insert id="insertTbDtbsj" parameterType="com.tl.bjts.fetch.data.model.TbDtbsj" >
+        insert into tb_dtbsj (id, tblx_dm, mainid,
+        cjsj, tqbz, tqsj,
+        tbcs, sbyy, yxj)
+        values (SEQ_TB_DTBSJ_ID.nextval, #{tblxDm,jdbcType=VARCHAR}, #{mainid,jdbcType=BIGINT},
+        #{cjsj,jdbcType=TIMESTAMP}, #{tqbz,jdbcType=VARCHAR}, #{tqsj,jdbcType=TIMESTAMP},
+        #{tbcs,jdbcType=INTEGER}, #{sbyy,jdbcType=VARCHAR}, #{yxj,jdbcType=INTEGER})
+    </insert>
+
+    <select id ="qysbdsbd" resultType="com.tl.bjts.fetch.data.model.vo.QysbDsbdVo" parameterType="map">
+        select *
+        from (select t.ssq as sb_ym,
+        '对审结果' as dataType,
+        --所属时期、数据来源
+        t.CKXSERMB as rmb_amt,
+        0 as rmb_ce,
+        --6A、6C
+        t.JLJGHXYTZBDMZHDKSE as tzbmzdkse,
+        0 as bmzdkdje,
+        t.MDTSBDMZHDKSE as bmzdkse,
+        0 as bmzdkse_ce,
+        0 as jzbmzdkdje,
+        --进料加工调整不免征抵扣额、24A、25A、25C、26A
+        t.JLJGHXYTZMDTSE as tzmdtse,
+        0 as mdtdje,
+        t.MDTSE as mdtse,
+        t.JZXQMDTSE as jzmdtdje
+        --进料加工调整抵减额、31A、32A、33A
+        from hx_ckts.ckts_sb_mdt_sbdshz_jgb t
+        where t.djxh = #{djxh}
+        and t.ssq >= #{year}
+        union all
+        select t.ssq as sb_ym,
+        '申报数据' as dataType,
+        --所属时期、数据来源
+        t.CKXSERMB as rmb_amt,
+        0 as rmb_ce,
+        --6A、6C
+        t.JLJGHXYTZBDMZHDKSE as tzbmzdkse,
+        0 as bmzdkdje,
+        t.MDTSBDMZHDKSE as bmzdkse,
+        0 as bmzdkse_ce,
+        0 as jzbmzdkdje,
+        --进料加工调整不免征抵扣额、24A、25A、25C、26A
+        t.JLJGHXYTZMDTSE as tzmdtse,
+        0 as mdtdje,
+        t.MDTSE as mdtse,
+        t.JZXQMDTSE as jzmdtdje
+        from hx_ckts.ckts_sb_mdt_sbhz_jgb t
+        where t.djxh = #{djxh}
+        and t.ssq >= #{year}) tt
+        order by sb_ym, dataType desc
+    </select>
+
+    <select id="getScsbwtsQc"  resultType="com.tl.bjts.fetch.data.model.vo.ScsbwtsQcVO" parameterType="map">
+     select * from
+     ( select t.flglcd,t.swcode, t.qydm, t.shxy_no, t.yw_pk_name, t.lc_name, t.yw_info,
+          t.lct_hdid_name, t.state, to_char(t.firing,'yyyy-MM-dd') as firing, to_char(t.op_date,'yyyy-MM-dd') as op_date, s.ytse as sbtse,
+          r.bsy, r.bsy_tel, r.bsy2, r.bsy2_tel, r.qyfr, r.qyfr_tel, r.address
+          from gc_ywlc_info t
+          inner join gc_sb_mdtsb s on s.lcslid = t.lcslid and s.ytse >0
+          inner join gc_cpcode_jcxx r on r.cpcode=t.yw_pk
+          where t.swcode like #{swjgdm} ||'%'
+          and t.lc_id = 'A0305001'
+          and not exists (select 1 from gc_ywlc_info_his s where s.lc_id=t.lc_id and s.yw_pk=t.yw_pk)
+      union all
+      select t.flglcd,t.swcode, t.qydm, t.shxy_no, t.yw_pk_name, t.lc_name, t.yw_info,
+          t.lct_hdid_name, t.state, to_char(t.firing,'yyyy-MM-dd') as firing, to_char(t.op_date,'yyyy-MM-dd') as op_date, s.ts_amt as sbtse,
+          r.bsy, r.bsy_tel, r.bsy2, r.bsy2_tel, r.qyfr, r.qyfr_tel, r.address
+          from gc_ywlc_info t
+          inner join gc_sb_mts_tshzb s on s.lcslid = t.lcslid
+          inner join gc_cpcode_jcxx r on r.cpcode=t.yw_pk
+          where t.swcode like #{swjgdm} ||'%'
+          and t.lc_id = 'A0301001'
+          and not exists (select 1 from gc_ywlc_info_his s where s.lc_id=t.lc_id and s.yw_pk=t.yw_pk)
+          )  RE
+          order by re.swcode
+    </select>
+
+    <!--  根据电子档案号和扩展信息查询分类管理等级 -->
+    <select id="getGllbFromDabkz" resultType="hashmap">
+        SELECT kzlx, kzxx, st_date, end_date, flag, note
+		  FROM gs_dj_cktmsdab_kz
+		 WHERE nsrdzdah = #{nsrdzdah}
+		   AND kzlx = #{kzlx} and flag = '1' and rownum = 1 order by end_date desc
+    </select>
+
+    <!--  获取预警标志 -->
+    <select id="getYjbz" resultType="int" parameterType="Long">
+        select count(1) as count
+        from tl_admin.yj_data_yjxx
+        where sbid = #{sbid}
+    </select>
+
+    <!--  根据报关单号查询报关单信息  -->
+    <select id="getBgdxxFromShxt"  resultType="hashmap">
+        select ckbgdh as bgd_no,ckrq_1 as ckrq
+        from hx_ckts.ckts_wbsj_hg_bgd201
+        where
+        <if test="djxh != null and djxh!=''">
+            djxh = #{djxh,jdbcType=VARCHAR} and
+        </if>
+        ckbgdh like  #{hgbgdh,jdbcType=VARCHAR} || '%'
+        and rownum = 1
+    </select>
+
+    <!--  根据报关单号查询报关单信息  -->
+    <select id="getBgdxxCkrqSl"  resultType="com.tl.bjts.fetch.data.model.vo.fwzx.BgdSimpleVO">
+         select  min(ckrq_1) as ckrq, sum(nvl(tssbsl,0) + nvl(tysl,0) + nvl(dlsbsl,0)) as sl
+         from hx_ckts.ckts_wbsj_hg_bgd201
+         where  djxh = #{djxh,jdbcType=VARCHAR} and ckbgdh like  #{hgbgdh,jdbcType=VARCHAR} || '%'
+    </select>
+
+    <!--  获取报关单已完成标志 -->
+    <select id="getYwcFlagFromShxt" parameterType="com.tl.bjts.fetch.data.model.dto.fwzx.BgdSbztDTO" resultType="string">
+        <choose>
+            <!--    -->
+            <when test="tsjsfsDm != null and tsjsfsDm !=''">
+                <choose>
+                    <!--  生产企业  -->
+                    <when test='tsjsfsDm == "1" '>
+                        select (case when count(*) > 0 then 'Y' else 'N' end) as ywc
+                        from  hx_ckts.ckts_sb_mdt_tssb_jgb
+                        where  ckbgdh like #{hgbgdh,jdbcType=VARCHAR} || '%' and rownum = 1
+                    </when>
+                    <!--  外贸企业  -->
+                    <otherwise>
+                        select (case when sum(cnt) > 0 then 'Y' else 'N' end) as ywc from (
+                            select count(*) as cnt
+                            from  hx_ckts.ckts_sb_mts_tssb_jgb
+                            where ckbgdh like #{hgbgdh,jdbcType=VARCHAR} || '%' and rownum = 1
+                        <!--  外综服企业  -->
+                        <if test='wmzhfwBz == "Y" '>
+                            union all
+                            select count(*) as cnt
+                            from  HX_CKTS.CKTS_SB_DB_TSSB_JGB
+                            where djxh = #{djxh} and ckbgdh like #{hgbgdh,jdbcType=VARCHAR} || '%' and rownum = 1
+                        </if>
+                        )
+                    </otherwise>
+                </choose>
+            </when>
+            <!--  退税计算方式为空，查询生产、外贸、外综服  -->
+            <otherwise>
+                select  (case when sum(cnt) > 0 then 'Y' else 'N' end) as ywc from (
+                    select count(*) as cnt
+                    from  hx_ckts.ckts_sb_mdt_tssb_jgb
+                    where  ckbgdh like #{hgbgdh,jdbcType=VARCHAR} || '%' and rownum = 1
+                    union all
+                    select count(*) as cnt
+                    from  hx_ckts.ckts_sb_mts_tssb_jgb
+                    where  ckbgdh like #{hgbgdh,jdbcType=VARCHAR} || '%' and rownum = 1
+                    union all
+                    select count(*) as cnt
+                    from  HX_CKTS.CKTS_SB_DB_TSSB_JGB
+                    where djxh = #{djxh} and ckbgdh like #{hgbgdh,jdbcType=VARCHAR} || '%' and rownum = 1
+                )
+            </otherwise>
+        </choose>
+
+    </select>
+
+    <!--  查询审批结果表列表 -->
+    <select id="listSpjgInfo" parameterType="com.tl.bjts.fetch.data.model.dto.HisDataDownloadDTO"
+    resultType="com.tl.bjts.fetch.data.model.bo.SpjgInfoBO">
+        SELECT T.uuid,
+               T.lcslid,
+               to_char(T.DJXH) as djxh,
+               T.ssq,
+               NVL(T.SBPC, '1') as sbpc,
+               TRUNC(T.LRRQ) AS fsrq,
+               S.FSZZSTSE + S.FSXFSTSE AS fstse,
+               S.fsmdse,
+               TRUNC(S.YWHZSJ) AS hzrq,
+               S.SEHZZZSTSE + S.SEHZXFSTSE AS hztse,
+               S.SEHZMDSE as hzmdse
+        FROM HX_CKTS.CKTS_TY_YWBLXX T
+                 LEFT JOIN HX_CKTS.CKTS_TY_YWHZB S ON S.LCSLID = T.LCSLID
+        WHERE  T.djxh = #{djxh}
+        and T.LCSWSX_DM = #{lcswsx,jdbcType=VARCHAR}
+        and T.ssq = #{sssq,jdbcType=VARCHAR}
+        <if test='lcswsx == "LCSXA081039001" '>
+          and T.sbpc = #{sbpc,jdbcType=VARCHAR}
+        </if>
+    </select>
+
+</mapper>

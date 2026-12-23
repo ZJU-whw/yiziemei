@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.fetch.data.dao.tyzts.SbOtherMdtsXfsCkshsbbMapper">
+
+    <!--    精细查询过滤条件    -->
+    <sql id="selectFilterPart" >
+        <if test='package_sql!= null  and package_sql !="" '>
+            <![CDATA[
+	            ${package_sql}
+	       ]]>
+        </if>
+    </sql>
+
+    <!--外综服 收汇申报表 -->
+    <select id="selectHisMx" resultType="map" parameterType="map">
+        SELECT * from HX_CKTS.CKTS_SB_FZC_CKSH_JGB
+        WHERE  LCSLID=#{lcslid}
+        <include refid="selectFilterPart" />
+        ORDER by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+         djxh
+    </select>
+
+
+    <select id="selectHisMxStat" resultType="map" parameterType="map">
+        SELECT COUNT (*) as reccount__ ,sum(CJZJ) as mdtxse_yb,
+            sum(CKXSERMB) as mdtxse,
+            sum(yshqkpzzje) as sh_pzzje,
+            sum(ckshje) as sh_je_yb,
+            sum(ckshjermb) as sh_je_rmb,
+            sum(stshqkzrmbje) as st_je_rmb
+        from HX_CKTS.CKTS_SB_FZC_CKSH_JGB
+        WHERE  LCSLID=#{lcslid}
+        <include refid="selectFilterPart" />
+    </select>
+</mapper>

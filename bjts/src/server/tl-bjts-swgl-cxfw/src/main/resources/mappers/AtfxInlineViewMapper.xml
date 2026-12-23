@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  内联视图SQL配置（本文件不是 Mapper 接口映射，namespace 仅用于片段id前缀）
+
+  背景：应用账号有跨schema表的查询权限，但无权限创建引用其他schema表的视图
+        （Oracle 建视图要求视图owner对被引用表持有 direct grant，角色权限不适用）。
+  方案：ATFX_GLSJ_PZ_SJB 表配置 TABLE_TYPE='5'，TABLE_SCHEMA 存短码；
+        DynamicSqlCommonService 构建动态SQL时按 "atfx.inline." + 短码 取本片段文本，
+        拼为 FROM ( <sql片段> ) t 派生表，前端通用查询协议不变。
+
+  约定：
+  1. 必须暴露 DJXH 列（通用框架 WHERE djxh=... 依赖）；
+  2. 列名与 ATFX_GLSJ_PZ_SJX 字段配置的 FIELD_NAME 一致；
+  3. 片段为静态SQL，勿使用 <if>/<foreach> 等动态标签（取文本时参数对象为null）。
+-->
+<mapper namespace="atfx.inline">
+
+    <!-- YHCYDCL = 异地核查疑点及处理情况（原计划物理视图 V_ATFX_YHCYDCL 的定义SQL） -->
+    <sql id="YHCYDCL">
+        SELECT DISTINCT
+               TRIM(t.lcslid) AS DJXH,
+               t.ssq,
+               t.sbpc,
+               t.ghfshxydm_1,
+               t.ghfqymc_1,
+               t.fkhcyd,
+               t.zhdf,
+               DECODE(s.fhclyjlx_dm,'4','准予退税','6','暂不办理','9','不予退税') AS FHCLYJ,
+               DECODE(s.sdhcclyjlx_dm,'4','准予退税','6','暂不办理','9','不予退税') AS SDHCCLYJ,
+               NVL(s.qthcnr, DECODE(s.qthcclyjlx_dm,'4','准予退税','6','暂不办理','9','不予退税')) AS QTHCCLYJ,
+               NVL(s.fkhcnr, DECODE(s.fkhcclyjlx_dm,'4','准予退税','6','暂不办理','9','不予退税')) AS FKHCCLYJ
+          FROM hx_ckts.ckts_ty_fkhcdghqymd_jgb t
+          LEFT JOIN hx_ckts.ckts_bl_mts_shydcl_jgb s
+            ON TO_CHAR(s.djxh) = TRIM(t.lcslid)
+           AND s.ssq = t.ssq
+           AND s.sbpc = t.sbpc
+           AND s.ghfnsrsbh_1 = t.ghfshxydm_1
+    </sql>
+
+</mapper>

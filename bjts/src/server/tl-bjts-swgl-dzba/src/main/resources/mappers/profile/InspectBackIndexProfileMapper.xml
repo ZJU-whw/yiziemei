@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.InspectBackIndexProfileMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.InspectBackIndexProfile" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" property="id" jdbcType="DECIMAL" />
+    <result column="BACK_ID" property="backId" jdbcType="DECIMAL" />
+    <result column="EDOC_TYPE" property="edocType" jdbcType="VARCHAR" />
+    <result column="DZDL" property="dzdl" jdbcType="VARCHAR" />
+    <result column="EDOC_TYPE_SUB" property="edocTypeSub" jdbcType="VARCHAR" />
+    <result column="EDOC_ID" property="edocId" jdbcType="DECIMAL" />
+    <result column="EDOC_STATE" property="edocState" jdbcType="VARCHAR" />
+    <result column="EDOC_FLAG" property="edocFlag" jdbcType="CHAR" />
+    <result column="EDOC_NAME" property="edocName" jdbcType="VARCHAR" />
+    <result column="EDOC_NO" property="edocNo" jdbcType="VARCHAR" />
+    <result column="FILE_URL" property="fileUrl" jdbcType="VARCHAR" />
+    <result column="REMARK" property="remark" jdbcType="VARCHAR" />
+    <result column="CJSJ" property="cjsj" jdbcType="TIMESTAMP" />
+    <result column="XGSJ" property="xgsj" jdbcType="TIMESTAMP" />
+  </resultMap>
+</mapper>

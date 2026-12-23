@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.YwyBaxxGcbMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.YwyBaxxGcb" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" property="id" jdbcType="DECIMAL" />
+    <result column="DJXH" property="djxh" jdbcType="DECIMAL" />
+    <result column="ZJLX" property="zjlx" jdbcType="VARCHAR" />
+    <result column="ZJHM" property="zjhm" jdbcType="VARCHAR" />
+    <result column="XM" property="xm" jdbcType="VARCHAR" />
+    <result column="SEX" property="sex" jdbcType="CHAR" />
+    <result column="PHONE" property="phone" jdbcType="VARCHAR" />
+    <result column="STATUS" property="status" jdbcType="CHAR" />
+    <result column="GZRQ_Q" property="gzrqQ" jdbcType="DATE" />
+    <result column="GZRQ_Z" property="gzrqZ" jdbcType="DATE" />
+    <result column="CKCPFW" property="ckcpfw" jdbcType="VARCHAR" />
+    <result column="SFQDLDHT" property="sfqdldht" jdbcType="CHAR" />
+    <result column="SFDJSB" property="sfdjsb" jdbcType="CHAR" />
+    <result column="YWYLY" property="ywyly" jdbcType="CHAR" />
+    <result column="QTLYMS" property="qtlyms" jdbcType="VARCHAR" />
+    <result column="ZJ_HASH" property="zjHash" jdbcType="VARCHAR" />
+    <result column="ZFBZ" property="zfbz" jdbcType="CHAR" />
+    <result column="ZFSJ" property="zfsj" jdbcType="DATE" />
+    <result column="CR_TIME" property="crTime" jdbcType="DATE" />
+    <result column="UP_TIME" property="upTime" jdbcType="DATE" />
+    <result column="QRBZ" property="qrbz" jdbcType="CHAR" />
+    <result column="BAZT" property="bazt" jdbcType="CHAR" />
+    <result column="TJSJ" property="tjsj" jdbcType="DATE" />
+    <result column="BASJ" property="basj" jdbcType="DATE" />
+    <result column="THSJ" property="thsj" jdbcType="DATE" />
+    <result column="THYY" property="thyy" jdbcType="VARCHAR" />
+    <result column="QRR_DM" property="qrrDm" jdbcType="VARCHAR" />
+    <result column="QRSJ" property="qrsj" jdbcType="DATE" />
+  </resultMap>
+</mapper>

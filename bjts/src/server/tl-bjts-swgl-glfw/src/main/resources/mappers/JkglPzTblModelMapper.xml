@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JkglPzTblModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.JkglPzTblModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="DS_ID" property="dsId" jdbcType="VARCHAR" />
+    <id column="TABLENAME" property="tablename" jdbcType="VARCHAR" />
+    <result column="DS_SCHEMA" property="dsSchema" jdbcType="VARCHAR" />
+    <result column="TABLECNAME" property="tablecname" jdbcType="VARCHAR" />
+    <result column="IS_DICT" property="isDict" jdbcType="CHAR" />
+    <result column="YXBZ" property="yxbz" jdbcType="CHAR" />
+    <result column="SHOWORDER" property="showorder" jdbcType="DECIMAL" />
+  </resultMap>
+  
+  <select id="queryTblList" resultType="com.tl.bjts.swgl.glfw.model.domain.JkglPzTblModel"
+          parameterType="com.tl.bjts.swgl.glfw.model.domain.JkglPzTblModel">
+    SELECT CONCAT(ds.DS_ID,CONCAT(' ',ds.DS_NAME)) AS dsIdAndName,ds.DS_ID dsId,
+    tbl.TABLENAME,tbl.DS_SCHEMA dsSchema,
+    tbl.TABLECNAME,tbl.IS_DICT isDict,
+    tbl.SHOWORDER,tbl.YXBZ
+    FROM JKGL_PZ_TABLE tbl
+    LEFT JOIN JKGL_PZ_DS ds ON tbl.DS_ID = ds.DS_ID
+    WHERE 1=1
+    <if test="dsId != null and dsId != ''">
+      and (tbl.DS_ID LIKE CONCAT('%',CONCAT(#{dsId},'%')) OR
+           ds.DS_NAME LIKE CONCAT('%',CONCAT(#{dsId},'%')))
+    </if>
+    <if test="tablename != null and tablename != ''">
+      AND tbl.TABLENAME LIKE CONCAT('%',CONCAT(#{tablename},'%'))
+    </if>
+    <if test="tablecname != null and tablecname != ''">
+      AND tbl.TABLECNAME LIKE CONCAT('%',CONCAT(#{tablecname},'%'))
+    </if>
+    order by tbl.SHOWORDER
+  </select>
+
+  <select id="queryTblName" resultType="com.tl.bjts.swgl.glfw.model.domain.JkglPzTblModel"
+          parameterType="com.tl.bjts.swgl.glfw.model.domain.JkglPzTblModel">
+    SELECT TABLENAME ,CONCAT(TABLENAME,CONCAT(' ',TABLECNAME)) AS tablecname
+    FROM JKGL_PZ_TABLE
+    WHERE DS_ID = #{dsId}
+  </select>
+</mapper>

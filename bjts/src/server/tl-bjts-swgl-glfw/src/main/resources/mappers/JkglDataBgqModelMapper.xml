@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JkglDataBgqModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.shfhfz.JkglDataBgqModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="BGQID" property="bgqid" jdbcType="DECIMAL" />
+    <result column="DJXH" property="djxh" jdbcType="DECIMAL" />
+    <result column="ZQLX" property="zqlx" jdbcType="VARCHAR" />
+    <result column="BGQ_Q" property="bgqQ" jdbcType="DATE" />
+    <result column="BGQ_Z" property="bgqZ" jdbcType="DATE" />
+    <result column="SXZT" property="sxzt" jdbcType="CHAR" />
+    <result column="TQBZ" property="tqbz" jdbcType="VARCHAR" />
+    <result column="TQSJ" property="tqsj" jdbcType="DATE" />
+    <result column="WCSJ" property="wcsj" jdbcType="DATE" />
+  </resultMap>
+
+  <select id="getResultList" resultType="com.tl.bjts.swgl.glfw.model.vo.zbdata.ZbDataResultListVO"
+          parameterType="com.tl.bjts.swgl.glfw.model.dto.zbdata.ZbDataResultListDTO">
+    select s.swjgdm as swjgDm,dm.swjg_mc swjgMc,
+    s.qyhgdm,nvl(s.shxyno,s.nsrdjno) as nsrsbh,
+    s.nsrmc,t.djxh,t.bgqid bgqId,f.BGQID bgqIdJq,
+    TO_CHAR(t.bgq_q,'YYYY-MM-DD') bgqQ,
+    TO_CHAR(t.bgq_z,'YYYY-MM-DD') bgqZ,
+    TO_CHAR(f.bgq_q,'YYYY-MM-DD') jqQ,
+    TO_CHAR(f.bgq_z,'YYYY-MM-DD') jqZ,
+    decode(t.sxzt,'0','待刷新','1','刷新中','2','已刷新') as sxzt
+    from tl_tssh.JKGL_DATA_BGQ t
+    LEFT JOIN tl_tssh.glxt_bb_shxt_djxx s ON t.DJXH = s.DJXH_JS
+    left join tl_admin.dm_swjg dm on dm.swjg_dm=s.swjgdm
+    left join tl_tssh.JKGL_DATA_BGQ f on (
+    t.DJXH = f.DJXH
+    AND (t.bgq_q + INTERVAL '-1' YEAR) = f.bgq_q
+    AND (t.bgq_z + INTERVAL '-1' YEAR) = f.bgq_z
+    AND f.ZQLX = '年')
+    where t.zqlx='年'
+    AND s.swjgdm LIKE CONCAT(#{preSwjgDm},'%')
+    <if test="nsrsbh != null and nsrsbh != ''">
+      AND (s.SHXYNO = #{nsrsbh} OR s.NSRDJNO = #{nsrsbh})
+    </if>
+    order by t.bgq_q
+  </select>
+
+  <select id="getAllColumnInfo" resultType="com.tl.bjts.swgl.glfw.model.vo.zbdata.ZbDataVO"
+          parameterType="String">
+    select COLUMN_NAME as dataId,COMMENTS as dataName from user_col_comments WHERE TABLE_NAME = #{tableName}
+  </select>
+</mapper>

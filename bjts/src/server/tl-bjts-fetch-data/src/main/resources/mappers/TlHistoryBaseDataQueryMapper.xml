@@ -1,0 +1,660 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.fetch.data.dao.TlHistoryBaseDataQueryMapper">
+
+    <!-- 历史数据下载 -->
+
+    <!-- 可退税报关单下载 -->
+    <select id="TsBgdQueryListFormInner" parameterType="map" resultType="map">
+    select t.ckbgdh as hgbgdh ,to_char(t.ckrq_1,'yyyy-mm-dd')  ckrq,t.cksp_dm spdm_bg,t.ckhth jckhth,t.bah basch
+    from hx_ckts.ckts_wbsj_hg_bgd201 t
+    where
+    t.djxh=#{djxh}
+   	<![CDATA[  and ((nvl(tssbsl,0)+nvl(tysl,0)+nvl(dlsbsl,0)) < cksl ) 	]]>
+    <if test="hgbgdh != null and hgbgdh != ''">
+        and t.ckbgdh=#{hgbgdh}
+    </if>
+    <if test="ckrqS != null ">
+        and ckrq_1 &gt;=#{ckrqS}
+    </if>
+    <if test="ckrqE != null ">
+        and ckrq_1 &lt;=#{ckrqE}
+    </if>
+    <if test='sortname__ != null and sortname__ != ""'>
+          ORDER by
+          ${sortname__}
+        <if test='sortorder__ != null and sortorder__ != ""'>
+              ${sortorder__}
+        </if>
+     </if>
+    </select>
+
+
+
+    <!-- 可退税报关单下载统计值  用于分页，打印等 -->
+    <select id="TsBgdQueryListFormInnerStat" parameterType="map" resultType="map">
+        select count(*) as reccount__
+        from hx_ckts.ckts_wbsj_hg_bgd201 t
+        where
+        t.djxh=#{djxh}
+        <![CDATA[  and ((nvl(tssbsl,0)+nvl(tysl,0)+nvl(dlsbsl,0)) < cksl ) 	]]>
+        <if test="hgbgdh != null and hgbgdh != ''">
+            and t.ckbgdh=#{hgbgdh}
+        </if>
+        <if test="ckrqS != null ">
+            and ckrq_1 &gt;=#{ckrqS}
+        </if>
+        <if test="ckrqE != null ">
+            and ckrq_1 &lt;=#{ckrqE}
+        </if>
+
+    </select>
+
+
+    <!-- 可退税代理证明查询 -->
+    <select id="TsDlzmQueryListFormInner" parameterType="map" resultType="map">
+        select
+        t.dlckhwzmhm as dlzmh ,
+        to_char(t.ckrq_1,'yyyy-mm-dd')  ckrq,
+        t.cksp_dm as  spdm_bg,
+        t.ckbgdh as hgbgdh,
+        dbtsbz_1 as dbtsbz,cjzmrq
+        from hx_ckts.CKTS_WBSJ_ZJ_DLCKHWZM t
+        where t.djxh=#{djxh}
+        <if test="dlzmh != null and dlzmh != ''">
+            and t.dlckhwzmhm = #{dlzmh}
+        </if>
+        <if test="hgbgdh != null and hgbgdh != ''">
+            and t.ckbgdh = #{hgbgdh}
+        </if>
+        <if test="ckrqS != null ">
+            and ckrq_1 &gt;=#{ckrqS}
+        </if>
+        <if test="ckrqE != null ">
+            and ckrq_1 &lt;=#{ckrqE}
+        </if>
+        and t.cytssbjl is null
+        <if test='sortname__ != null and sortname__ != ""'>
+            ORDER by
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+
+        </if>
+    </select>
+
+    <!-- 可退税代理证明查询统计值  用于分页，打印等 -->
+    <select id="TsDlzmQueryListFormInnerStat" parameterType="map" resultType="map">
+        select count(*) as reccount__
+        from hx_ckts.CKTS_WBSJ_ZJ_DLCKHWZM t
+        where t.djxh=#{djxh}
+        <if test="dlzmh != null and dlzmh != ''">
+            and t.dlckhwzmhm = #{dlzmh}
+        </if>
+        <if test="hgbgdh != null and hgbgdh != ''">
+            and t.ckbgdh = #{hgbgdh}
+        </if>
+        <if test="ckrqS != null ">
+            and ckrq_1 &gt;=#{ckrqS}
+        </if>
+        <if test="ckrqE != null ">
+            and ckrq_1 &lt;=#{ckrqE}
+        </if>
+        and t.cytssbjl is null
+    </select>
+
+
+
+    <!-- 可退税发票信息查询-->
+    <select id="TsFpQueryListFormInner" parameterType="map" resultType="map">
+        select t.fp_dm as fpdm,
+        t.fphm as fphm,
+        to_char(t.kprq,'yyyy-mm-dd') as kprq,
+        t.rzxfzzszyfpbz as rzbz,
+        t.jhxfzzszyfpbz as jhbz,
+        t.xcjg_dm as xcjg
+        from hx_ckts.ckts_wbsj_fp_zzszyfpxx t
+        where t.djxh=#{djxh,jdbcType=VARCHAR}
+        <if test="fpdm != null and fpdm != ''">
+            and t.fp_dm = #{fpdm}
+        </if>
+        <if test="fphm != null and fphm != ''">
+            and t.fphm = #{fphm}
+        </if>
+        <if test="kprqS != null ">
+            and t.kprq &gt;=#{kprqS}
+        </if>
+        <if test="kprqE != null ">
+            and t.kprq &lt;=#{kprqE}
+        </if>
+        and nvl(t.se,0)-nvl(t.sbfpsjsk,0)-nvl(t.lslsbfpsjsk,0) > 0.5
+    </select>
+
+    <!-- 可退税发票信息查询统计值  用于分页，打印等 -->
+    <select id="TsFpQueryListFormInnerStat" parameterType="map" resultType="map">
+        select count(*) as reccount__
+        from hx_ckts.ckts_wbsj_fp_zzszyfpxx t
+        where t.djxh=#{djxh}
+        <if test="fpdm != null and fpdm != ''">
+            and t.fp_dm = #{fpdm}
+        </if>
+        <if test="fphm != null and fphm != ''">
+            and t.fphm = #{fphm}
+        </if>
+        <if test="kprqS != null ">
+            and t.kprq &gt;=#{kprqS}
+        </if>
+        <if test="kprqE != null ">
+            and t.kprq &lt;=#{kprqE}
+        </if>
+        and nvl(t.se,0)-nvl(t.sbfpsjsk,0)-nvl(t.lslsbfpsjsk,0) > 0.5
+    </select>
+
+
+
+    <!-- 可退税税票信息查询-->
+    <select id="TsSpQueryListFormInner" parameterType="map" resultType="map">
+        select t.jkshm,
+        to_char(t.tfrq,'yyyy-mm-dd') as tfrq,
+        t.sz
+        from HX_CKTS.CKTS_WBSJ_ZJ_ZJZYJKS t
+        where t.djxh=#{djxh}
+        <if test="jkshm != null and jkshm != ''">
+            and t.jkshm=#{jkshm}
+        </if>
+        <if test="tfrqQ != null ">
+            and t.tfrq &gt;=#{tfrqQ}
+        </if>
+        <if test="tfrqZ != null ">
+            and t.tfrq &lt;=#{tfrqZ}
+        </if>
+        and nvl(t.SJSE,0)-nvl(t.SBSJSE,0) > 0.5
+        <if test='sortname__ != null and sortname__ != ""'>
+            ORDER by
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+
+        </if>
+    </select>
+
+    <!-- 可退税税票信息查询统计值  用于分页，打印等 -->
+    <select id="TsSpQueryListFormInnerStat" parameterType="map" resultType="map">
+        select count(*) as reccount__
+        from HX_CKTS.CKTS_WBSJ_ZJ_ZJZYJKS t
+        where t.djxh=#{djxh}
+        <if test="jkshm != null and jkshm != ''">
+            and t.jkshm=#{jkshm}
+        </if>
+        <if test="tfrqQ != null ">
+            and t.tfrq &gt;=#{tfrqQ}
+        </if>
+        <if test="tfrqZ != null ">
+            and t.tfrq &lt;=#{tfrqZ}
+        </if>
+        and nvl(t.SJSE,0)-nvl(t.SBSJSE,0) > 0.5
+    </select>
+
+
+
+    <!-- 可退税海关缴款书查询-->
+    <select id="TsHgjksQueryListFormInner" parameterType="map" resultType="map">
+        select t.hgzyjkshm as jkshm ,
+        to_char(t.tfrq,'yyyy-mm-dd') as tfrq,
+        t.lslsbfpsjsk
+        from hx_ckts.CKTS_WBSJ_HG_JKJKS t
+        where t.djxh=#{djxh}
+        <if test="jkshm != null and jkshm != ''">
+            and t.hgzyjkshm=#{jkshm}
+        </if>
+        <if test="tfrqQ != null ">
+            and t.tfrq &gt;=#{tfrqQ}
+        </if>
+        <if test="tfrqZ != null ">
+            and t.tfrq &lt;=#{tfrqZ}
+        </if>
+        and t.hgjkjkscljg_dm not in ('200','500')
+        and nvl(t.skjehj,0) - nvl(t.sbfpsjsk,0) - nvl(t.lslsbfpsjsk,0) > 0.5
+        <if test='sortname__ != null and sortname__ != ""'>
+            ORDER by
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+
+        </if>
+    </select>
+
+    <!-- 可退税海关缴款书查询统计值  用于分页，打印等 -->
+    <select id="TsHgjksQueryListFormInnerStat" parameterType="map" resultType="map">
+        select count(*) as reccount__
+        from hx_ckts.CKTS_WBSJ_HG_JKJKS t
+        where t.djxh=#{djxh}
+        <if test="jkshm != null and jkshm != ''">
+            and t.hgzyjkshm=#{jkshm}
+        </if>
+        <if test="tfrqQ != null ">
+            and t.tfrq &gt;=#{tfrqQ}
+        </if>
+        <if test="tfrqZ != null ">
+            and t.tfrq &lt;=#{tfrqZ}
+        </if>
+        and t.hgjkjkscljg_dm not in ('200','500')
+        and nvl(t.skjehj,0) - nvl(t.sbfpsjsk,0) - nvl(t.lslsbfpsjsk,0) > 0.5
+    </select>
+
+
+    <!-- 查询审批通知单  列表信息 -->
+    <select id="SptzdQueryListFormInner" parameterType="map" resultType="map">
+        select hz.sbywb_dm, hz.sssq,hz.sbpc,hz.sbrq
+        from gs_dj_cktmsdab dj, sb_sbxx_hz hz
+        where dj.qyhgdm=#{cpcode}
+        and hz.nsrdzdah=dj.nsrdzdah
+        and hz.sbzl_dm='TSSB'
+        and hz.sbzt_dm like '3%'
+        and rownum &gt;=20
+        order by hz.sbrq desc
+    </select>
+
+    <!-- 退税退还书 列表信息  最近20条-->
+    <select id="TsthsQueryListFormInner" parameterType="map" resultType="map" >
+        select * from (
+            SELECT NVL(S.YDTLYUUID, T.YDTUUID) AS TSTHS_HM,
+                TO_CHAR(T.KPRQ, 'YYYY-MM-DD') AS TK_DATE,
+                T.ZSXM_DM AS SZ,
+                T.SE
+            FROM HX_ZS.ZS_SRTHS T
+            LEFT JOIN HX_ZS.ZS_YDTXX S ON S.YDTUUID = T.YDTUUID
+            WHERE T.DJXH = #{djxh}
+            <!--  数据类型为01出口退税  -->
+            AND T.TTSJLX_DM = '01'
+        <if test="tsths_hm != null and tsths_hm != ''">
+            and NVL(S.YDTLYUUID, T.YDTUUID)=#{tsths_hm}
+        </if>
+        <if test="tkrqQ != null ">
+            and T.kprq &gt;=#{tkrqQ}
+        </if>
+        <if test="tkrqZ != null ">
+            and T.kprq &lt;=#{tkrqZ}
+        </if>
+        order by T.kprq desc)
+        where rownum &lt;=20
+        <if test='sortname__ != null and sortname__ != ""'>
+            ORDER by
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+
+        </if>
+    </select>
+
+
+    <!-- 退税退还书 列表信息 -->
+    <select id="TsthsQueryDetailFormInner" parameterType="map" resultType="map" >
+        select zb.ywhzbuuid as uuid,zb.ny as "sbym",zb.pch as  "sbpc",
+        (zb.sehzzzstse + zb.sehzxfstse) as "sp_amt"
+        from hx_ckts.ckts_ty_ywhzb zb,hx_ckts.ckts_ty_sehzb mx
+        where mx.ywhzbuuid=zb.ywhzbuuid
+        and mx.djxh=#{djxh}
+        and (mx.zzssssrthsbh =#{tsths_hm} or mx.xfssssrthsbh  =#{tsths_hm})
+    </select>
+
+    <!-- 历史申报数据查询 -->
+    <select id="selectHisSbDataFromShxt" parameterType="map" resultType="map" >
+        select zz.lcslid as "lcslid",
+                zz.lc_id as "lc_id",
+                zz.sb_ym  as "sb_ym",
+                nvl(zz.sb_pc,'01')  as "sb_pc",
+                zz.firing as "firing",
+                zz.finish_date  as "finish_date"
+        from(
+            select t.*,row_number() over(partition by t.lcslid order by t.lc_id desc) as RN
+            from (
+                select pt.lcslid  as lcslid,
+                    pt.lcswsx_dm as lc_id,
+                    pt.ssq as sb_ym,
+                    pt.sbpc as sb_pc,
+                    nvl(to_char(pt.SBRQ_1,'yyyy-MM-dd'),to_char(pt.qdsj,'yyyy-MM-dd')) as firing,
+                    to_char(pt.ffrq,'yyyy-MM-dd') as finish_date
+                from hx_ckts.ckts_ty_ywblxx pt
+                where pt.djxh =  #{djxh}   and (pt.zlclcslid = pt.lcslid or  pt.zlclcslid is null or pt.zlclcslid = '')
+                  <![CDATA[
+                     and nvl(pt.zfbz_1,' ') <> 'Y'
+                   ]]>
+                <if test='lcswsx_dm != null and lcswsx_dm != ""'>
+                    and  pt.lcswsx_dm = #{lcswsx_dm}
+                </if>
+                <if test='sssq != null and sssq != ""'>
+                    and  pt.ssq = #{sssq}
+                </if>
+                <if test='sbpc != null and sbpc != ""'>
+                    and  (case when substr(sbpc,1,1) between 'A' and 'Z' then (ascii(substr(sbpc,1,1))-ascii('A')+10)*10+ to_number(substr(sbpc,2))
+                    else to_number(nvl(pt.sbpc,'1')) end)  = to_number(#{sbpc})
+                </if>
+                <!--  申报日期起  -->
+                <if test='sbrqq != null and sbrqq != ""'>
+                    and  nvl(pt.SBRQ_1, qdsj) >=  to_date(#{sbrqq}, 'yyyy-MM-dd')
+                </if>
+                <!--  申报日期止  -->
+                <if test='sbrqz != null and sbrqz != ""'>
+                    and to_date(#{sbrqz}, 'yyyy-MM-dd') >= nvl(pt.SBRQ_1, qdsj)
+                </if>
+                <if test='hasYwlcHis != null and hasYwlcHis == "Y"'>
+                    union
+                    select pt.lcslid  as lcslid,
+                        pt.lc_id as lc_id,
+                        case when instr(yw_info,' ',1,1)>0 then substr(yw_info,1,instr(yw_info,' ',1,1) -1) else '' end as sb_ym,
+                        case when instr(yw_info,' ',1,1)>0 then substr(yw_info,instr(yw_info,' ',1,1)+1,length(yw_info)-instr(yw_info,' ',1,1)) else '' end as sb_pc,
+                        to_char(pt.firing,'yyyy-MM-dd') as firing,
+                        to_char(pt.finish_date,'yyyy-MM-dd') as finish_date
+                    from hx_ckts.gc_ywlc_info_his pt
+                    where qydm=#{qyhgdm}  and lc_id like 'A%'
+                    <if test='lc_id != null and lc_id != ""'>
+                        and  pt.lc_id = #{lc_id}
+                    </if>
+                    <!--  申报日期起  -->
+                    <if test='sbrqq != null and sbrqq != ""'>
+                        and  pt.firing >=  to_date(#{sbrqq}, 'yyyy-MM-dd')
+                    </if>
+                    <!--  申报日期止  -->
+                    <if test='sbrqz != null and sbrqz != ""'>
+                        and to_date(#{sbrqz}, 'yyyy-MM-dd') >= pt.firing
+                    </if>
+                </if>
+              ) t )zz where zz.rn=1
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            "${sortname__}"
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        firing desc
+    </select>
+
+    <!--  免税出口卷烟计划查询 -->
+    <select id="getJyjhDetailList"  parameterType="map" resultType="map">
+        select t.jhbh, t.ckhth, t.ckgjhdqmc, t.wsdwmc, t.jyph, t.jyscqymc, t.ckjyjhsl, t.ykjzmzjysl
+        from hx_ckts.ckts_zm_msckjyjh_jgb t
+        where t.djxh=#{djxh}
+        <if test="jhnd != null and jhnd != ''">
+            and t.jhnd=#{jhnd}
+        </if>
+        <if test="ckhth != null and ckhth != ''">
+            and t.ckhth=#{ckhth}
+        </if>
+        <if test="ckgjhdqmc != null and ckgjhdqmc != ''">
+            and t.ckgjhdqmc=#{ckgjhdqmc}
+        </if>
+        <if test="wsdwmc != null and wsdwmc != ''">
+            and t.wsdwmc=#{wsdwmc}
+        </if>
+        <if test="jyph != null and jyph != ''">
+            and t.jyph=#{jyph}
+        </if>
+        <if test="jyscqymc != null and jyscqymc != ''">
+            and t.jyscqymc=#{jyscqymc}
+        </if>
+    </select>
+
+    <!--  进料加工手册 -->
+    <select id="getJljgscDetailList" parameterType="map" resultType="map">
+        select s.bah, s.hgjgmysclx_dm, s.jgdwdm, s.jgdwmc, to_char(s.szcbarq,'yyyy-MM-dd') as szcbarq, s.bajkze, s.backze,
+        to_char(t.jarq,'yyyy-MM-dd') as jarq, t.ckbgdh, to_char(t.rkrq,'yyyy-MM-dd') as rkrq
+          from hx_ckts.ckts_wbsj_hg_dzscbaxx s
+          left join hx_ckts.ckts_wbsj_hg_dzschxxx t on t.djxh=s.djxh and t.bah=s.bah
+        where s.djxh=#{djxh}
+        <if test="bah != null and bah != ''">
+            and s.bah=#{bah}
+        </if>
+        <if test="jgdwdm != null and jgdwdm != ''">
+            and s.jgdwdm=#{jgdwdm}
+        </if>
+        <if test="jgdwmc != null and jgdwmc != ''">
+            and s.jgdwmc=#{jgdwmc}
+        </if>
+        <if test="szcbarq != null and szcbarq != ''">
+            and to_char(s.szcbarq,'yyyy') = #{szcbarq}
+        </if>
+        <if test="jarq != null and jarq != ''">
+            and to_char(t.jarq,'yyyy') = #{jarq}
+        </if>
+        <if test="ckbgdh != null and ckbgdh != ''">
+            and t.ckbgdh = #{ckbgdh}
+        </if>
+    </select>
+
+    <!--  进料加工账册 -->
+    <select id="getJljgzcDetailList" parameterType="map" resultType="map">
+        select s.bah, s.jgdwdm, s.jgdwmc,
+        to_char(s.szcbarq,'yyyy-MM-dd') as szcbarq, s.bajkze, s.backze,
+        to_char(t.hxqsrq,'yyyy-MM-dd') as hxqsrq,
+        to_char(t.hxjzrq,'yyyy-MM-dd') as hxjzrq,
+        t.ckbgdh,
+        to_char(t.rkrq,'yyyy-MM-dd') as rkrq
+        from hx_ckts.ckts_wbsj_hg_dzzcbaxx s
+        left join hx_ckts.ckts_wbsj_hg_dzzchxxx t on t.djxh=s.djxh and t.bah=s.bah
+        where s.djxh=#{djxh}
+        <if test="bah != null and bah != ''">
+            and s.bah=#{bah}
+        </if>
+        <if test="jgdwdm != null and jgdwdm != ''">
+            and s.jgdwdm=#{jgdwdm}
+        </if>
+        <if test="jgdwmc != null and jgdwmc != ''">
+            and s.jgdwmc=#{jgdwmc}
+        </if>
+        <if test="szcbarq != null and szcbarq != ''">
+            and to_char(s.szcbarq,'yyyy') = #{szcbarq}
+        </if>
+        <if test="hxjzrq != null and hxjzrq != ''">
+            and to_char(t.hxjzrq,'yyyy') = #{hxjzrq}
+        </if>
+        <if test="ckbgdh != null and ckbgdh != ''">
+            and t.ckbgdh = #{ckbgdh}
+        </if>
+    </select>
+
+    <!--  获取审批通知单信息 -->
+    <select id="getSptzdFormJgb" parameterType="map" resultType="map">
+          select to_char(s.qdsj, 'yyyy-mm-dd') as sl_date,
+                   to_char(u.ywhzsj, 'yyyy-mm-dd') as hz_date,
+                   null as fh_date,
+                   null as js2_date,
+                   u.ywhzsj as sp_date,
+                   null as tstk_date,
+                   null as mdtk_date,
+                   'Y' as zhqr_flag,
+                   case when t.zzstse is not null then nvl(t.zzstse, 0) else nvl(u.fszzstse,0) end as sl_zzs_ts_amt,
+                   case when t.xfstse is not null then nvl(t.xfstse, 0) else nvl(u.fsxfstse,0) end as sl_xfs_ts_amt,
+                   case when t.mdse is not null then nvl(t.mdse, 0) else nvl(u.fsmdse,0) end as sl_mdse,
+                   nvl(u.sehzzzstse, 0) as hz_zzs_amt,
+                   nvl(u.sehzxfstse, 0) as hz_xfs_amt,
+                   nvl(u.sehzmdse, 0) as hz_mde,
+                   nvl(t.zbbltmse, 0) as zh_zzs_amt,
+                   nvl(t.zbblxfstse, 0) as zh_xfs_amt,
+                   nvl(t.bytstmse, 0) as by_zzs_amt,
+                   nvl(t.byblxfstse, 0) as by_xfs_amt,
+                   0 as tk_zzs,
+                   0 as tk_xfs,
+                   0.00 as mdtk_amt
+              from hx_ckts.ckts_ty_ywblxx s
+             left join hx_ckts.ckts_ty_tssbywbl_mxb t
+                on s.lcslid = t.lcslid and t.lchj_dm='04'
+             left join (select sum(v.fszzstse) as fszzstse, sum(v.fsxfstse) as fsxfstse, sum(v.fsmdse) as fsmdse,
+             sum(v.sehzzzstse) as sehzzzstse,sum(v.sehzxfstse) as sehzxfstse,sum(v.sehzmdse) as sehzmdse, max(ywhzsj) as ywhzsj
+              from hx_ckts.ckts_ty_ywhzb v where v.lcslid = #{lcslid}) u
+                on 1=1
+             where s.lcslid = #{lcslid} and rownum=1
+    </select>
+
+    <select id="countTableMxData" resultType="java.lang.Integer">
+      select count(1) from hx_ckts.${tablename}   where lcslid=#{lcslid} and rownum=1
+    </select>
+
+    <!--  根据登记序号+申报年月+申报批次查询附表是否存在记录  -->
+    <select id="countTableMxDataBySbymSbpc" resultType="java.lang.Integer">
+        select count(1) from hx_ckts.${tablename}
+        where djxh=#{djxh} and ssq=#{sbym,jdbcType=VARCHAR}
+            <if test='sbywbDm == "A0301001" or sbywbDm == "A0303001" or sbywbDm == "A0310001"'>
+                and case when substr(sbpc,1,1) between 'A' and 'Z' then (ascii(substr(sbpc,1,1))-ascii('A')+10)*10+ to_number(substr(sbpc,2)) else to_number(sbpc) end
+                =#{sbpc}
+            </if>
+            and rownum=1
+    </select>
+
+    <select id="queryScqybaList" parameterType="map" resultType="java.util.Map">
+        select to_char(t.tbrq_1,'yyyy-MM-dd') as tbrq_1,t.wmzhfwqynsrmc,t.wmzhfwqyhgqydm,t.wmzhfwqynsrsbh,
+            t.wmzhfwqyshxydm,t.wmzhfwhtxyhm,t.tskhyhmc,t.tskhyhzh,t.dbtsbalczt_dm
+        from HX_CKTS.CKTS_BA_SCQYWTDBTS_JGB t
+        where t.djxh=#{djxh}
+        <if test='sortname__ != null and sortname__ != ""'>
+            ORDER by ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+        </if>
+    </select>
+
+    <select id="queryZfqybaList" parameterType="map" resultType="java.util.Map">
+        select to_char(t.tbrq_1,'yyyy-MM-dd') as tbrq_1 ,t.wtdbtsscqynsrmc,t.wtdbtsscqyhgqydm,t.wtdbtsscqynsrsbh,
+            t.wtdbtsscqyshxydm,t.wmzhfwhtxyhm,t.wtdbtsscqydbtskhyhmc,t.wtdbtsscqydbtskhyhzh,t.dbtsbalczt_dm
+        from HX_CKTS.CKTS_BA_WMZHFWDBTS_JGB t
+        where t.djxh=#{djxh}
+        <if test="tbrq_1 != null">
+            and t.tbrq_1>=#{tbrq_1}
+        </if>
+        <if test="tbrq_2 != null ">
+            and #{tbrq_2}>=t.tbrq_1
+        </if>
+        <if test="wtdbtsscqynsrmc != null and wtdbtsscqynsrmc != ''">
+            and t.wtdbtsscqynsrmc like '%' || #{wtdbtsscqynsrmc} || '%'
+        </if>
+        <if test="wtdbtsscqynsrsbh != null and wtdbtsscqynsrsbh != ''">
+            and (t.wtdbtsscqynsrsbh = #{wtdbtsscqynsrsbh} or  t.wtdbtsscqyshxydm = #{wtdbtsscqynsrsbh})
+        </if>
+        <if test="wmzhfwhtxyhm != null and wmzhfwhtxyhm != ''">
+            and t.wmzhfwhtxyhm = #{wmzhfwhtxyhm}
+        </if>
+        <if test='sortname__ != null and sortname__ != ""'>
+            ORDER by ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+        </if>
+    </select>
+
+    <!--  免抵退税申报汇总表及对审情况历史查询（申报来源包含申报数和审核数）  -->
+    <select id="queryScmdthzbDsqkList" resultType="java.util.Map" parameterType="map">
+        SELECT *
+        FROM (select t.ssq as sssq,'SBHZ' AS sbly,
+                t.ckxsemy,t.ckhwxsemy,t.ysfwxsemy,t.ckxsermb,
+                t.mdtsbdmzhdkse,t.ckhwbdmzhdkse,t.ysfwbdmzhdkse,t.jljghxytzbdmzhdkse,t.mdtsbdmzhdksehj,T.BDMZDKSEYNSBCE,
+                t.mdtse,t.ckhwmdtse,t.ysfwmdtse,T.SQJZMDTSE,t.jljghxytzmdtse,t.mdtsehj,T.JZXQMDTSE,
+                T.ZZSNSSBBQMLDSE,t.ytse_1,t.mdse,
+                t.bnljmdtckxsemy,t.bnljckhwxsemy,t.bnljysfwxsemy,t.bnljmdtckxsermb,
+                t.bnljmdtsbdmzhdkse,t.bnljckhwbdmzhdkse,t.bnljysfwbdmzhdkse,t.bnljjljghxytzbdmzhdkse,t.bnljmdtsbdmzhdksehj,
+                t.bnljmdtse,t.bnljckhwmdtse,t.bnljysfwmdtse,t.bnljjljghxytzmdtse,t.bnljmdtsehj,
+                t.bnljytse,t.bnljmdse
+            from HX_CKTS.CKTS_SB_MDT_SBHZ_JGB t
+            where t.djxh=#{djxh}
+            <include refid="selectSsqFilterPart"/>
+            union all
+            select t.ssq as sssq,
+                'DSHZ' AS sbly,
+                t.ckxsemy,t.ckhwxsemy,t.ysfwxsemy,t.ckxsermb,
+                t.mdtsbdmzhdkse,t.ckhwbdmzhdkse,t.ysfwbdmzhdkse,t.jljghxytzbdmzhdkse,t.mdtsbdmzhdksehj,T.BDMZDKSEYNSBCE,
+                t.mdtse,t.ckhwmdtse,t.ysfwmdtse,T.SQJZMDTSE,t.jljghxytzmdtse,t.mdtsehj,T.JZXQMDTSE,
+                T.ZZSNSSBBQMLDSE,t.ytse_1,t.mdse,
+                t.bnljmdtckxsemy,t.bnljckhwxsemy,t.bnljysfwxsemy,t.bnljmdtckxsermb,
+                t.bnljmdtsbdmzhdkse,t.bnljckhwbdmzhdkse,t.bnljysfwbdmzhdkse,t.bnljjljghxytzbdmzhdkse,t.bnljmdtsbdmzhdksehj,
+                t.bnljmdtse,t.bnljckhwmdtse,t.bnljysfwmdtse,t.bnljjljghxytzmdtse,t.bnljmdtsehj,
+                t.bnljytse,t.bnljmdse
+            from HX_CKTS.CKTS_SB_MDT_SBDSHZ_JGB t
+            where t.djxh=#{djxh}
+            <include refid="selectSsqFilterPart" />
+          ) pt
+        <if test='sortname__ != null and sortname__ != ""'>
+            ORDER by ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+        </if>
+        <if test='sortname__ == null or sortname__ == ""'>
+            ORDER BY pt.sssq DESC, pt.SBLY DESC
+        </if>
+    </select>
+
+    <!--  免抵退税申报汇总表及对审情况历史查询（申报来源包含申报数）  -->
+    <select id="queryScmdthzbDsqkList4Sbhz" resultType="java.util.Map" parameterType="map">
+        SELECT *
+        FROM ( select t.ssq as sssq,'SBHZ' AS sbly,
+                    t.ckxsemy,t.ckhwxsemy,t.ysfwxsemy,t.ckxsermb,
+                    t.mdtsbdmzhdkse,t.ckhwbdmzhdkse,t.ysfwbdmzhdkse,t.jljghxytzbdmzhdkse,t.mdtsbdmzhdksehj,T.BDMZDKSEYNSBCE,
+                    t.mdtse,t.ckhwmdtse,t.ysfwmdtse,T.SQJZMDTSE,t.jljghxytzmdtse,t.mdtsehj,T.JZXQMDTSE,
+                    T.ZZSNSSBBQMLDSE,t.ytse_1,t.mdse,
+                    t.bnljmdtckxsemy,t.bnljckhwxsemy,t.bnljysfwxsemy,t.bnljmdtckxsermb,
+                    t.bnljmdtsbdmzhdkse,t.bnljckhwbdmzhdkse,t.bnljysfwbdmzhdkse,t.bnljjljghxytzbdmzhdkse,t.bnljmdtsbdmzhdksehj,
+                    t.bnljmdtse,t.bnljckhwmdtse,t.bnljysfwmdtse,t.bnljjljghxytzmdtse,t.bnljmdtsehj,
+                     t.bnljytse,t.bnljmdse
+                from HX_CKTS.CKTS_SB_MDT_SBHZ_JGB t
+                where t.djxh=#{djxh}
+         <include refid="selectSsqFilterPart"/>
+        ) pt
+        <if test='sortname__ != null and sortname__ != ""'>
+            ORDER by ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+        </if>
+        <if test='sortname__ == null or sortname__ == ""'>
+            ORDER BY pt.sssq DESC, pt.SBLY DESC
+        </if>
+    </select>
+
+    <!--  免抵退税申报汇总表及对审情况历史查询（申报来源包含申报数）  -->
+    <select id="queryScmdthzbDsqkList4Dshz" resultType="java.util.Map" parameterType="map">
+        SELECT *
+        FROM (
+            select t.ssq as sssq,
+                'DSHZ' AS sbly,
+                t.ckxsemy,t.ckhwxsemy,t.ysfwxsemy,t.ckxsermb,
+                t.mdtsbdmzhdkse,t.ckhwbdmzhdkse,t.ysfwbdmzhdkse,t.jljghxytzbdmzhdkse,t.mdtsbdmzhdksehj,T.BDMZDKSEYNSBCE,
+                t.mdtse,t.ckhwmdtse,t.ysfwmdtse,T.SQJZMDTSE,t.jljghxytzmdtse,t.mdtsehj,T.JZXQMDTSE,
+                T.ZZSNSSBBQMLDSE,t.ytse_1,t.mdse,
+                t.bnljmdtckxsemy,t.bnljckhwxsemy,t.bnljysfwxsemy,t.bnljmdtckxsermb,
+                t.bnljmdtsbdmzhdkse,t.bnljckhwbdmzhdkse,t.bnljysfwbdmzhdkse,t.bnljjljghxytzbdmzhdkse,t.bnljmdtsbdmzhdksehj,
+                t.bnljmdtse,t.bnljckhwmdtse,t.bnljysfwmdtse,t.bnljjljghxytzmdtse,t.bnljmdtsehj,
+                    t.bnljytse,t. bnljmdse
+            from HX_CKTS.CKTS_SB_MDT_SBDSHZ_JGB t
+            where t.djxh=#{djxh}
+        <include refid="selectSsqFilterPart" />
+        ) pt
+        <if test='sortname__ != null and sortname__ != ""'>
+            ORDER by ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+        </if>
+        <if test='sortname__ == null or sortname__ == ""'>
+            ORDER BY pt.sssq DESC, pt.SBLY DESC
+        </if>
+    </select>
+
+    <sql id="selectSsqFilterPart" >
+        <if test='query_sssqStart != null and query_sssqStart != ""'>
+            <![CDATA[
+             and ssq >= #{query_sssqStart}
+            ]]>
+        </if>
+        <if test='query_sssqEnd != null and query_sssqEnd != ""'>
+            <![CDATA[
+            and ssq <= #{query_sssqEnd}
+            ]]>
+        </if>
+    </sql>
+</mapper>

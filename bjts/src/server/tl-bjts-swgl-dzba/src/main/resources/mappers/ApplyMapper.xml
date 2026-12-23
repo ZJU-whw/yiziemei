@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.ApplyMapper">
+    <!--    查询资格申请列表 过滤条件      -->
+    <sql id="ApplyWhere" >
+        <where>
+            <if test="swjg_dm != null and swjg_dm!=''">
+                and djxx.swjgdm like  #{swjg_dm,jdbcType=VARCHAR}||'%'
+            </if>
+            <if test="qyhgdm != null and qyhgdm!=''  ">
+                and djxx.qyhgdm = #{qyhgdm,jdbcType=VARCHAR}
+            </if>
+            <if test="nsrsbh != null and nsrsbh!=''  ">
+                and pt.nsrsbh = #{nsrsbh,jdbcType=VARCHAR}
+            </if>
+            <if test="nsrmc != null and nsrmc!=''  ">
+                and djxx.nsrmc like  '%' ||  #{nsrmc,jdbcType=VARCHAR} || '%'
+            </if>
+            <if test="result != null and result!=''  ">
+                and pt.result = #{result,jdbcType=CHAR}
+            </if>
+            <if test="gllb != null and gllb!=''  ">
+                and djxx.flglcd = #{gllb,jdbcType=VARCHAR}
+            </if>
+            <if test="tsjsfs != null and tsjsfs!=''  ">
+                and djxx.jsmode = #{tsjsfs,jdbcType=VARCHAR}
+            </if>
+            <if test="applyTimeStart != null ">
+                and pt.apply_time >= #{applyTimeStart}
+            </if>
+            <if test="applyTimeEnd != null ">
+                and  #{applyTimeEnd} + numtodsinterval(1,'day') > pt.apply_time
+            </if>
+            and pt.result = '2'
+        </where>
+    </sql>
+
+
+    <!--  查询资格申请列表 -->
+    <select id="queryApplyList" parameterType="com.tl.bjts.swgl.dzba.model.dto.apply.ApplyQueryDTO"
+                                   resultType="com.tl.bjts.swgl.dzba.model.vo.apply.ApplyQueryVO">
+        select main.* from(
+            select pt.id,pt.nsrsbh,pt.result,pt.result as resultName,pt.apply_time as applyTime,
+                   pt.audit_time as auditTime,pt.remark,pt.concacts,pt.tel,pt.address,djxx.swjgdm,djxx.nsrmc,
+                   djxx.qyhgdm,djxx.wzhqy,djxx.flglcd as gllb,djxx.flglcd as gllbName,djxx.jsmode as tsjsfs,
+                   swjg.swjg_jc as swjgmc,swjg.swjg_mc as swjgmcFull
+            from edoc_apply pt inner join ${dbUserTssh}glxt_bb_shxt_djxx djxx on (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+            left join dm_swjg swjg on (djxx.swjgdm = swjg.swjg_dm)
+        <include refid="ApplyWhere" />
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+
+    </select>
+
+
+    <!--  查询资格申请列表(记录数) -->
+    <select id="queryApplyList_Stat" resultType="long" parameterType="com.tl.bjts.swgl.dzba.model.dto.apply.ApplyQueryDTO">
+        select count(1)
+        from edoc_apply pt inner join ${dbUserTssh}glxt_bb_shxt_djxx djxx on (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+        left join dm_swjg swjg on (djxx.swjgdm = swjg.swjg_dm)
+        <include refid="ApplyWhere" />
+    </select>
+
+    <!--  资格申请-更新审核结果  -->
+    <update id="updateResultById">
+        update edoc_apply
+        set result = #{result,jdbcType=VARCHAR},
+            audit_time = sysdate
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <!--  未开通数字化单证备案企业查询 -->
+    <select id="listApplyNot" parameterType="com.tl.bjts.swgl.dzba.model.dto.apply.ApplyNotQueryDTO"
+            resultType="com.tl.bjts.swgl.dzba.model.vo.apply.ApplyNotQueryVO">
+        WITH PT AS (
+          SELECT DISTINCT
+            c.djxh
+          FROM
+          ${dbUserTssh}ckts_lc_sbxx c
+          WHERE
+            c.tsswjg_dm LIKE #{swjgdm,jdbcType=VARCHAR} || '%'
+          AND c.sbywb_dm IN ('A0301001', 'A0305001')
+          AND c.qdsj >= to_date('2021-01-01','yyyy-MM-dd')
+        )
+        SELECT
+          PS.swjgdm AS swjgdm,
+          ds1.swjg_mc as swjgmc,
+          PS.qyhgdm,
+          PS.nsrsbh,
+          PS.nsrmc,
+          PS.flglcd as gllb,
+          PS.jsmode as tsjsfs,
+          ds2.swjg_jc AS groupName
+        FROM
+          (
+            SELECT
+              D .swjgdm,
+              D .qyhgdm,
+              NVL (D .shxyno, D .nsrdjno) AS nsrsbh,
+              D .nsrmc,
+              D .flglcd,
+              D .jsmode,
+              D .zgswskfj_dm
+            FROM
+             ${dbUserTssh}glxt_bb_shxt_djxx D,
+              PT
+            WHERE
+              D.djxh_js = PT.djxh
+            <!--  金三登记状态为开通 -->
+            AND D.nsrzt_js = '03'
+            <!--  出口退税备案为有效 -->
+            AND D.zx_flag = 'N'
+            AND D.swjgdm LIKE #{swjgdm,jdbcType=VARCHAR} || '%'
+           <!--  退税计算方式 -->
+            <if test="tsjsfs != null and tsjsfs.size>0">
+                AND D.jsmode IN
+                <foreach collection="tsjsfs" item="item" index="index" open="(" separator="," close=")" >
+                    #{item}
+                </foreach>
+            </if>
+            <!--  分类管理等级，管理类别 -->
+            <if test="gllb != null and gllb.size>0">
+                AND D.flglcd IN
+                <foreach collection="gllb" item="item" index="index" open="(" separator="," close=")" >
+                    #{item}
+                </foreach>
+            </if>
+           <!--  接单分组-->
+            <if test="group != null and group!=''  ">
+                AND D.zgswskfj_dm LIKE  #{group,jdbcType=VARCHAR} || '%'
+            </if>
+            <!--  企业标识-->
+            <if test="qybs != null and qybs!=''  ">
+                AND (D.nsrdjno like '%' || #{qybs,jdbcType=VARCHAR} || '%' or D.shxyno like '%' || #{qybs,jdbcType=VARCHAR} || '%'
+                or D.qyhgdm like '%' || #{qybs,jdbcType=VARCHAR} || '%' or D.nsrmc like  '%' || #{qybs,jdbcType=VARCHAR} || '%')
+            </if>
+            AND NOT EXISTS (
+              SELECT
+                1
+              FROM
+                edoc_apply A
+              WHERE
+                (
+                  A .nsrsbh = D.nsrdjno
+                  OR A .nsrsbh = D.shxyno
+                )
+                and A.result = '2'
+            )
+          ) PS
+        LEFT JOIN ${dbUserBjts}dm_swjg ds1 ON ds1.swjg_dm = PS.swjgdm
+        LEFT JOIN ${dbUserBjts}dm_swjg ds2 ON ds2.swjg_dm = PS.zgswskfj_dm
+    </select>
+
+</mapper>

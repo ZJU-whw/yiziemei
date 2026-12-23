@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.FxglDataFxydjgModelMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.cxfw.model.domain.FxglDataFxydjgModel">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="TSSWJG_DM" jdbcType="CHAR" property="tsswjgDm" />
+    <result column="TBR" jdbcType="VARCHAR" property="tbr" />
+    <result column="TBRQ" jdbcType="DATE" property="tbrq" />
+    <result column="SSNY" jdbcType="VARCHAR" property="ssny" />
+    <result column="DJXH" jdbcType="DECIMAL" property="djxh" />
+    <result column="SHXYNO" jdbcType="VARCHAR" property="shxyno" />
+    <result column="NSRMC" jdbcType="VARCHAR" property="nsrmc" />
+    <result column="FXRWLY_DM" jdbcType="CHAR" property="fxrwlyDm" />
+    <result column="RWFXQJ_MYCKE" jdbcType="DECIMAL" property="rwfxqjMycke" />
+    <result column="RWFXQJ_SBMYCKE" jdbcType="DECIMAL" property="rwfxqjSbmycke" />
+    <result column="RWFXQJ_BLTSE" jdbcType="DECIMAL" property="rwfxqjBltse" />
+    <result column="FXYDCS_JH" jdbcType="VARCHAR" property="fxydcsJh" />
+    <result column="BYTS" jdbcType="DECIMAL" property="byts" />
+    <result column="YZHTS" jdbcType="DECIMAL" property="yzhts" />
+    <result column="STNXZS" jdbcType="DECIMAL" property="stnxzs" />
+    <result column="ZHTS" jdbcType="DECIMAL" property="zhts" />
+    <result column="JXSEZC" jdbcType="DECIMAL" property="jxsezc" />
+    <result column="YBJZZS" jdbcType="DECIMAL" property="ybjzzs" />
+    <result column="YBJSDS" jdbcType="DECIMAL" property="ybjsds" />
+    <result column="YBJQTSZ" jdbcType="DECIMAL" property="ybjqtsz" />
+    <result column="BZ" jdbcType="VARCHAR" property="bz" />
+    <result column="TSSWJG_MC" jdbcType="VARCHAR" property="tsswjgMc" />
+    <result column="SPDM2MC" jdbcType="VARCHAR" property="spdm2mc" />
+    <result column="BYTSCKE" jdbcType="DECIMAL" property="bytscke" />
+    <result column="YZHTSCDFS" jdbcType="DECIMAL" property="yzhtscdfs" />
+    <result column="PSCKE" jdbcType="DECIMAL" property="pscke" />
+    <result column="PSTSE" jdbcType="DECIMAL" property="pstse" />
+    <result column="PSZHTSE" jdbcType="DECIMAL" property="pszhtse" />
+    <result column="SFYSJC" jdbcType="CHAR" property="sfysjc" />
+    <result column="JCPSCKE" jdbcType="DECIMAL" property="jcpscke" />
+    <result column="JCPSTSE" jdbcType="DECIMAL" property="jcpstse" />
+    <result column="JCQRPSTSE" jdbcType="DECIMAL" property="jcqrpstse" />
+    <result column="JCRKTSE" jdbcType="DECIMAL" property="jcrktse" />
+    <result column="JCZHTSE" jdbcType="DECIMAL" property="jczhtse" />
+    <result column="SFYSGA" jdbcType="CHAR" property="sfysga" />
+    <result column="FXYDYRKJE" jdbcType="DECIMAL" property="fxydyrkje" />
+    <result column="FXYDRKJE" jdbcType="DECIMAL" property="fxydrkje" />
+    <result column="RWYQSJ" jdbcType="DATE" property="rwyqsj" />
+    <result column="RWWCSJ" jdbcType="DATE" property="rwwcsj" />
+    <result column="FXRWPCMC" jdbcType="VARCHAR" property="fxrwpcmc" />
+    <result column="QYLX" jdbcType="VARCHAR" property="qylx" />
+    <result column="YBJSDS2" jdbcType="DECIMAL" property="ybjsds2" />
+    <result column="SFHCYWT" jdbcType="CHAR" property="sfhcywt" />
+  </resultMap>
+
+
+</mapper>

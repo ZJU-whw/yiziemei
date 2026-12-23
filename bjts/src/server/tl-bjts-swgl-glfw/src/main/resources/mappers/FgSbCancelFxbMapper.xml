@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.FgSbCancelFxbMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.FgSbCancelFxb" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="CPCODE" property="cpcode" jdbcType="VARCHAR" />
+    <id column="PZLX" property="pzlx" jdbcType="CHAR" />
+    <id column="PZHM" property="pzhm" jdbcType="VARCHAR" />
+    <result column="FX_FLAG" property="fxFlag" jdbcType="CHAR" />
+    <result column="OP_USER" property="opUser" jdbcType="VARCHAR" />
+    <result column="OP_DATE" property="opDate" jdbcType="TIMESTAMP" />
+    <result column="BZ" property="bz" jdbcType="VARCHAR" />
+  </resultMap>
+</mapper>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.CsShFztsgwryMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.shfhfz.CsShFztsgwry">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="SWJG_DM" jdbcType="VARCHAR" property="swjgDm" />
+    <result column="QYHGDM" jdbcType="VARCHAR" property="qyhgdm" />
+    <result column="NSRMC" jdbcType="VARCHAR" property="nsrmc" />
+    <result column="SLG" jdbcType="VARCHAR" property="slg" />
+    <result column="SHG" jdbcType="VARCHAR" property="shg" />
+    <result column="FHG" jdbcType="VARCHAR" property="fhg" />
+    <result column="HZG" jdbcType="VARCHAR" property="hzg" />
+    <result column="FFG" jdbcType="VARCHAR" property="ffg" />
+    <result column="FLAG" jdbcType="CHAR" property="flag" />
+    <result column="LRSJ" jdbcType="DATE" property="lrsj" />
+    <result column="BGSJ" jdbcType="DATE" property="bgsj" />
+    <result column="CPCODE" jdbcType="VARCHAR" property="cpcode" />
+    <result column="NOTE" jdbcType="VARCHAR" property="note" />
+  </resultMap>
+
+</mapper>

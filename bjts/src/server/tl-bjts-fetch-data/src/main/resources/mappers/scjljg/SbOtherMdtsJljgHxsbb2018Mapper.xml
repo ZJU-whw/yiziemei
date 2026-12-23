@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.scjljg.SbOtherMdtsJljgHxsbb2018Mapper" >
+
+  <!--    精细查询过滤条件    -->
+  <sql id="selectFilterPart" >
+    <if test='package_sql!= null  and package_sql !="" '>
+      <![CDATA[
+	            ${package_sql}
+	       ]]>
+    </if>
+  </sql>
+  <!-- 进料加工核销申报表 -->
+  <select id="selectHisMx" resultType="map" parameterType="map">
+    SELECT * from HX_CKTS.CKTS_SB_JLJG_MDTHX_JGB
+    WHERE  LCSLID=#{lcslid}
+    <include refid="selectFilterPart" />
+  </select>
+
+
+  <select id="selectHisMxStat" resultType="hashmap" parameterType="map" >
+    select count(*) as reccount__, sum(RMBLAJ) as lj_rmb,
+    sum(JSJLJGHXYTZMDTSE) as tzmdtdje,
+    sum(JSJLJGHXYTZBDMZHDKSE) as tzbmzdkdje
+    from HX_CKTS.CKTS_SB_JLJG_MDTHX_JGB
+    where LCSLID=#{lcslid}
+    <include refid="selectFilterPart" />
+  </select>
+</mapper>

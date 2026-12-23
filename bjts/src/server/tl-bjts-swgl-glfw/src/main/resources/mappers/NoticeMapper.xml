@@ -1,0 +1,585 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.NoticeMapper">
+    <!--   （税务）税务历史通知查询（一级查询） -->
+    <select id="querySwlstzFirst" parameterType="com.tl.bjts.swgl.glfw.model.dto.notice.NoticeListDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.notice.NoticeListVO">
+        select main.* from(
+            select pt.id,rownum as xh,pt.title,pt.objval,pt.notitype,pt.release_time,pt.valid_time,pt.exist_upfile,pt.release_user,swjg.swjg_jc as release_swjgmc,pt.bz,
+            (case when (select count(0)  from  fg_notice_sw_receiver a where pt.id = a.noticeid) > 0 then '1' else '0' end) as cs_flag
+            from fg_notice_sw_main pt inner join dm_swjg swjg on (pt.release_swjgdm = swjg.swjg_dm)
+            <where>
+                <if test="release_swjgdm != null and release_swjgdm!=''  ">
+                    and pt.release_swjgdm  like #{release_swjgdm} ||'%'
+                </if>
+                <if test="notitype != null and notitype!=''  ">
+                    and pt.notitype = #{notitype}
+                </if>
+                <if test="qybj != null and qybj!=''  ">
+                    and pt.qybj  = #{qybj}
+                </if>
+                <if test='notitype =="1" and objval != null and objval!="" '>
+                    and
+                    (
+                    (
+                    <!-- 例如通知对象为13301000000（杭州市），用户输入13301060000（西湖区），此时符合查询
+                      #{objval}：源头为13301010000，
+                      pt.objval:13301000000, replace函数的作用是替换13301000000为13301
+                      instr函数的作用,例如instr(13301010000,13301)，判断13301在13301010000中存在，结果>0
+                      -->
+                       instr(pt.objval,replace(#{objval},'00','')) >0
+                    )
+                    or  exists
+                    (
+                    select 1 from fg_notice_sw_receiver b where pt.id = b.noticeid and
+                    (
+                       instr(b.objval,replace(#{objval},'00','')) >0
+                    )
+                    )
+                    )
+                </if>
+                <if test=' notitype=="2"  and (objval != null and objval!="")  '>
+                    and (
+                    pt.objval = #{objval}
+                    or exists(
+                    select 1 from fg_notice_sw_receiver c where pt.id = c.noticeid
+                    and pt.objval = #{objval}
+                    )
+                    )
+                </if>
+                <if test='(notitype == null or notitype =="")  and (objval != null and objval!="")   '>
+                    and (
+                    (
+                    (
+                    ( instr(pt.objval,replace(#{objval},'00','')) >0)
+                    )
+                    or exists
+                    (select 1
+                    from fg_notice_sw_receiver b
+                    where pt.id = b.noticeid
+                    and instr(b.objval,replace(#{objval},'00','')) >0
+                    )
+                    )
+                    or
+                    (
+                    pt.objval = #{objval}
+                    or exists
+                    (select 1
+                    from fg_notice_sw_receiver c
+                    where pt.id = c.noticeid
+                    and pt.objval = #{objval}
+                    )
+                    )
+                    )
+                </if>
+
+                <if test="title != null and title!=''  ">
+                    and pt.title like '%' || #{title} || '%'
+                </if>
+
+                <if test='sfdq =="Y" '>
+                    and pt.valid_time &lt; sysdate
+                </if>
+                <if test='sfdq =="N" '>
+                    and (pt.valid_time &gt;= sysdate or pt.valid_time is null)
+                </if>
+                <if test="exist_upfile != null and exist_upfile!=''  ">
+                    and pt.exist_upfile = #{exist_upfile}
+                </if>
+                <if test="release_user != null and release_user!=''  ">
+                    and pt.release_user like '%' || #{release_user} || '%'
+                </if>
+                <if test="release_timeq != null and release_timeq!=''">
+                    and pt.release_time >= to_date(#{release_timeq},'yyyy-MM-dd')
+                </if>
+                <if test="release_timez != null and release_timez!=''">
+                    and to_date(#{release_timez},'yyyy-MM-dd') + 1 >= pt.release_time
+                </if>
+                <if test="bz != null and bz!=''  ">
+                    and pt.bz like '%' || #{bz} || '%'
+                </if>
+            </where>
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql==''  ">
+            order by main.id desc
+        </if>
+    </select>
+
+    <!--  （税务）根据通知id查询税务通知主表数据  -->
+    <select id="queryNoticeSwMainByPrimary" parameterType="com.tl.bjts.swgl.glfw.model.dto.notice.NoticeViewDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.notice.NoticeMainVO">
+        select notitype,valid_time,pt.objval,(swjg.swjg_dm || '  ' || swjg.swjg_jc) as objvalMc,title,content,bz
+        from tl_admin.fg_notice_sw_main pt inner join tl_admin.dm_swjg swjg on (pt.objval = swjg.swjg_dm)
+        where id = #{noticeid}
+        union
+        select notitype,valid_time,pt.objval,(u.CZRY_DM || '  ' || u.CZRY_MC) as objvalMc,title,content,bz
+        from tl_admin.fg_notice_sw_main pt inner join tl_admin.SYS_USER u on (pt.objval = u.CZRY_DM )
+        where pt.id =  #{noticeid}
+    </select>
+
+    <!--  （税务）根据通知id查询税务通知抄送数据  -->
+    <select id="queryNoticeSwCsxxByNoticeid" parameterType="com.tl.bjts.swgl.glfw.model.dto.notice.NoticeViewDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.notice.NoticeCxxxVO">
+        select pt.noticeid,pt.objval,(swjg.swjg_dm || '  ' || swjg.swjg_jc) as objvalMc
+        from tl_admin.fg_notice_sw_receiver pt inner join tl_admin.dm_swjg swjg on (pt.objval = swjg.swjg_dm)
+        where pt.noticeid = #{noticeid}
+        union
+        select  pt.noticeid,pt.objval,(u.CZRY_DM || '  ' || u.CZRY_MC) as objvalMc
+        from tl_admin.fg_notice_sw_receiver pt inner join tl_admin.SYS_USER u on (pt.objval = u.CZRY_DM )
+        where pt.noticeid =  #{noticeid}
+    </select>
+
+    <!--  （税务）根据通知id查询税务通知的附件信息  -->
+    <select id="queryNoticeSwAttachByNoticeid" parameterType="com.tl.bjts.swgl.glfw.model.dto.notice.NoticeViewDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.notice.NoticeAttachVO">
+        select pt.id,pt.filename,pt.filesize,pt.filetype,pt.content,pt.crtime
+        from tl_admin.fg_notice_sw_attach pt
+        where pt.noticeid = #{noticeid}
+    </select>
+
+    <!--  （税务）根据附件id查询税务通知的附件信息  -->
+    <select id="queryNoticeSwAttachById" parameterType="Long" resultType="com.tl.bjts.swgl.glfw.model.domain.notice.FgNoticeSwAttach">
+        select pt.id,pt.noticeid,pt.filename,pt.filesize,pt.filetype,pt.content,pt.crtime
+        from tl_admin.fg_notice_sw_attach pt
+        where pt.id = #{id}
+    </select>
+
+    <!--  （税务）插入税务通知的附件信息  -->
+    <insert id="insertSwAttach" parameterType="com.tl.bjts.swgl.glfw.model.domain.notice.FgNoticeSwAttach">
+        insert into tl_admin.fg_notice_sw_attach(id,noticeid,filename,filesize,filetype,content,crtime)
+        values(#{id,jdbcType=BIGINT},#{noticeid,jdbcType=BIGINT},#{filename,jdbcType=VARCHAR},#{filesize,jdbcType=BIGINT},#{filetype,jdbcType=VARCHAR},
+               #{content,jdbcType=BLOB},#{crtime,jdbcType=TIMESTAMP})
+    </insert>
+
+    <!-- （税务） 根据通知主键更新附件标志  -->
+    <update id="updateSwExistUpfileById">
+        update tl_admin.fg_notice_sw_main
+        set exist_upfile = #{exist_upfile,jdbcType=VARCHAR}
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <!-- 根据税务机关代码查找税务机关名称 -->
+    <select id="getSwjgmcBySwjgdm" parameterType="String" resultType="String">
+        select swjg_jc
+        from tl_admin.dm_swjg
+        where swjg_dm = #{swjgdm} and rownum = 1
+    </select>
+
+    <!-- 根据纳税人识别号查询纳税人名称 -->
+    <select id="getNsrmcByNsrsbh" parameterType="String" resultType="String">
+      select nsrmc
+      from tl_bjts.gs_dj_cktmsdab t
+      where (nsrsbh=#{nsrsbh} or shxyno = #{nsrsbh}) and rownum = 1
+    </select>
+
+    <!--   ( 税务)插入税务通知主表数据 -->
+    <insert id="insertSwNoticeMain" parameterType="com.tl.bjts.swgl.glfw.model.domain.notice.FgNoticeSwMain">
+        insert into tl_admin.fg_notice_sw_main(id,title,content,release_user,release_czydm,
+                                                release_swjgdm, release_time,valid_time,qybj,
+                                                bz,cx_time,exist_upfile,notitype,objval)
+         values(#{id,jdbcType=BIGINT},#{title,jdbcType=VARCHAR},#{content,jdbcType=VARCHAR},#{releaseUser,jdbcType=VARCHAR},#{releaseCzydm,jdbcType=VARCHAR},
+                 #{releaseSwjgdm,jdbcType=VARCHAR},#{releaseTime,jdbcType=TIMESTAMP},#{validTime,jdbcType=TIMESTAMP}, #{qybj,jdbcType=VARCHAR},
+                 #{bz,jdbcType=VARCHAR}, #{cxTime,jdbcType=TIMESTAMP}, #{existUpfile,jdbcType=VARCHAR}, #{notitype,jdbcType=VARCHAR}, #{objval,jdbcType=VARCHAR})
+    </insert>
+
+    <!--   ( 税务)更新税务通知主表数据 -->
+    <update id="updateSwNoticeMain" parameterType="com.tl.bjts.swgl.glfw.model.domain.notice.FgNoticeSwMain">
+        update tl_admin.fg_notice_sw_main
+        set title = #{title,jdbcType=VARCHAR},
+            content = #{content,jdbcType=VARCHAR},
+            release_czydm = #{releaseCzydm,jdbcType=VARCHAR},
+            release_user = #{releaseUser,jdbcType=VARCHAR},
+            release_swjgdm = #{releaseSwjgdm,jdbcType=VARCHAR},
+            release_time = #{releaseTime,jdbcType=TIMESTAMP},
+            valid_time = #{validTime,jdbcType=TIMESTAMP},
+            bz = #{bz,jdbcType=VARCHAR},
+            notitype = #{notitype,jdbcType=VARCHAR},
+            objval = #{objval,jdbcType=VARCHAR}
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <!--   ( 税务)插入税务通知抄送数据 -->
+    <insert id="insertSwNoticeReceiver" parameterType="com.tl.bjts.swgl.glfw.model.domain.notice.FgNoticeSwReceiver">
+        insert into tl_admin.fg_notice_sw_receiver(noticeid,objval)
+            values(#{noticeid,jdbcType=BIGINT},#{objval,jdbcType=VARCHAR})
+    </insert>
+
+    <!--   ( 税务)根据通知id 删除抄送表数据 -->
+    <delete id="deleteSwNoticeReceiverByNoticeid" parameterType="Long">
+        delete from tl_admin.fg_notice_sw_receiver
+        where noticeid = #{noticeid,jdbcType=BIGINT}
+    </delete>
+
+    <!--   ( 税务)根据通知id 删除附件表数据 -->
+    <delete id="deleteSwNoticeAttachByNoticeid" parameterType="Long">
+        delete from tl_admin.fg_notice_sw_attach
+        where noticeid = #{noticeid,jdbcType=BIGINT}
+    </delete>
+
+    <!--   ( 税务)根据附件id删除附件信息 -->
+    <delete id="deleteSwNoticeAttachById" parameterType="Long">
+        delete from tl_admin.fg_notice_sw_attach
+        where id = #{fileid,jdbcType=BIGINT}
+    </delete>
+
+    <!-- ( 税务) 税务通知-更具id 更新qybj和发布信息 -->
+    <update id="updateSwNoticeMainQybjById" parameterType="map">
+        update tl_admin.fg_notice_sw_main
+        set qybj = #{qybj,jdbcType=VARCHAR},
+        <if test='qybj == "1"  '>
+            release_time = sysdate,
+            release_czydm = #{release_czydm,jdbcType=VARCHAR},
+            release_user = #{release_user,jdbcType=VARCHAR},
+            release_swjgdm = #{release_swjgdm,jdbcType=VARCHAR}
+        </if>
+        <if test='qybj == "2"  '>
+            cx_time = sysdate
+        </if>
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+
+    <!--   （企业)企业历史通知查询（一级查询） -->
+    <select id="queryQylstzFirst" parameterType="com.tl.bjts.swgl.glfw.model.dto.notice.NoticeListDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.notice.NoticeListVO">
+        select main.* from(
+            select pt.id,rownum as xh,pt.title,pt.objval,pt.notitype,pt.release_time,pt.valid_time,pt.exist_upfile,pt.release_user,swjg.swjg_jc as release_swjgmc,pt.bz,
+            (case when (select count(0)  from  fg_notice_qy_receiver a where pt.id = a.noticeid) > 0 then '1' else '0' end) as cs_flag
+            from fg_notice_qy_main pt inner join dm_swjg swjg on (pt.release_swjgdm = swjg.swjg_dm)
+            <where>
+                <if test="release_swjgdm != null and release_swjgdm!=''  ">
+                    and pt.release_swjgdm  like #{release_swjgdm} ||'%'
+                </if>
+                <if test="notitype != null and notitype!=''  ">
+                    and pt.notitype = #{notitype}
+                </if>
+                <if test="qybj != null and qybj!=''  ">
+                    and pt.qybj  = #{qybj}
+                </if>
+                <if test='notitype =="1" and objval != null and objval!="" '>
+                    and
+                    (
+                    (
+                    <!-- 例如通知对象为13301000000（杭州市），用户输入13301060000（西湖区），此时符合查询
+                      #{objval}：源头为13301010000，
+                      pt.objval:13301000000, replace函数的作用是替换13301000000为13301
+                      instr函数的作用,例如instr(13301010000,13301)，判断13301在13301010000中存在，结果>0
+                      -->
+                    instr(pt.objval,replace(#{objval},'00','')) >0
+                    )
+                    or  exists
+                    (
+                    select 1 from fg_notice_qy_receiver b where pt.id = b.noticeid and
+                    (
+                    instr(b.objval,replace(#{objval},'00','')) >0
+                    )
+                    )
+                    )
+                </if>
+                <if test=' notitype=="2"  and (objval != null and objval!="")  '>
+                    and (
+                    pt.objval = #{objval}
+                    or exists(
+                    select 1 from fg_notice_qy_receiver c where pt.id = c.noticeid
+                    and pt.objval = #{objval}
+                    )
+                    )
+                </if>
+                <if test='(notitype == null or notitype =="")  and (objval != null and objval!="")   '>
+                    and (
+                    (
+                    (
+                    ( instr(pt.objval,replace(#{objval},'00','')) >0)
+                    )
+                    or exists
+                    (select 1
+                    from fg_notice_qy_receiver b
+                    where pt.id = b.noticeid
+                    and   instr(b.objval,replace(#{objval},'00','')) >0
+                    )
+                    )
+                    or
+                    (
+                    pt.objval = #{objval}
+                    or exists
+                    (select 1
+                    from fg_notice_qy_receiver c
+                    where pt.id = c.noticeid
+                    and pt.objval = #{objval}
+                    )
+                    )
+                    )
+                </if>
+
+                <if test="title != null and title!=''  ">
+                    and pt.title like '%' || #{title} || '%'
+                </if>
+
+                 <if test='sfdq =="Y" '>
+                    and pt.valid_time &lt; sysdate
+                </if>
+                <if test='sfdq =="N" '>
+                    and (pt.valid_time &gt;= sysdate or pt.valid_time is null)
+                </if>
+                <if test="exist_upfile != null and exist_upfile!=''  ">
+                    and pt.exist_upfile = #{exist_upfile}
+                </if>
+                <if test="release_user != null and release_user!=''  ">
+                    and pt.release_user like '%' || #{release_user} || '%'
+                </if>
+                <if test="release_timeq != null and release_timeq!=''">
+                    and pt.release_time >= to_date(#{release_timeq},'yyyy-MM-dd')
+                </if>
+                <if test="release_timez != null and release_timez!=''">
+                    and to_date(#{release_timez},'yyyy-MM-dd') + 1 >= pt.release_time
+                </if>
+                <if test="bz != null and bz!=''  ">
+                    and pt.bz like '%' || #{bz} || '%'
+                </if>
+            </where>
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql==''  ">
+            order by main.id
+        </if>
+    </select>
+
+    <!--  （企业)根据通知id查询企业通知主表数据  -->
+    <select id="queryNoticeQyMainByPrimary" parameterType="com.tl.bjts.swgl.glfw.model.dto.notice.NoticeViewDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.notice.NoticeMainVO">
+        select notitype,valid_time,pt.objval,(swjg.swjg_dm || '  ' || swjg.swjg_jc) as objvalMc,title,content,bz
+        from tl_admin.fg_notice_qy_main pt inner join tl_admin.dm_swjg swjg on (pt.objval = swjg.swjg_dm)
+        where id = #{noticeid}
+        union
+        select notitype,valid_time,pt.objval,(djxx.nsrsbh || '  ' || djxx.nsrmc) as objvalMc,title,content,bz
+        from tl_admin.fg_notice_qy_main pt inner join tl_bjts.gs_dj_cktmsdab djxx on (pt.objval = djxx.nsrsbh or pt.objval = djxx.shxyno)
+        where id =  #{noticeid}
+    </select>
+
+    <!--  （企业)根据通知id查询企业通知抄送数据  -->
+    <select id="queryNoticeQyCsxxByNoticeid" parameterType="com.tl.bjts.swgl.glfw.model.dto.notice.NoticeViewDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.notice.NoticeCxxxVO">
+        select pt.noticeid,pt.objval,(swjg.swjg_dm || '  ' || swjg.swjg_jc) as objvalMc
+        from tl_admin.fg_notice_qy_receiver pt inner join tl_admin.dm_swjg swjg on (pt.objval = swjg.swjg_dm)
+        where pt.noticeid = #{noticeid}
+        union
+        select  pt.noticeid,pt.objval,(djxx.nsrsbh || '  ' || djxx.nsrmc) as objvalMc
+        from tl_admin.fg_notice_qy_receiver pt inner join tl_bjts.gs_dj_cktmsdab djxx on (pt.objval = djxx.nsrsbh or pt.objval = djxx.shxyno)
+        where pt.noticeid =  #{noticeid}
+    </select>
+
+    <!--  （企业)根据通知id查询企业通知的附件信息  -->
+    <select id="queryNoticeQyAttachByNoticeid" parameterType="com.tl.bjts.swgl.glfw.model.dto.notice.NoticeViewDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.notice.NoticeAttachVO">
+        select pt.id,pt.filename,pt.filesize,pt.filetype,pt.content,pt.crtime
+        from tl_admin.fg_notice_qy_attach pt
+        where pt.noticeid = #{noticeid}
+    </select>
+
+    <!--  （企业)根据附件id查询企业通知的附件信息  -->
+    <select id="queryNoticeQyAttachById" parameterType="Long" resultType="com.tl.bjts.swgl.glfw.model.domain.notice.FgNoticeQyAttach">
+        select pt.id,pt.noticeid,pt.filename,pt.filesize,pt.filetype,pt.content,pt.crtime
+        from tl_admin.fg_notice_qy_attach pt
+        where pt.id = #{id}
+    </select>
+
+    <!--  (企业)插入企业通知的附件信息  -->
+    <insert id="insertQyAttach" parameterType="com.tl.bjts.swgl.glfw.model.domain.notice.FgNoticeQyAttach">
+        insert into tl_admin.fg_notice_qy_attach(id,noticeid,filename,filesize,filetype,content,crtime)
+        values(#{id,jdbcType=BIGINT},#{noticeid,jdbcType=BIGINT},#{filename,jdbcType=VARCHAR},#{filesize,jdbcType=BIGINT},#{filetype,jdbcType=VARCHAR},
+        #{content,jdbcType=BLOB},#{crtime,jdbcType=TIMESTAMP})
+    </insert>
+
+    <!-- （企业） 根据通知主键更新附件标志  -->
+    <update id="updateQyExistUpfileById">
+        update tl_admin.fg_notice_qy_main
+        set exist_upfile = #{exist_upfile,jdbcType=VARCHAR}
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <!-- （企业） 插入企业通知主表数据 -->
+    <insert id="insertQyNoticeMain" parameterType="com.tl.bjts.swgl.glfw.model.domain.notice.FgNoticeQyMain">
+        insert into tl_admin.fg_notice_qy_main(id,title,content,release_user,release_czydm,
+        release_swjgdm, release_time,valid_time,qybj,
+        bz,cx_time,exist_upfile,notitype,objval)
+        values(#{id,jdbcType=BIGINT},#{title,jdbcType=VARCHAR},#{content,jdbcType=VARCHAR},#{releaseUser,jdbcType=VARCHAR},#{releaseCzydm,jdbcType=VARCHAR},
+        #{releaseSwjgdm,jdbcType=VARCHAR},#{releaseTime,jdbcType=TIMESTAMP},#{validTime,jdbcType=TIMESTAMP}, #{qybj,jdbcType=VARCHAR},
+        #{bz,jdbcType=VARCHAR}, #{cxTime,jdbcType=TIMESTAMP}, #{existUpfile,jdbcType=VARCHAR}, #{notitype,jdbcType=VARCHAR}, #{objval,jdbcType=VARCHAR})
+    </insert>
+
+    <!-- （企业） 更新企业通知主表数据 -->
+    <update id="updateQyNoticeMain" parameterType="com.tl.bjts.swgl.glfw.model.domain.notice.FgNoticeQyMain">
+        update tl_admin.fg_notice_qy_main
+        set title = #{title,jdbcType=VARCHAR},
+        content = #{content,jdbcType=VARCHAR},
+        release_czydm = #{releaseCzydm,jdbcType=VARCHAR},
+        release_user = #{releaseUser,jdbcType=VARCHAR},
+        release_swjgdm = #{releaseSwjgdm,jdbcType=VARCHAR},
+        release_time = #{releaseTime,jdbcType=TIMESTAMP},
+        valid_time = #{validTime,jdbcType=TIMESTAMP},
+        bz = #{bz,jdbcType=VARCHAR},
+        notitype = #{notitype,jdbcType=VARCHAR},
+        objval = #{objval,jdbcType=VARCHAR}
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <!--   ( 企业)插入企业通知抄送数据 -->
+    <insert id="insertQyNoticeReceiver" parameterType="com.tl.bjts.swgl.glfw.model.domain.notice.FgNoticeQyReceiver">
+        insert into tl_admin.fg_notice_qy_receiver(noticeid,objval)
+        values(#{noticeid,jdbcType=BIGINT},#{objval,jdbcType=VARCHAR})
+    </insert>
+
+    <!--  （企业）根据通知id 删除抄送表数据 -->
+    <delete id="deleteQyNoticeReceiverByNoticeid" parameterType="Long">
+        delete from tl_admin.fg_notice_qy_receiver
+        where noticeid = #{noticeid,jdbcType=BIGINT}
+    </delete>
+
+    <!--  （企业）根据通知id 删除附件表数据 -->
+    <delete id="deleteQyNoticeAttachByNoticeid" parameterType="Long">
+        delete from tl_admin.fg_notice_qy_attach
+        where noticeid = #{noticeid,jdbcType=BIGINT}
+    </delete>
+
+    <!-- （企业） 根据附件id删除附件信息 -->
+    <delete id="deleteQyNoticeAttachById" parameterType="Long">
+        delete from tl_admin.fg_notice_qy_attach
+        where id = #{fileid,jdbcType=BIGINT}
+    </delete>
+
+    <!--  （企业）通知-根据id 更新qybj为撤销 -->
+    <update id="updateQyNoticeMainQybjById" parameterType="map">
+        update tl_admin.fg_notice_qy_main
+        set qybj = #{qybj,jdbcType=VARCHAR},
+        <if test='qybj == "1"  '>
+            release_time = sysdate,
+            release_czydm = #{release_czydm,jdbcType=VARCHAR},
+            release_user = #{release_user,jdbcType=VARCHAR},
+            release_swjgdm = #{release_swjgdm,jdbcType=VARCHAR}
+        </if>
+        <if test='qybj == "2"  '>
+            cx_time = sysdate
+        </if>
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <!-- (企业)根据主键修改通知转换表的发布信息  -->
+    <update id="updateQySync2YunRelease" parameterType="map">
+         update tl_admin.fg_notice_qy_sync2yun
+         set release_time = sysdate，
+             release_user = #{release_user,jdbcType=VARCHAR},
+             release_swjg = #{release_swjg,jdbcType=VARCHAR}
+         where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <!--  通知提醒-前台未读通知 -->
+    <select id="tztxWdtz" resultType="com.tl.bjts.swgl.glfw.model.vo.notice.receipt.NoticeReceiptWdListVO">
+        select pt.id, pt.title,pt.valid_time
+        from fg_notice_sw_main pt
+        where (pt.objval = #{czrydm} or exists
+        (select 1
+        from fg_notice_qy_receiver a
+        where pt.id = a.noticeid
+        and a.objval = #{czrydm}))
+        and pt.qybj = '1'
+        and (pt.valid_time &gt;= sysdate or pt.valid_time is null)
+        and not exists (select 1
+        from fg_notice_sw_receipt b
+        where pt.id = b.noticeid
+        and b.nsrsbh = #{czrydm})
+        union
+        select pt.id, pt.title,pt.valid_time
+        from fg_notice_sw_main pt
+        where (instr(#{swjgdm}, replace(pt.objval, '00', '')) > 0 or exists
+        (select 1
+        from fg_notice_qy_receiver c
+        where pt.id = c.noticeid
+        and instr(#{swjgdm}, replace(pt.objval, '00', '')) > 0))
+        and pt.qybj = '1'
+        and (pt.valid_time &gt;= sysdate or pt.valid_time is null)
+        and not exists (select 1
+        from fg_notice_sw_receipt b
+        where pt.id = b.noticeid
+        and b.nsrsbh = #{czrydm})
+    </select>
+
+    <!-- 通知提醒（一级查询）  -->
+    <select id="tztxcxFirst" parameterType="com.tl.bjts.swgl.glfw.model.dto.notice.receipt.NoticeReceiptListDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.notice.receipt.NoticeReceiptListVO">
+        select main.* from(
+            select pt.id,rownum as xh,pt.title,pt.content,pt.release_time,pt.exist_upfile,pt.release_user,swjg.swjg_dm as release_swjgmc,pt.bz
+            from tl_admin.fg_notice_sw_main pt inner join tl_admin.dm_swjg swjg on (pt.release_swjgdm = swjg.swjg_dm)
+            where (pt.objval = #{czrydm} or exists (select 1 from fg_notice_qy_receiver a where pt.id = a.noticeid and a.objval = #{czrydm}))
+            and pt.qybj = '1' and (pt.valid_time &gt;= sysdate or pt.valid_time is null)
+            <if test='read== "Y" '>
+                and  exists(select 1 from fg_notice_sw_receipt b where pt.id = b.noticeid and b.nsrsbh = #{czrydm})
+            </if>
+            <if test='read== "N" '>
+                and not exists(select 1 from fg_notice_sw_receipt b where pt.id = b.noticeid and b.nsrsbh = #{czrydm})
+            </if>
+            <if test="title != null and title!=''  ">
+                and pt.title like '%' ||  #{title} || '%'
+            </if>
+            union
+            select pt.id,rownum as xh,pt.title,pt.content,pt.release_time,pt.exist_upfile,pt.release_user,swjg.swjg_dm as release_swjgmc,pt.bz
+            from tl_admin.fg_notice_sw_main pt inner join tl_admin.dm_swjg swjg on (pt.release_swjgdm = swjg.swjg_dm)
+            where (instr(#{swjgdm},replace(pt.objval,'00','')) >0  or exists (select 1 from fg_notice_qy_receiver c where pt.id = c.noticeid and
+            instr(#{swjgdm},replace(pt.objval,'00','')) >0
+            ) ) and  pt.qybj = '1' and (pt.valid_time &gt;= sysdate or pt.valid_time is null)
+            <if test='read== "Y" '>
+                and  exists(select 1 from fg_notice_sw_receipt b where pt.id = b.noticeid and b.nsrsbh = #{czrydm})
+            </if>
+            <if test='read== "N" '>
+                and not exists(select 1 from fg_notice_sw_receipt b where pt.id = b.noticeid and b.nsrsbh = #{czrydm})
+            </if>
+            <if test="title != null and title!=''  ">
+                and pt.title like '%' ||  #{title} || '%'
+            </if>
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+    </select>
+
+    <!--  （通知提醒）根据通知id查询主表数据  -->
+    <select id="queryNoticeSwMainByPrimary4Receipt" parameterType="com.tl.bjts.swgl.glfw.model.dto.notice.NoticeViewDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.notice.receipt.NoticeReceiptMainVO">
+        select pt.id,pt.title,pt.release_time,pt.release_user,swjg.swjg_dm as release_swjgmc,pt.content
+        from tl_admin.fg_notice_sw_main pt inner join tl_admin.dm_swjg swjg on (pt.release_swjgdm = swjg.swjg_dm)
+        where id = #{noticeid}
+    </select>
+
+    <!--  根据主键查找税务通知回执表是否存在记录 -->
+    <select id="queryNoticeSwReceiptByPrimary" resultType="Integer">
+        select count(1) count
+        from tl_admin.fg_notice_sw_receipt
+        where noticeid = #{noticeid,jdbcType=BIGINT} and nsrsbh = #{czrydm,jdbcType=VARCHAR}
+    </select>
+
+    <!--  通知提醒-写入回执表  -->
+    <insert id="insertSwReceipt" parameterType="com.tl.bjts.swgl.glfw.model.domain.notice.FgNoticeSwReceipt">
+        insert into tl_admin.fg_notice_sw_receipt(noticeid,nsrsbh,receipt_time)
+             values(#{noticeid,jdbcType=BIGINT},#{nsrsbh,jdbcType=VARCHAR},#{receiptTime,jdbcType=TIMESTAMP})
+    </insert>
+
+    <!--  (企业）写入通知转换表  -->
+    <insert id="insertNoticeQySync2Yun" parameterType="com.tl.bjts.swgl.glfw.model.domain.notice.FgNoticeQySync2Yun">
+        insert into tl_admin.fg_notice_qy_sync2yun(id,title,content,release_user,
+                      release_swjg,release_time,valid_time,
+                      swjgdm_set,nsrdzdah_set,bz,qybj)
+                  values(#{id,jdbcType=BIGINT},#{title,jdbcType=VARCHAR},#{content,jdbcType=VARCHAR},#{releaseUser,jdbcType=VARCHAR},
+                  #{releaseSwjg,jdbcType=VARCHAR}, #{releaseTime,jdbcType=TIMESTAMP} ,#{validTime,jdbcType=TIMESTAMP},
+                   #{swjgdmSet,jdbcType=VARCHAR}, #{nsrdzdahSet,jdbcType=VARCHAR}, #{bz,jdbcType=VARCHAR}, #{qybj,jdbcType=VARCHAR})
+    </insert>
+
+    <!--  (企业）更新通知转换表  -->
+    <update id="updateNoticeQySync2Yun" parameterType="com.tl.bjts.swgl.glfw.model.domain.notice.FgNoticeQySync2Yun">
+        update tl_admin.fg_notice_qy_sync2yun
+        set title = #{title,jdbcType=VARCHAR},
+            content = #{content,jdbcType=VARCHAR},
+            release_user = #{releaseUser,jdbcType=VARCHAR},
+            release_swjg = #{releaseSwjg,jdbcType=VARCHAR},
+            release_time = #{releaseTime,jdbcType=TIMESTAMP},
+            valid_time = #{validTime,jdbcType=TIMESTAMP},
+            swjgdm_set =  #{swjgdmSet,jdbcType=VARCHAR},
+            nsrdzdah_set = #{nsrdzdahSet,jdbcType=VARCHAR},
+            bz = #{bz,jdbcType=VARCHAR},
+            qybj = #{qybj,jdbcType=VARCHAR}
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+</mapper>

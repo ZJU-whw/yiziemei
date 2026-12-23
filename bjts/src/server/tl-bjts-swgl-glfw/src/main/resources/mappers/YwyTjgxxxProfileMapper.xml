@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.YwyTjgxxxProfileMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.shfhfz.YwyTjgxxxProfile" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ZJHM" property="zjhm" jdbcType="VARCHAR" />
+    <result column="SJQYHS" property="sjqyhs" jdbcType="DECIMAL" />
+    <result column="TJSJ" property="tjsj" jdbcType="TIMESTAMP" />
+  </resultMap>
+</mapper>

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.TsgzDataModelMapper">
+    <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.cxfw.model.domain.TsgzDataModel">
+        <!--
+          WARNING - @mbg.generated
+        -->
+        <result column="SWJG_DM" property="swjgDm" jdbcType="VARCHAR"/>
+        <result column="AREA" property="area" jdbcType="CHAR"/>
+        <result column="SCREEN_LEVEL" property="screenLevel" jdbcType="CHAR"/>
+        <result column="TABLE_SEQ" property="tableSeq" jdbcType="INTEGER"/>
+        <result column="UPTIME" property="uptime" jdbcType="TIMESTAMP"/>
+        <result column="REMARK" property="remark" jdbcType="VARCHAR"/>
+        <result column="CONTENT" property="content" jdbcType="CLOB"/>
+    </resultMap>
+
+    <update id="saveData" parameterType="com.tl.bjts.swgl.cxfw.model.domain.TsgzDataModel">
+        MERGE INTO TL_TSSH.TSGZ_DATA A
+            USING (SELECT #{swjgDm}      AS SWJG_DM,
+                          #{area}        AS AREA,
+                          #{screenLevel} AS SCREEN_LEVEL,
+                          #{tableSeq}    AS TABLE_SEQ
+                   FROM DUAL) B
+            ON (A.SWJG_DM = B.SWJG_DM AND A.AREA = B.AREA
+                AND A.SCREEN_LEVEL = B.SCREEN_LEVEL AND A.TABLE_SEQ = B.TABLE_SEQ)
+            WHEN NOT MATCHED THEN
+                INSERT (SWJG_DM, AREA, SCREEN_LEVEL, TABLE_SEQ, CONTENT, UPTIME, REMARK)
+                    VALUES (#{swjgDm,jdbcType=VARCHAR}, #{area,jdbcType=CHAR},
+                            #{screenLevel,jdbcType=CHAR}, #{tableSeq,jdbcType=INTEGER},
+                            #{content,jdbcType=CLOB}, #{uptime,jdbcType=TIMESTAMP},
+                            #{remark,jdbcType=VARCHAR})
+            WHEN MATCHED THEN
+                UPDATE SET CONTENT = #{content,jdbcType=CLOB} ,UPTIME = #{uptime,jdbcType=TIMESTAMP}
+    </update>
+
+    <select id="existData" parameterType="com.tl.bjts.swgl.cxfw.model.domain.TsgzDataModel"
+            resultType="com.tl.bjts.swgl.cxfw.model.domain.TsgzDataModel">
+        SELECT SWJG_DM,AREA,SCREEN_LEVEL,TABLE_SEQ,UPTIME,REMARK
+        FROM TL_TSSH.TSGZ_DATA
+        WHERE SWJG_DM = #{swjgDm,jdbcType=VARCHAR}
+          AND AREA = #{area,jdbcType=CHAR}
+          AND SCREEN_LEVEL = #{screenLevel,jdbcType=CHAR}
+          AND TABLE_SEQ = #{tableSeq,jdbcType=INTEGER}
+    </select>
+    <select id="getQyckSbList" resultType="com.tl.bjts.swgl.cxfw.model.vo.tsgz.TsgzSecAQyckSbVO">
+        <![CDATA[
+        SELECT *
+        FROM (
+         SELECT ROWNUM AS pm,
+                T.TSSWJG_DM_1 AS tsswjgDm1,
+                T.NSRSBH,
+                T.NSRMC,
+                T.RMBLAJ_ALL AS rmblajAll,
+                T.RMBLAJ_TSL AS rmblajTsl,
+                T.RMBLAJ_TSSB AS rmblajTssb,
+                T.SBL_TSSB AS sblTssb,
+                T.ZZSMSXSE,
+                T.SBL_ZZS AS sblZzs
+         FROM (
+                  SELECT T.TSSWJG_DM_1,
+                         T.NSRSBH,
+                         T.NSRMC,
+                         T.RMBLAJ_ALL,
+                         T.RMBLAJ_TSL,
+                         T.RMBLAJ_TSSB,
+                         T.SBL_TSSB,
+                         T.ZZSMSXSE,
+                         T.SBL_ZZS
+                  FROM ZJ_BJTS.TSGZ_DATA_FQYCKJSBTJ T
+                  WHERE T.TSSWJG_DM_1 LIKE #{qxdm} || '%'
+                  ORDER BY T.RMBLAJ_ALL DESC
+              ) T
+         WHERE ROWNUM <= #{pm}
+        )
+        ORDER BY pm
+        ]]>
+    </select>
+
+    <select id="getDispsxMapBySwjgDms" resultType="com.tl.bjts.swgl.cxfw.model.vo.tsgz.SwjgDispsxVO">
+        SELECT SWJG_DM AS swjgDm, DISPSX AS dispsx
+        FROM TL_ADMIN.DM_SWJG
+        WHERE QYBZ='Y' AND TSJG_BZ='1' AND SWJG_DM LIKE #{qxdm}||'%'
+    </select>
+
+    <insert id="insertData" parameterType="com.tl.bjts.swgl.cxfw.model.domain.TsgzDataModel">
+        INSERT INTO TL_TSSH.TSGZ_DATA
+            (SWJG_DM, AREA, SCREEN_LEVEL, TABLE_SEQ, CONTENT, UPTIME, REMARK)
+                    VALUES (#{swjgDm,jdbcType=VARCHAR}, #{area,jdbcType=CHAR},
+        #{screenLevel,jdbcType=CHAR}, #{tableSeq,jdbcType=INTEGER},
+        #{content,jdbcType=CLOB}, #{uptime,jdbcType=TIMESTAMP},
+        #{remark,jdbcType=VARCHAR})
+    </insert>
+
+    <update id="updateData" parameterType="com.tl.bjts.swgl.cxfw.model.domain.TsgzDataModel">
+        UPDATE TL_TSSH.TSGZ_DATA SET CONTENT = #{content,jdbcType=CLOB},
+                                     UPTIME = #{uptime,jdbcType=TIMESTAMP}
+        WHERE SWJG_DM = #{swjgDm,jdbcType=VARCHAR}
+          AND AREA = #{area,jdbcType=CHAR}
+          AND SCREEN_LEVEL = #{screenLevel,jdbcType=CHAR}
+          AND TABLE_SEQ = #{tableSeq,jdbcType=INTEGER}
+    </update>
+</mapper>

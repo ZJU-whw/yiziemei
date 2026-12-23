@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.InterfaceSendLogModelMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.cxfw.model.domain.InterfaceSendLogModel">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="BIZCODE" jdbcType="VARCHAR" property="bizcode" />
+    <result column="APPID" jdbcType="VARCHAR" property="appid" />
+    <result column="BIZID" jdbcType="VARCHAR" property="bizid" />
+    <result column="TIMESTAMP" jdbcType="VARCHAR" property="timestamp" />
+    <result column="SIGN" jdbcType="VARCHAR" property="sign" />
+    <result column="REQTIME" jdbcType="DATE" property="reqtime" />
+    <result column="RSPTIME" jdbcType="DATE" property="rsptime" />
+    <result column="CLBZ" jdbcType="CHAR" property="clbz" />
+    <result column="CLIENT_IP" jdbcType="VARCHAR" property="clientIp" />
+  </resultMap>
+
+</mapper>

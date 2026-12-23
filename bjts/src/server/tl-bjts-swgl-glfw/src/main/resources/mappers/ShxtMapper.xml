@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.ShxtMapper">
+
+    <resultMap id="queryFgCktsfnMap" type="com.tl.bjts.swgl.glfw.model.domain.FgCktsfnTssh" >
+        <!--
+          WARNING - @mbg.generated
+        -->
+        <id column="PZXH_CKTS" property="pzxhCkts" jdbcType="VARCHAR" />
+        <id column="ZSXM_DM" property="zsxmDm" jdbcType="VARCHAR" />
+        <id column="SJLY" property="sjly" jdbcType="CHAR" />
+        <result column="YT_AMT" property="ytAmt" jdbcType="DECIMAL" />
+        <result column="SB_YM" property="sbYm" jdbcType="VARCHAR" />
+        <result column="SB_PC" property="sbPc" jdbcType="VARCHAR" />
+        <result column="QYHGDM" property="qyhgdm" jdbcType="VARCHAR" />
+        <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR" />
+        <result column="NSRMC" property="nsrmc" jdbcType="VARCHAR" />
+        <result column="YZHYY_CODE" property="yzhyyCode" jdbcType="VARCHAR" />
+        <result column="YZH_REASON" property="yzhReason" jdbcType="VARCHAR" />
+        <result column="NOTE" property="note" jdbcType="VARCHAR" />
+        <result column="XYZ_FLAG" property="xyzFlag" jdbcType="CHAR" />
+        <result column="XYZ_DATE" property="xyzDate" jdbcType="TIMESTAMP" />
+        <result column="XH_FLAG" property="xhFlag" jdbcType="CHAR" />
+        <result column="XH_DATE" property="xhDate" jdbcType="TIMESTAMP" />
+        <result column="SWJG_DM" property="swjgDm" jdbcType="VARCHAR" />
+        <result column="UUID" property="uuid" jdbcType="VARCHAR" />
+        <result column="OP_DATE" property="opDate" jdbcType="TIMESTAMP" />
+        <result column="SJTB_DATE" property="sjtbDate" jdbcType="TIMESTAMP" />
+        <result column="DZJG" property="dzjg" jdbcType="CHAR" />
+    </resultMap>
+
+
+    <select id="queryFgCktsfn" resultMap="queryFgCktsfnMap" >
+        select A.YZSPZ_NO||A.NO as PZXH_CKTS,
+            '10101' as ZSXM_DM, '1' AS SJLY,
+            YT_ZZS_AMT as YT_AMT,
+            SB_YM,SB_PC,CPCODE AS QYHGDM,NSRDJ_NO AS NSRSBH,CPNAME AS NSRMC,
+            YZHYY_CODE,YZH_REASON,NOTE,
+            XYZ_FLAG,XYZ_DATE,XH_FLAG,XH_DATE,zb_swcode AS SWJG_DM,UUID,
+            A.OP_DATE, sysdate as SJTB_DATE,'' as DZJG
+        from TSSH.TSTHS_FN A
+        where YT_ZZS_AMT>0
+        union
+        select A.YZSPZ_NO||A.NO as PZXH_CKTS,
+            '10102' as ZSXM_DM, '1' AS SJLY,
+            YT_XFS_AMT as YT_AMT,
+            SB_YM,SB_PC,CPCODE AS QYHGDM,NSRDJ_NO AS NSRSBH,CPNAME AS NSRMC,
+            YZHYY_CODE,YZH_REASON,NOTE,
+            XYZ_FLAG,XYZ_DATE,XH_FLAG,XH_DATE,zb_swcode AS SWJG_DM,UUID,
+            A.OP_DATE, sysdate as SJTB_DATE,'' as DZJG
+        from TSSH.TSTHS_FN A
+        where YT_XFS_AMT>0
+        union
+            select A.NO as PZXH_CKTS,
+            (case when A.SZ='C'then '10102' else '10101' end) as ZSXM_DM, '2' AS SJLY,
+            ABS(SE) as YT_AMT,
+            A.SS_YM AS SB_YM,'' AS SB_PC,
+            C.Qydm AS QYHGDM,C.NSRDJ_NO AS NSRSBH,C.NAME AS NSRMC,
+            A.TBYYCODE AS YZHYY_CODE,B.REASON AS YZH_REASON,'' AS NOTE,
+            CTAIS_FLAG AS XYZ_FLAG,CTAIS_DATE AS XYZ_DATE,
+            TK_FLAG AS XH_FLAG,TK_DATE AS XH_DATE,
+            A.ssswcode AS SWJG_DM,A.UUID,
+            A.OP_DATE,sysdate as SJTB_DATE,'' as DZJG
+        from TSSH.TSTHS A
+        LEFT JOIN TSSH.TBYYCODE B ON B.Code=A.TBYYCODE
+        LEFT JOIN TSSH.GC_CPCODE_JCXX C ON C.CPCODE=A.CPCODE AND C.SWCODE=A.SWCODE
+        where A.SE&lt;0
+    </select>
+
+    <!--  根据cpcode查询企业类型 -->
+    <select id="getQylxByCpcode" parameterType="string" resultType="string">
+        select qylx
+        from tssh.gc_cpcode_jcxx
+        where cpcode = #{cpcode}
+    </select>
+    
+    <!--  根据cpcode查询企业备案状态 -->
+    <select id="getBaztByCpcode" parameterType="string" resultType="string">
+        select zx_flag
+        from tssh.cpcode
+        where code = #{cpcode}
+    </select>
+
+    <!--  根据cpcode查询分类管理等级(注意sysdate，需求中为评定日期) -->
+    <select id="getFlglcdByCpcode" parameterType="string" resultType="string">
+        select kz_info
+        from tssh.gc_cpcode_kz
+        where cpcode = #{cpcode} and  kzlx='FLGLCD' and flag='1'
+        and sysdate between st_date and end_date and rownum = 1
+    </select>
+
+    <!--  根据cpcode查询自首笔申报出口退（免）税之日起至评定时未满12个月 -->
+    <select id="getScsbzjljysByCpcode" parameterType="String" resultType="java.lang.Integer">
+        select (case
+             when first_sb_ym != ' ' then
+              round(months_between(sysdate,
+                                   to_date(trim(first_sb_ym),
+                                           'yyyymm')))
+             else
+              0
+           end) as monthnum
+          from tssh.gc_first_sbym
+         where cpcode = #{cpcode}
+    </select>
+
+
+    <!--  根据cpcode查询上年度出口退税额(退库数) -->
+    <select id="getSeTksByCpcode" parameterType="map" resultType="java.math.BigDecimal">
+        select nvl(sum(se),0) as se
+        from tssh.tsths
+        where cpcode = #{cpcode} and to_char(rq,'yyyy') = #{ssyear} and tk_flag='2'
+    </select>
+
+    <!--  根据cpcode查询上年度出口退税额（返纳数） -->
+    <select id="getSeFnsByCpcode" parameterType="map" resultType="java.math.BigDecimal">
+       select nvl(sum(yt_zzs_amt + yt_xfs_amt),0) as  se
+       from tssh.tsths_fn
+       where cpcode = #{cpcode} and to_char(op_date,'yyyy')= #{ssyear}  and xh_flag='R'
+
+    </select>
+
+    <!--  获取单证明细数据 -->
+    <select id="getCancelDzmxData" parameterType="string" resultType="com.tl.bjts.swgl.glfw.model.vo.cdgl.CdDzmxShxtVO">
+        select sb_no as sbno,'1' as pzlx,bgd_no as pzhm,zh_flag,by_flag,ts_amt as tse,cmcode as spdm,cmname as spmc,cmunit as jldw,qnt as sl,0 as jsje
+        from tssh.gc_sb_tssb_sc_del
+        where lcslid = #{lcslid}
+        union
+        select sb_no as sbno,(case when dlzm_no != ' ' then '4' else '1'  end) as pzlx,(case when dlzm_no != ' ' then dlzm_no else bgd_no  end) as pzhm,
+        zh_flag,by_flag,(zzs_ts_amt + xfs_ts_amt) as tse,cmcode as spdm,cmname as spmc,cmunit as jldw,qnt as sl,ckjh_amt as jsje
+        from tssh.gc_sb_mts_tssb_del
+        where lcslid = #{lcslid}
+        union
+        select sb_no as sbno,'2' as pzlx,zyfp_no as pzhm,zh_flag,by_flag,ts_amt as tse,cmcode as spdm,cmname as spmc,cmunit as jldw,qnt as sl,amt as jsje
+        from tssh.gc_sb_mts_tsjh_del
+        where lcslid = #{lcslid}
+    </select>
+
+    <!--  税务机关代码取本机关的某岗位的全部有效人员列表 -->
+    <select id="queryCzryFromShxt" parameterType="map" resultType="com.tl.bjts.swgl.glfw.model.vo.shfhfz.sjtsgwry.CzryxxVO">
+        <![CDATA[
+            select u.user_id,u.fullname as czry_mc
+            from tssh.passwd u,tssh.purview p
+            where u.swcode = #{swjg_dm} and u.user_id=p.user_id and p.gid_1= #{tsshdm} and u.usrstate <> 'D'
+         ]]>
+    </select>
+
+    <!--  根据操作员代码和岗位代码查询信息 -->
+    <select id="queryFromShxtByUserId" parameterType="map" resultType="hashmap">
+        <![CDATA[
+            select nvl(A.usrstate,'') as usrstate,swcode
+            from tssh.passwd A,tssh.purview B
+            where A.user_id=#{user_id}
+            and A.user_id=B.user_id
+            and B.GID_1=#{shgwdm4tssh}
+         ]]>
+    </select>
+
+    <!--  根据行业代码查询行业信息  -->
+    <select id="queryHyxxByCode" parameterType="string" resultType="hashmap">
+      select hy_dm AS CODE ,hymc AS sjhy_dm
+      from hx_dm_qg.dm_gy_hy
+      where xYbz='Y' and yxbz='Y'
+            AND  hy_dm =#{code}  and yxbz = 'Y'
+    </select>
+
+    <!--  退税指标测算-获取申报出口额、申报免抵额、申报退税额 -->
+    <select id="getSbckeSbmdeSbtse4Tszbcs" parameterType="map" resultType="hashmap">
+        <![CDATA[
+        select
+             sum(ckxse) as jdtj_sbcke,
+             sum(mde) as jdtj_mde,
+             sum(tse) as jdtj_tse
+        from (select
+                    0 as ckxse,
+                    0 as mde,
+                    sum(S.BYSBTSE) as tse
+                from HX_CKTS.CKTS_SB_MTS_SBHZ_GCB S
+                where DJXH = #{cpcode,jdbcType=VARCHAR}
+                        and LRRQ >= add_months(to_date(#{currentYm,jdbcType=VARCHAR}, 'yyyy-mm-dd'), -1)
+                        and LRRQ < to_date(#{currentYm,jdbcType=VARCHAR}, 'yyyy-mm-dd')
+                union all
+                select
+                    0 as ckxse,
+                    0 as mde,
+                    sum(S.BYSBTSE) as tse
+                from HX_CKTS.CKTS_SB_MTS_SBHZ_JGB S
+                where DJXH = #{cpcode,jdbcType=VARCHAR}
+                        and LRRQ >= add_months(to_date(#{currentYm,jdbcType=VARCHAR}, 'yyyy-mm-dd'), -1)
+                        and LRRQ < to_date(#{currentYm,jdbcType=VARCHAR}, 'yyyy-mm-dd')
+                union all
+                select
+                    sum(S.ckxsemy) as ckxse,
+                    sum(S.mdse) as mde,
+                    sum(S.ytse_1) as tse
+                from HX_CKTS.CKTS_SB_MDT_SBHZ_GCB S
+                where DJXH =  #{cpcode,jdbcType=VARCHAR}
+                        and SSQ = to_char(add_months(to_date(#{currentYm,jdbcType=VARCHAR}, 'yyyy-mm-dd'), -2),'yyyymm')
+                union all
+                select
+                    sum(S.ckxsemy) as ckxse,
+                    sum(S.mdse) as mde,
+                    sum(S.ytse_1) as tse
+                from HX_CKTS.CKTS_SB_MDT_SBHZ_JGB S
+                where DJXH =  #{cpcode,jdbcType=VARCHAR}
+                        and SSQ = to_char(add_months(to_date(#{currentYm,jdbcType=VARCHAR}, 'yyyy-mm-dd'), -2),'yyyymm')
+        ) T
+        ]]>
+    </select>
+
+    <!-- 退税指标测算-获取可申报出口额  -->
+    <select id="getKsbtse4Tszbcs" parameterType="map" resultType="java.math.BigDecimal">
+        <![CDATA[
+        select sum(a.mylaj) as jdtj_ksbcke
+        from hx_ckts.ckts_wbsj_hg_bgd201 A
+        where A.djxh= #{cpcode,jdbcType=VARCHAR}
+             and A.Ckrq_1 >= add_months(to_date(#{currentYm,jdbcType=VARCHAR},'yyyy-mm-dd'), -6)
+             and A.Ckrq_1 < to_date(#{currentYm,jdbcType=VARCHAR},'yyyy-mm-dd')
+             and a.tssbsl + a.tysl + a.dlsbsl = 0
+
+        ]]>
+    </select>
+
+    <!-- 退税指标测算-近六个月内收到的未申报进项发票  -->
+    <select id="getWsbJxfpse4Tszbcs" parameterType="map" resultType="java.math.BigDecimal">
+        <![CDATA[
+         select sum(a.se) as jxfpse
+        from hx_ckts.ckts_wbsj_fp_zzszyfpxx a
+        where djxh = #{cpcode,jdbcType=VARCHAR}
+            and rkrq >= add_months(to_date(#{currentYm,jdbcType=VARCHAR},'yyyy-mm-dd'), -6)
+            and rkrq < to_date(#{currentYm,jdbcType=VARCHAR},'yyyy-mm-dd')
+            and a.sbfpsjsk = 0
+            and a.lslsbfpsjsk = 0
+        ]]>
+    </select>
+
+    <!-- 退税指标测算-上个月已审批的免抵退已退税额  -->
+    <select id="getMdtytse4Tszbcs" parameterType="map" resultType="java.math.BigDecimal">
+        <![CDATA[
+         select sum(a.fszzstse + a.fsxfstse)
+        from hx_ckts.ckts_ty_ywhzb a
+        where djxh = #{cpcode,jdbcType=VARCHAR}
+             and a.ywhzsj >= add_months(to_date(#{currentYm,jdbcType=VARCHAR},'yyyy-mm-dd'), -1)
+             and a.ywhzsj < to_date(#{currentYm,jdbcType=VARCHAR},'yyyy-mm-dd')
+
+        ]]>
+    </select>
+
+</mapper>

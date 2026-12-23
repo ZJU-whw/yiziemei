@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JkglFxZhzbsxYstjModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.shfhfz.JkglFxZhzbsxYstjModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ZID" property="zid" jdbcType="DECIMAL" />
+    <result column="SWJG" property="swjg" jdbcType="VARCHAR" />
+    <result column="SWJG_STR" property="swjgStr" jdbcType="VARCHAR" />
+    <result column="FLGLCD" property="flglcd" jdbcType="VARCHAR" />
+    <result column="FLGLCD_STR" property="flglcdStr" jdbcType="VARCHAR" />
+    <result column="DJZCLX" property="djzclx" jdbcType="VARCHAR" />
+    <result column="DJZCLX_STR" property="djzclxStr" jdbcType="VARCHAR" />
+    <result column="HY" property="hy" jdbcType="VARCHAR" />
+    <result column="HY_STR" property="hyStr" jdbcType="VARCHAR" />
+    <result column="NSRZT" property="nsrzt" jdbcType="VARCHAR" />
+    <result column="NSRZT_STR" property="nsrztStr" jdbcType="VARCHAR" />
+    <result column="CKGM" property="ckgm" jdbcType="VARCHAR" />
+    <result column="CKGM_STR" property="ckgmStr" jdbcType="VARCHAR" />
+  </resultMap>
+</mapper>

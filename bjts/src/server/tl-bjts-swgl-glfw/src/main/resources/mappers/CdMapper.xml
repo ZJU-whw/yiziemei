@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.CdMapper">
+
+    <select id="queryCdsqzhcx"
+            parameterType="com.tl.bjts.swgl.glfw.model.dto.cdgl.CdsqzhcxDTO"
+            resultType="com.tl.bjts.swgl.glfw.model.vo.cdgl.CdsqzhcxVO">
+        select main.* from(
+            select pt.lcslid,pt.qyhgdm,pt.nsrsbh,pt.nsrmc,pt.qylx,pt.gllb,pt.lc_id,pt.sbym,pt.sbpc,pt.ckamt_usd,to_char(pt.sl_date,'yyyy-MM-dd HH24:mi:ss') as sl_date,pt.sh_user,pt.yjbz,to_char(pt.sq_date,'yyyy-MM-dd HH24:mi:ss') as sq_date,pt.sq_reason,
+            (case when pt.sc_date is null then '0' else '1' end) as cdbz,pt.sc_user,to_char(pt.sc_date,'yyyy-MM-dd HH24:mi:ss')as sc_date,pt.sc_reason,pt.tse_zh,pt.tse_by,swjg.swjg_jc as swjgmc
+            from fg_sb_cancel pt
+            left join tl_tssh.glxt_bb_shxt_djxx djxx on (pt.cpcode = djxx.cpcode)
+            left join tl_admin.dm_swjg swjg on (pt.swjg_dm = swjg.swjg_dm)
+            <where>
+                <if test="qyhgdm != null and qyhgdm!='' ">
+                    and pt.qyhgdm = #{qyhgdm}
+                </if>
+                <if test="nsrsbh != null and nsrsbh!='' ">
+                    and pt.nsrsbh = #{nsrsbh}
+                </if>
+                <if test="swjg_dm != null and swjg_dm!=''">
+                    <choose>
+                        <when test='swjg_dm.length() &gt;= 9'>
+                            and djxx.zgswskfj_dm like  #{swjg_dm}||'%'
+                        </when>
+                        <otherwise>
+                            and djxx.swjgdm like #{swjg_dm} ||'%'
+                        </otherwise>
+                    </choose>
+                </if>
+                <if test="qylx != null and qylx!='' ">
+                    and pt.qylx = #{qylx}
+                </if>
+                <if test="gllb != null and gllb!='' ">
+                    and pt.gllb = #{gllb}
+                </if>
+                <if test="lc_id != null and lc_id!='' ">
+                    and pt.lc_id = #{lc_id}
+                </if>
+                <if test="sbrqq != null and sbrqq!=''">
+                    and pt.sl_date >= to_date(#{sbrqq},'yyyy-MM-dd')
+                </if>
+                <if test="sbrqz != null and sbrqz!=''">
+                    and to_date(#{sbrqz},'yyyy-MM-dd') + 1 >=  pt.sl_date
+                </if>
+                <if test="cdrqq != null and cdrqq!=''">
+                    and pt.sc_date >= to_date(#{cdrqq},'yyyy-MM-dd')
+                </if>
+                <if test="cdrqz != null and cdrqz!=''">
+                    and to_date(#{cdrqz},'yyyy-MM-dd') + 1 >=pt.sc_date
+                </if>
+                <if test="sc_user != null and sc_user!='' ">
+                    and pt.sc_user = #{sc_user}
+                </if>
+            </where>
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+    </select>
+
+    <select id="queryCdsqPzmx"
+            parameterType="String"
+            resultType="com.tl.bjts.swgl.glfw.model.vo.cdgl.CdsqPzmxVO">
+      select pt.cpcode,pt.sbno,pt.pzlx,pt.pzlx as pzlxMc,pt.pzhm,pt.zh_flag,pt.by_flag,pt.spdm,pt.spmc,pt.sl,pt.jldw,pt.jsje,pt.tse,fxb.fx_flag,fxb.op_user,fxb.op_date,fxb.bz
+        from fg_sb_cancel_dzmx pt left join fg_sb_cancel_fxb fxb on (pt.cpcode = fxb.cpcode and pt.pzlx = fxb.pzlx and pt.pzhm = fxb.pzhm)
+        where pt.lcslid = #{lcslid}
+
+
+    </select>
+
+
+    <select id="queryCdsqSbxx"
+            parameterType="String"
+            resultType="com.tl.bjts.swgl.glfw.model.vo.cdgl.CdsqSbxxVO">
+        select pt.lc_id,pt.sbym,pt.sbpc,pt.ckamt_usd,pt.sh_user,pt.yjbz,pt.tsjsje,pt.jljgdje,pt.tse_amt,pt.tse_zzs,pt.tse_xfs,pt.mdse
+        from fg_sb_cancel pt
+        where pt.lcslid = #{lcslid}
+
+
+    </select>
+
+    <select id="queryCdsqzhcxThird"
+            parameterType="com.tl.bjts.swgl.glfw.model.dto.cdgl.CdsqzhcxThirdDTO"
+            resultType="com.tl.bjts.swgl.glfw.model.vo.cdgl.CdsqzhcxThirdVO">
+        select main.* from(
+            select pt.cpcode,pt.sbno,pt.pzlx,pt.pzlx as pzlxMc,pt.pzhm,pt.zh_flag,pt.by_flag,pt.spdm,pt.spmc,pt.sl,pt.jldw,pt.jsje,pt.tse,fxb.fx_flag,fxb.op_user,fxb.op_date,fxb.bz
+            from fg_sb_cancel_dzmx pt left join fg_sb_cancel_fxb fxb on (pt.cpcode = fxb.cpcode and pt.pzlx = fxb.pzlx and pt.pzhm = fxb.pzhm)
+            where pt.lcslid = #{lcslid}
+            <if test="pzlx != null and pzlx!=''  ">
+                and pt.pzlx = #{pzlx}
+            </if>
+            <if test="pzhm != null and pzhm!=''  ">
+                and pt.pzhm like '%' ||  #{pzhm}  || '%'
+            </if>
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+    </select>
+
+    <select id="queryCddzfxglCxFirst"
+            parameterType="com.tl.bjts.swgl.glfw.model.dto.cdgl.CddzfxglCxDTO"
+            resultType="com.tl.bjts.swgl.glfw.model.vo.cdgl.CddzfxglCxFirstVO">
+        select fxgl.* from(
+            select main.qyhgdm,main.nsrsbh,main.nsrmc,pt.cpcode,pt.pzlx,pt.pzlx as pzlxMc,pt.pzhm,pt.fx_flag,pt.op_user,pt.op_date,pt.bz
+            from fg_sb_cancel_fxb pt left join fg_sb_cancel main on ( pt.cpcode = main.cpcode)
+            where main.swjg_dm like #{swjg_dm} ||'%'
+
+            <if test="qyhgdm != null and qyhgdm!='' ">
+                and main.qyhgdm = #{qyhgdm}
+            </if>
+            <if test="pzlx != null and pzlx!='' ">
+                and pt.pzlx = #{pzlx}
+            </if>
+            <if test="pzhm != null and pzhm!='' ">
+                and pt.pzhm like '%' ||  #{pzhm}  || '%'
+            </if>
+        ) fxgl
+        <if test="orderSql != null and orderSql!=''  ">
+            order by fxgl.${orderSql}
+        </if>
+    </select>
+
+    <select id="queryCddzfxglCxSecond"
+            parameterType="com.tl.bjts.swgl.glfw.model.dto.cdgl.CddzfxglCxDTO"
+            resultType="com.tl.bjts.swgl.glfw.model.vo.cdgl.CddzfxglCxSecondVO">
+        select pt.pzlx,pt.pzhm,dzmx.spdm,dzmx.spmc,dzmx.jldw,dzmx.sl,dzmx.jsje,dzmx.tse,dzmx.zh_flag,dzmx.by_flag
+        from fg_sb_cancel_fxb pt left join fg_sb_cancel_dzmx dzmx on ( pt.cpcode = dzmx.cpcode and pt.pzlx = dzmx.pzlx and pt.pzhm = dzmx.pzhm)
+        where pt.cpcode = #{cpcode} and pt.pzlx = #{pzlx} and pt.pzhm = #{pzhm}
+
+    </select>
+
+    <!--    多线程同步时，先锁定几条待同步数据，再查出该几条数据同步      -->
+    <update id="lockdata" parameterType="map" >
+     <![CDATA[
+        UPDATE tl_admin.fg_sb_cancel a
+        SET tqbz = #{tqbz,jdbcType=VARCHAR},
+            tqsj = #{tqsj,jdbcType=TIMESTAMP}
+        WHERE Rowid in (SELECT Rowid
+                       from (SELECT Rowid, row_number() over(order by lcslid) rn
+                               FROM tl_admin.fg_sb_cancel
+                              WHERE clbz = '1' and sjtb_bz = '0' and (tqbz is null  or (tqbz is not null and tqsj < #{tqsjBefore,jdbcType=TIMESTAMP}))
+                                     and COALESCE(tqcs,0) < #{maxTqcs} )
+                      WHERE rn <= #{limit,jdbcType=VARCHAR})
+      ]]>
+    </update>
+
+
+    <!--    查询已经锁定的数据   -->
+    <select id="selectLockedList" resultType="hashmap" parameterType="map" >
+        select cpcode,lcslid,sjly,lc_id,tqcs
+        from tl_admin.fg_sb_cancel
+        where  tqbz = #{tqbz}
+    </select>
+
+    <!--  根据lcslid和数据来源删除撤单明细表数据  -->
+    <delete id="deleteSbCancelDzmxByLcslid">
+        delete from tl_admin.fg_sb_cancel_dzmx
+        where lcslid = #{lcslid} and sjly = #{sjly}
+    </delete>
+
+</mapper>

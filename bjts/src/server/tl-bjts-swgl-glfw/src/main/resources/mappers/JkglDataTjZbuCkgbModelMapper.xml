@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JkglDataTjZbuCkgbModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.shfhfz.JkglDataTjZbuCkgbModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" property="id" jdbcType="DECIMAL" />
+    <result column="BGQID" property="bgqid" jdbcType="DECIMAL" />
+    <result column="GB_DM" property="gbDm" jdbcType="VARCHAR" />
+    <result column="CKEUSD" property="ckeusd" jdbcType="DECIMAL" />
+    <result column="CKERMB" property="ckermb" jdbcType="DECIMAL" />
+    <result column="KASL" property="kasl" jdbcType="DECIMAL" />
+    <result column="SBDWSL" property="sbdwsl" jdbcType="DECIMAL" />
+    <result column="YSFSSL" property="ysfssl" jdbcType="DECIMAL" />
+    <result column="MGBZ" property="mgbz" jdbcType="CHAR" />
+  </resultMap>
+
+  <select id="getCkgbxx" parameterType="com.tl.bjts.swgl.glfw.model.dto.zbdata.ZbDataResultListDTO"
+          resultType="com.tl.bjts.swgl.glfw.model.vo.zbdata.ZbDataCkgbVO">
+    SELECT a.GB_DM gbDm,b.CKGB_MC gbMc,a.CKEUSD,
+    a.CKERMB,a.KASL,a.SBDWSL,a.YSFSSL,
+    DECODE(a.MGBZ,'0','正常','1','敏感') mgbz
+    FROM tl_tssh.JKGL_DATA_TJ_ZBU_CKGB a
+    LEFT JOIN tl_tssh.jcfx_dm_ckgb b ON a.GB_DM = b.CKGB_DM
+    WHERE a.BGQID = #{bgqId}
+    ORDER BY a.CKEUSD DESC
+  </select>
+</mapper>

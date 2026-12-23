@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.CatalogFirstProfileMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.CatalogFirstProfile">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="NSRSBH" jdbcType="VARCHAR" property="nsrsbh" />
+    <result column="BAXH" jdbcType="VARCHAR" property="baxh" />
+    <result column="SBNYPC" jdbcType="VARCHAR" property="sbnypc" />
+    <result column="SBRQ" jdbcType="DATE" property="sbrq" />
+    <result column="ENTRY_ID" jdbcType="VARCHAR" property="entryId" />
+    <result column="CKFP_NO" jdbcType="VARCHAR" property="ckfpNo" />
+    <result column="JHFP_NO" jdbcType="VARCHAR" property="jhfpNo" />
+    <result column="ZRBM" jdbcType="VARCHAR" property="zrbm" />
+    <result column="ZRR" jdbcType="VARCHAR" property="zrr" />
+    <result column="SHBZ" jdbcType="VARCHAR" property="shbz" />
+    <result column="SHRQ" jdbcType="DATE" property="shrq" />
+    <result column="INSPECTOR" jdbcType="VARCHAR" property="inspector" />
+    <result column="REMARK" jdbcType="VARCHAR" property="remark" />
+    <result column="JE" jdbcType="DECIMAL" property="je" />
+    <result column="SE" jdbcType="DECIMAL" property="se" />
+    <result column="SFQQBZ" jdbcType="CHAR" property="sfqqbz" />
+    <result column="GDZT" jdbcType="CHAR" property="gdzt" />
+    <result column="SBXH" jdbcType="VARCHAR" property="sbxh" />
+    <result column="DLZMH" jdbcType="VARCHAR" property="dlzmh" />
+  </resultMap>
+
+</mapper>

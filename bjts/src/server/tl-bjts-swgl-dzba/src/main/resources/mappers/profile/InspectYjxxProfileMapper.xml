@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.InspectYjxxProfileMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.InspectYjxxProfile">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="HX_ID" jdbcType="DECIMAL" property="hxId" />
+    <result column="HCLX" jdbcType="CHAR" property="hclx" />
+    <result column="YJ_SBID" jdbcType="DECIMAL" property="yjSbid" />
+    <result column="YJ_ID" jdbcType="DECIMAL" property="yjId" />
+    <result column="ZBCODE" jdbcType="VARCHAR" property="zbcode" />
+    <result column="YJ_RECORD" jdbcType="VARCHAR" property="yjRecord" />
+    <result column="YJ_OBJECT" jdbcType="VARCHAR" property="yjObject" />
+    <result column="YJ_MSG" jdbcType="VARCHAR" property="yjMsg" />
+    <result column="YJ_TIME" jdbcType="TIMESTAMP" property="yjTime" />
+    <result column="ENTRY_ID" jdbcType="VARCHAR" property="entryId" />
+  </resultMap>
+
+</mapper>

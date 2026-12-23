@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.FxYwyModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.FxYwyModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" property="id" jdbcType="DECIMAL" />
+    <result column="SWJG_DM" property="swjgDm" jdbcType="VARCHAR" />
+    <result column="ZJHM" property="zjhm" jdbcType="VARCHAR" />
+    <result column="XM" property="xm" jdbcType="VARCHAR" />
+    <result column="FXLX" property="fxlx" jdbcType="CHAR" />
+    <result column="FXQKMS" property="fxqkms" jdbcType="VARCHAR" />
+    <result column="LRR_DM" property="lrrDm" jdbcType="VARCHAR" />
+    <result column="LRSJ" property="lrsj" jdbcType="DATE" />
+    <result column="YXBZ" property="yxbz" jdbcType="CHAR" />
+  </resultMap>
+</mapper>

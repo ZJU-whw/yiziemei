@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.fetch.data.dao.wzfdbts.WZFSbMszlBothCkbnsksbbMapper">
+
+    <!--    精细查询过滤条件    -->
+    <sql id="selectFilterPart" >
+        <if test='package_sql!= null  and package_sql !="" '>
+            <![CDATA[
+	            ${package_sql}
+	       ]]>
+        </if>
+    </sql>
+    <!-- 外综服不能收汇申报表 -->
+    <select id="selectHisMx" resultType="map" parameterType="map">
+        SELECT * from HX_CKTS.CKTS_SB_DB_CKHWBNSH_JGB
+        <where>
+            <if test="useDSS != null and useDSS!='' ">
+                <choose>
+                    <when test='useDSS == "Y" '>
+                        djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+                        and (case when substr(sbpc,1,1) between 'A' and 'Z' then (ascii(substr(sbpc,1,1))-ascii('A')+10)*10+ to_number(substr(sbpc,2)) else to_number(sbpc) end) =#{sbpc}
+                    </when>
+                    <otherwise>
+                        lcslid=#{lcslid,jdbcType=VARCHAR}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="useDSS == null or useDSS =='' ">
+                lcslid=#{lcslid,jdbcType=VARCHAR}
+            </if>
+        </where>
+        <include refid="selectFilterPart" />
+        ORDER by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+         djxh
+    </select>
+
+
+    <select id="selectHisMxStat" resultType="hashmap" parameterType="map" >
+        select count(*) as reccount__,
+            sum(CJZJ) as mdtxse_yb,
+            sum(CKXSERMB) as mdtxse,
+            sum(YSHJE) as je_sk_yb,
+            sum(WSHJE) as je_wsk_yb
+        from HX_CKTS.CKTS_SB_DB_CKHWBNSH_JGB
+        <where>
+            <if test="useDSS != null and useDSS!='' ">
+                <choose>
+                    <when test='useDSS == "Y" '>
+                        djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+                        and (case when substr(sbpc,1,1) between 'A' and 'Z' then (ascii(substr(sbpc,1,1))-ascii('A')+10)*10+ to_number(substr(sbpc,2)) else to_number(sbpc) end) =#{sbpc}
+                    </when>
+                    <otherwise>
+                        lcslid=#{lcslid,jdbcType=VARCHAR}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="useDSS == null or useDSS =='' ">
+                lcslid=#{lcslid,jdbcType=VARCHAR}
+            </if>
+        </where>
+        <include refid="selectFilterPart" />
+    </select>
+</mapper>

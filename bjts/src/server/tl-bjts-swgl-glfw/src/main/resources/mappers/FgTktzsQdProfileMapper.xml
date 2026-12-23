@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.FgTktzsQdProfileMapper">
+    <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.shfhfz.FgTktzsQdProfile">
+        <!--
+          WARNING - @mbg.generated
+        -->
+        <id column="NO" jdbcType="VARCHAR" property="no" />
+        <result column="SWJG_DM" jdbcType="VARCHAR" property="swjgDm" />
+        <result column="QYHGDM" jdbcType="VARCHAR" property="qyhgdm" />
+        <result column="NSRSBH" jdbcType="VARCHAR" property="nsrsbh" />
+        <result column="NSRMC" jdbcType="VARCHAR" property="nsrmc" />
+        <result column="QYLX_DM" jdbcType="VARCHAR" property="qylxDm" />
+        <result column="FLGLCD" jdbcType="CHAR" property="flglcd" />
+        <result column="TSJSFS_DM" jdbcType="CHAR" property="tsjsfsDm" />
+        <result column="SBYWBDM" jdbcType="VARCHAR" property="sbywbdm" />
+        <result column="SSSQ" jdbcType="CHAR" property="sssq" />
+        <result column="SBPC" jdbcType="VARCHAR" property="sbpc" />
+        <result column="ZZSAMT" jdbcType="DECIMAL" property="zzsamt" />
+        <result column="XFSAMT" jdbcType="DECIMAL" property="xfsamt" />
+        <result column="SH_TIME" jdbcType="DATE" property="shTime" />
+        <result column="SHR" jdbcType="VARCHAR" property="shr" />
+        <result column="OP_DATE" jdbcType="DATE" property="opDate" />
+        <result column="OP_USER" jdbcType="VARCHAR" property="opUser" />
+        <result column="ZF_FLAG" jdbcType="CHAR" property="zfFlag"/>
+        <result column="TSYHMC" jdbcType="VARCHAR" property="tsyhmc" />
+        <result column="TSYHZH" jdbcType="VARCHAR" property="tsyhzh" />
+        <result column="QDBZ" jdbcType="CHAR" property="qdbz" />
+        <result column="QD_DATE" jdbcType="DATE" property="qdDate" />
+        <result column="QDNO" jdbcType="VARCHAR" property="qdno" />
+        <result column="QD_USER" jdbcType="VARCHAR" property="qdUser" />
+        <result column="SJTBSJ" jdbcType="DATE" property="sjtbsj" />
+        <result column="SJTBCS" jdbcType="DECIMAL" property="sjtbcs" />
+        <result column="YJFLAG" jdbcType="CHAR" property="yjflag" />
+        <result column="YJMSG" jdbcType="VARCHAR" property="yjmsg" />
+        <result column="SJTBBZ" jdbcType="CHAR" property="sjtbbz" />
+        <result column="ZBJG_DM" jdbcType="VARCHAR" property="zbjgDm" />
+    </resultMap>
+</mapper>

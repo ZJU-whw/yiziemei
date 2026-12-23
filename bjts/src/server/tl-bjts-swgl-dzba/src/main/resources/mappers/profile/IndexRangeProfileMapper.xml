@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.IndexRangeProfileMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.IndexRangeProfile" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" property="id" jdbcType="DECIMAL" />
+    <result column="BAXH" property="baxh" jdbcType="VARCHAR" />
+    <result column="NSRSBH" property="nsrsbh" jdbcType="VARCHAR" />
+    <result column="DZDL" property="dzdl" jdbcType="CHAR" />
+    <result column="EDOC_TYPE" property="edocType" jdbcType="VARCHAR" />
+    <result column="EDOC_FLAG" property="edocFlag" jdbcType="CHAR" />
+    <result column="CRTIME" property="crtime" jdbcType="TIMESTAMP" />
+  </resultMap>
+</mapper>

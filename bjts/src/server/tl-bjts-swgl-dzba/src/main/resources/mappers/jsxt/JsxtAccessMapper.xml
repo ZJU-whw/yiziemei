@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.jsxt.JsxtAccessMapper">
+    <!-- 从金三数据库取乡镇街道 信息-->
+    <select id="getSwjginfo" resultType="map">
+        select A.zgswj_dm swjgdm, B.SWJGMC swjgmc,B.SWJGJC swjgjc
+        from hx_dj.dj_nsrxx A,hx_dm_zdy.dm_gy_swjg B
+        where ( nsrsbh=#{nsrsbh} or shxydm=#{nsrsbh} )
+          and B.SWJG_DM=A.zgswj_dm
+          and rownum=1
+    </select>
+
+    <!--  查询实际退税信息 -->
+    <select id="querySjtsFormJs" parameterType="com.tl.bjts.swgl.dzba.model.dto.api.SjtsRequestDTO"
+            resultType="com.tl.bjts.swgl.dzba.model.vo.api.SjtsVO">
+        select * from (
+              select to_char(t.sehzrq, 'YYYY-MM-dd') as thskjrq,t.sehzzzstse as tse,t.sehzzzstse as ztse,t.zzssssrthsbh as thsbh,s.lcslid,s.ny as sbrq,s.pch as sbpc,'V' as sz
+              from hx_ckts.ckts_ty_sehzb t inner join hx_ckts.ckts_ty_ywhzb s on (s.ywhzbuuid = t.ywhzbuuid)
+              where t.djxh = #{djxh}
+                and to_char(t.sehzrq, 'YYYY-MM-dd') &gt;= #{strqq}
+                and to_char(t.sehzrq, 'YYYY-MM-dd') &lt;= #{strqz}
+                and t.sehzzzstse > 0
+              union all
+              select to_char(t.sehzrq, 'YYYY-MM-dd') as thskjrq,t.sehzxfstse as tse,t.sehzxfstse as ztse,t.xfssssrthsbh as thsbh,s.lcslid,s.ny as sbrq,s.pch as sbpc,'C' as sz
+              from hx_ckts.ckts_ty_sehzb t inner join hx_ckts.ckts_ty_ywhzb s on (s.ywhzbuuid = t.ywhzbuuid)
+              where t.djxh = #{djxh}
+                and to_char(t.sehzrq, 'YYYY-MM-dd') &gt;= #{strqq}
+                and to_char(t.sehzrq, 'YYYY-MM-dd') &lt;= #{strqz}
+                and t.sehzxfstse > 0
+        )
+    </select>
+
+    <!--  根据登记序号过去下户结果 -->
+    <select id="queryXhjgFormJs" resultType="com.tl.bjts.swgl.dzba.model.vo.api.XhjgRequestVO">
+        select tt.* from (
+             select t.djxh,t.hcrq as hcsj,t.hcyysm as hcyy,t.hcjgsm || '-' || t.dcpgclyj as dcpgyj
+             from hx_ckts.ckts_sdhc_sdhcbg_gcb t
+             where t.djxh = #{djxh}
+             union all
+             select t.djxh,t.hcrq as hcsj,t.hcyysm as hcyy,t.hcjgsm || '-' || t.dcpgclyj as dcpgyj
+             from hx_ckts.ckts_sdhc_sdhcbg_jgb t
+             where t.djxh = #{djxh}
+         ) tt
+        where rownum = 1 order by hcsj
+    </select>
+
+    <select id="queryFjsbQueryTask" resultType="com.tl.bjts.swgl.dzba.model.vo.dzba.FjsbTaskVo">
+        --纳税人识别号、名称、申报业务代码、申报业务名称、启动时间、所属期、批次、流程ID、流程税务事项代码
+        select yw.ffbz,lc.nsrsbh,lc.nsrmc,dm.sbyw_dm as sbywDm,dm.sbyw_mc as sbywMc,yw.qdsj,yw.ssq,yw.sbpc,yw.lcslid,yw.lcswsx_dm as lcswsxDm
+        from hx_ckts.ckts_ty_ywblxx yw,
+             zj_mh.mh_lcxx lc,
+             DM_GT3_XML_CONFIG dm
+        where
+            yw.djxh = #{djxh}
+          and yw.lcslid=lc.lcslid
+          and yw.lcswsx_dm=dm.lcsx_dm
+          and yw.lcslid=zlclcslid
+          and (yw.zfbz_1 is null or yw.zfbz_1 ='N')
+        <choose>
+            <when test='ffbz=="1"'>
+                and  yw.ffbz='Y'
+            </when>
+            <when test='ffbz=="0"'>
+                and (yw.ffbz is NULL or yw.ffbz='N')
+            </when>
+            <otherwise></otherwise>
+        </choose>
+        <if test="sbywDm != null and sbywDm!=''">
+            and dm.sbyw_dm = #{sbywDm}
+        </if>
+        <if test="sbywMc != null and sbywMc!=''">
+            and dm.sbyw_mc like '%'||#{sbywMc}||'%'
+        </if>
+        <if test="sbnyStart != null and sbnyStart!=''">
+            and yw.ssq >= #{sbnyStart}
+        </if>
+        <if test="sbnyEnd != null and sbnyEnd!=''">
+            <![CDATA[
+            and yw.ssq <= #{sbnyEnd}
+          ]]>
+        </if>
+    </select>
+</mapper>

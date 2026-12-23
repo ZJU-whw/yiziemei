@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JkglPzZbYcffSwjgModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.JkglPzZbYcffSwjgModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="SWJG_DM" property="swjgDm" jdbcType="VARCHAR" />
+    <id column="ZB_ID" property="zbId" jdbcType="VARCHAR" />
+    <id column="XH" property="xh" jdbcType="DECIMAL" />
+    <result column="SCORE" property="score" jdbcType="DECIMAL" />
+    <result column="YXBZ" property="yxbz" jdbcType="CHAR" />
+  </resultMap>
+</mapper>

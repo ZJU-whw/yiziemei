@@ -1,0 +1,388 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.InspectMapper">
+    <!--    查询核查任务主表 过滤条件      -->
+    <sql id="InspectTaskMainWhere" >
+        <where>
+            <if test="swjg_dm != null and swjg_dm!=''">
+                and djxx.swjgdm like  #{swjg_dm,jdbcType=VARCHAR}||'%'
+            </if>
+            <if test="qyhgdm != null and qyhgdm!=''  ">
+                and pt.custom_code = #{qyhgdm,jdbcType=VARCHAR}
+            </if>
+            <if test="nsrsbh != null and nsrsbh!=''  ">
+                and pt.nsrsbh = #{nsrsbh,jdbcType=VARCHAR}
+            </if>
+            <if test="nsrmc != null and nsrmc!=''  ">
+                and pt.nsrmc like  '%' ||  #{nsrmc,jdbcType=VARCHAR} || '%'
+            </if>
+            <if test="status != null and status!=''  ">
+                <choose>
+                    <!--  核查状态，前端的查询条件，1表示已下达 1A表示已退回，数据库中status=1(已下达/已退回) 区别在于withdraw_count>0时表示已退回  -->
+                    <when test='status == "1" '>
+                        and pt.status = #{status,jdbcType=CHAR} and pt.withdraw_count = 0
+                    </when>
+                    <when test='status == "1A" '>
+                        and pt.status = '1' and pt.withdraw_count > 0
+                    </when>
+                    <otherwise>
+                        and pt.status = #{status,jdbcType=CHAR}
+                    </otherwise>
+                </choose>
+            </if>
+
+            <if test="releaseStart != null   ">
+                and pt.release_time >= #{releaseStart}
+            </if>
+            <if test="releaseEnd != null   ">
+                and  #{releaseEnd} >= pt.release_time
+            </if>
+            <if test="reportStart != null   ">
+                and pt.report_time  >= #{reportStart}
+            </if>
+            <if test="reportEnd != null   ">
+                and  #{reportEnd} + numtodsinterval(1,'day') > pt.report_time
+            </if>
+            <if test="inspectStart != null   ">
+                and pt.inspect_time >= #{inspectStart}
+            </if>
+            <if test="inspectEnd != null   ">
+                and  #{inspectEnd} + numtodsinterval(1,'day') > pt.inspect_time
+            </if>
+            <if test='sfyq == "Y" '>
+                <![CDATA[
+                and pt.deadline + 1 <= sysdate
+                 ]]>
+            </if>
+            <if test='sfyq == "N" '>
+                and pt.deadline + 1 >= sysdate
+            </if>
+            <if test="releaser != null and releaser!=''  ">
+                and pt.releaser like '%' || #{releaser,jdbcType=VARCHAR} || '%'
+            </if>
+            <if test="sbywzl != null and sbywzl!=''  ">
+                and mx.sbywzl =  #{sbywzl,jdbcType=VARCHAR}
+            </if>
+            <if test="sbnypc != null and sbnypc!=''  ">
+                and mx.sbnypc =  #{sbnypc,jdbcType=VARCHAR}
+            </if>
+            <if test="entryId != null and entryId!=''  ">
+                and mx.entry_id like '%' || #{entryId,jdbcType=VARCHAR} || '%'
+            </if>
+        </where>
+    </sql>
+
+    <!--    单证审核情况查询 过滤条件      -->
+    <sql id="InspectReviewWhere" >
+        <where>
+            <if test="swjg_dm != null and swjg_dm!=''">
+                and djxx.swjgdm like  #{swjg_dm,jdbcType=VARCHAR}||'%'
+            </if>
+            <if test="status != null and status!=''">
+                and pt.status = #{status,jdbcType=CHAR}
+            </if>
+            <if test="qyhgdm != null and qyhgdm!=''  ">
+                and pt.custom_code = #{qyhgdm,jdbcType=VARCHAR}
+            </if>
+            <if test="nsrsbh != null and nsrsbh!=''  ">
+                and pt.nsrsbh = #{nsrsbh,jdbcType=VARCHAR}
+            </if>
+            <if test="nsrmc != null and nsrmc!=''  ">
+                and pt.nsrmc like  '%' ||  #{nsrmc,jdbcType=VARCHAR} || '%'
+            </if>
+            <if test="inspectResult != null and inspectResult!=''  ">
+                and mx.inspect_result = #{inspectResult,jdbcType=CHAR}
+            </if>
+            <if test="inspector != null and inspector!=''  ">
+                and mx.inspector = #{inspector,jdbcType=VARCHAR}
+            </if>
+            <if test="processType != null and processType!=''  ">
+                and mx.process_type = #{processType,jdbcType=CHAR}
+            </if>
+            <if test="bgdh != null and bgdh!=''  ">
+                and mx.entry_id like  '%' ||  #{bgdh,jdbcType=VARCHAR} || '%'
+            </if>
+
+            <if test="examineTimeStart != null   ">
+                and mx.examine_time >= #{examineTimeStart}
+            </if>
+            <if test="examineTimeEnd != null   ">
+                and  #{examineTimeEnd} + numtodsinterval(1,'day') > mx.examine_time
+            </if>
+
+            <if test="tmseStart != null   ">
+                and mx.se >= #{tmseStart}
+            </if>
+            <if test="tmseEnd != null   ">
+                and  #{tmseEnd}  >= mx.se
+            </if>
+
+        </where>
+    </sql>
+
+    <!--  查询核查任务列表 -->
+    <select id="queryInspectList" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.InspectQueryDTO"
+            resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.InspectQueryVO">
+        select main.* from(
+            select pt.inspect_no as inspectNo,pt.nsrsbh,pt.nsrmc,pt.custom_code as qyhgdm,pt.status,pt.status as statusName,
+                    pt.release_time as releaseTime,pt.inspect_time as inspectTime,pt.report_time as reportTime,pt.deadline,
+                    pt.withdraw_count as withdrawCount,pt.inspect_state as withdrawReason,mx.result_state as inspectState,
+                    pt.releaser,pt.range,mx.sbywzl,mx.sbnypc,mx.entry_id as entryId,djxx.swjgdm,swjg.swjg_jc as swjgmc,entryM.ywlx_code as ywlxCode
+            from  edoc_inspect_task pt
+            inner join edoc_inspect_task_mx mx on (pt.inspect_no = mx.inspect_no)
+            inner join ${dbUserTssh}glxt_bb_shxt_djxx djxx on (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+            left join dm_swjg swjg on (djxx.swjgdm = swjg.swjg_dm)
+            left join edoc_entry_main entryM on (pt.nsrsbh = entryM.nsrsbh and mx.entry_id = entryM.entry_id)
+        <include refid="InspectTaskMainWhere" />
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+        <if test="orderSql == null or orderSql ==''  ">
+            order by main.inspectNo desc
+        </if>
+    </select>
+
+
+    <!--  查询资格申请列表(记录数) -->
+    <select id="queryInspectList_Stat" resultType="long" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.InspectQueryDTO">
+        select count(1)
+        from edoc_inspect_task pt
+        inner join edoc_inspect_task_mx mx on (pt.inspect_no = mx.inspect_no)
+        inner join ${dbUserTssh}glxt_bb_shxt_djxx djxx on (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+        left join dm_swjg swjg on (djxx.swjgdm = swjg.swjg_dm)
+        <include refid="InspectTaskMainWhere" />
+    </select>
+
+    <!--  查询单证核查情况记录（已核查结束） -->
+    <select id="queryInspectReviewList" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.InspectReviewQueryDTO"
+            resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.InspectReviewQueryVO">
+        select main.* from(
+        select pt.inspect_no as inspectNo,pt.nsrsbh,pt.nsrmc,pt.custom_code as qyhgdm,
+            mx.inspect_result as inspectResult,mx.inspector,mx.examine_time as examineTime,mx.process_type as processType,
+            mx.entry_id as bgdh,mx.se as tmse,mx.sbnypc,
+            djxx.swjgdm,swjg.swjg_jc as swjgmc,mx.sbywzl
+        from edoc_inspect_task pt inner join edoc_inspect_task_mx mx on (pt.inspect_no = mx.inspect_no and mx.choice_flag = '1')
+        left join ${dbUserTssh}glxt_bb_shxt_djxx djxx on (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+        left join dm_swjg swjg on (djxx.swjgdm = swjg.swjg_dm)
+        <include refid="InspectReviewWhere" />
+        ) main
+        <if test="orderSql != null and orderSql!=''  ">
+            order by main.${orderSql}
+        </if>
+
+    </select>
+
+
+    <!--  查询资格申请列表(记录数) -->
+    <select id="queryInspectReviewList_Stat" resultType="long" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.InspectReviewQueryDTO">
+        select count(1)
+        from edoc_inspect_task pt inner join edoc_inspect_task_mx mx on (pt.inspect_no = mx.inspect_no and mx.choice_flag = '1')
+        left join ${dbUserTssh}glxt_bb_shxt_djxx djxx on (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+        left join dm_swjg swjg on (djxx.swjgdm = swjg.swjg_dm)
+        <include refid="InspectReviewWhere" />
+    </select>
+
+
+    <!--    统计核查任务主表 过滤条件      -->
+    <sql id="InspectStatSql" >
+        and pt.status = #{status,jdbcType=CHAR}
+        <if test="swjg_dm != null and swjg_dm!=''">
+            and djxx.swjgdm like  #{swjg_dm,jdbcType=VARCHAR}||'%'
+        </if>
+        <if test="jsmode != null and jsmode!=''">
+            and djxx.jsmode = #{jsmode,jdbcType=VARCHAR}
+        </if>
+        <if test="flglcd != null and flglcd!=''">
+            and djxx.flglcd = #{flglcd,jdbcType=VARCHAR}
+        </if>
+        <if test="inspectTimeStart != null   ">
+            and pt.inspect_time >= #{inspectTimeStart}
+        </if>
+        <if test="inspectTimeEnd != null   ">
+            and  #{inspectTimeEnd} + numtodsinterval(1,'day') > pt.inspect_time
+        </if>
+        <if test="wzhbz != null and wzhbz!=''">
+            and  djxx.wzhqy = #{wzhbz,jdbcType=VARCHAR}
+        </if>
+        <if test="inspectResult != null and inspectResult!=''">
+            and  pt.inspect_result like #{inspectResult,jdbcType=VARCHAR} || '%'
+        </if>
+    </sql>
+
+    <!--  核查任务统计-查询企业户数，以及核查任务数(总数，无纸化总数) -->
+    <select id="countInspectStat4Hcrw" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.stat.InspectTaskStatDTO" resultType="hashmap">
+        select count(distinct nsrsbh) as qyhs,
+               count(*) as hcrw
+        from edoc_inspect_task pt,${dbUserTssh}glxt_bb_shxt_djxx djxx
+        where (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+        <include refid="InspectStatSql" />
+    </select>
+
+    <!--  核查任务统计-查询结论正常、结论异常的户数、任务数  -->
+    <select id="countInspectStat4Result" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.stat.InspectTaskStatDTO" resultType="hashmap">
+         select count(distinct nsrsbh) as hs,count(*) as rws
+         from edoc_inspect_task pt,${dbUserTssh}glxt_bb_shxt_djxx djxx
+         where (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+        <include refid="InspectStatSql" />
+    </select>
+
+    <!--  分户核查统计-查询 -->
+    <select id="queryInspectSeparateStatList" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.stat.InspectSeparateStatDTO" resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.stat.InspectSeparateStatVO">
+        SELECT pt.nsrsbh,pt.nsrmc,djxx.jsmode as tsjsfs,djxx.flglcd as gllb,count(pt.inspect_no) as hccs,
+                count(case when pt.inspect_result like '1%' then 1 else null end) as jlzc,
+                count(case when pt.inspect_result like '2%' then 1 else null end) as jlyc,
+                count(mx.id) as hcywbs,
+                count(case when mx.inspect_result = '1' then 1 else null end) as zcbs,
+                count(case when mx.inspect_result = '2' then 1 else null end) as ycbs,
+                sum(case when  mx.inspect_result = '1' then mx.se else 0 end) as tmse,
+                sum(case when  mx.inspect_result = '2' then mx.se else 0 end) as yctse
+        FROM edoc_inspect_task pt inner join ${dbUserTssh}glxt_bb_shxt_djxx djxx on (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+        inner join edoc_inspect_task_mx mx on (pt.inspect_no = mx.inspect_no and mx.choice_flag = '1')
+        where   pt.status = #{status,jdbcType=CHAR}
+        <if test="swjg_dm != null and swjg_dm!=''">
+            and djxx.swjgdm like  #{swjg_dm,jdbcType=VARCHAR}||'%'
+        </if>
+        <if test="qyhgdm != null and qyhgdm!=''">
+            and djxx.qyhgdm = #{qyhgdm,jdbcType=VARCHAR}
+        </if>
+        <if test="nsrsbh != null and nsrsbh!=''">
+            and pt.nsrsbh = #{nsrsbh,jdbcType=VARCHAR}
+        </if>
+        <if test="nsrmc != null and nsrmc!=''">
+            and pt.nsrmc = #{nsrmc,jdbcType=VARCHAR}
+        </if>
+        <if test="examineTimeStart != null   ">
+            and mx.examine_time >= #{examineTimeStart}
+        </if>
+        <if test="examineTimeEnd != null   ">
+            and  #{examineTimeEnd} + numtodsinterval(1,'day') > mx.examine_time
+        </if>
+         GROUP BY  pt.nsrsbh,pt.nsrmc,djxx.jsmode,djxx.flglcd
+    </select>
+
+    <!--   获取核查记录和退免税额  -->
+    <select id="getInspectFinishPre" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.InspectNoDTO" resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.InspectFinishPreVO">
+        select sum(pt.se) as tmse
+        from edoc_inspect_task_mx pt
+        where pt.inspect_no = #{inspectNo,jdbcType=BIGINT}
+    </select>
+
+    <!--   获取核查记录的主要信息 -->
+    <select id="getInspectFinishPreMain" parameterType="com.tl.bjts.swgl.dzba.model.dto.inspect.InspectNoDTO" resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.InspectFinishPreVO">
+          select pt.nsrsbh,pt.nsrmc,pt.releaser,mx.result_state as resultState,mx.entry_id as entryId,mx.sbnypc,
+                nvl(to_char(djxx.djxh_js),djxx.cpcode) as djxh,djxx.jsmode as tsjsfs,djxx.flglcd as gllb
+          FROM edoc_inspect_task pt
+          inner join edoc_inspect_task_mx mx on (pt.inspect_no = mx.inspect_no)
+          left join ${dbUserTssh}glxt_bb_shxt_djxx djxx on (pt.nsrsbh = djxx.nsrdjno or pt.nsrsbh = djxx.shxyno)
+        where pt.inspect_no = #{inspectNo,jdbcType=BIGINT}  and rownum = 1
+    </select>
+
+    <!--  根据税务机关代码、文书类型、年度查询最大的文书编号 -->
+    <select id="selectMaxWsbh" resultType="string">
+          select max(bh) as bh
+         from edoc_inspect_notice
+         where swjg_dm = #{swjgDm,jdbcType=VARCHAR} and wslx = #{wslx,jdbcType=VARCHAR} and  nd = #{nd,jdbcType=VARCHAR}
+    </select>
+
+    <!--  获取单证类型树 -->
+    <select id="inspectTree" resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.InspectTreeNodeVO">
+            select code as value,name,pcode,need_flag as needFlag
+            from  ( select code,name,showorder,pcode,need_flag
+                    from dm_catalog tt
+                    where (length(code) = 4 or length(code) = 2) and qybj = 'Y'
+                            and not exists (select 1 from dm_catalog_swjg pt where tt.code = pt.code and pt.swjgdm = #{swjgdm,jdbcType=VARCHAR} and pt.qybj = 'Y')
+                    union all
+                    select code,name,showorder,pcode,need_flag
+                    from dm_catalog_swjg t
+                    where swjgdm = #{swjgdm,jdbcType=VARCHAR} and qybj = 'Y') pt
+            where pt.pcode = #{pcode,jdbcType=VARCHAR}
+            order by pt.showorder
+    </select>
+
+    <!-- 审核撤销（清空审核结果、处理类型、审核意见、审核人、审核时间） -->
+    <update id="inspectTaskWithdraw">
+        update edoc_inspect_task_mx
+        set inspect_result = #{inspectResult,jdbcType=CHAR},
+            result_state = null,
+            process_type = null,
+            inspector = null,
+            examine_time = null
+        where inspect_no = #{inspectNo}
+    </update>
+
+    <!--  获取单证助手中的核查意见备注信息 -->
+    <select id="getDzzsRemark" resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.InspectDzzsVO">
+        select pt.edoc_type as edocType,pt.edoc_Name as edocName,pt.edoc_no as edocNo,pt.remark
+        from  edoc_file_info pt inner join edoc_catalog_second second on (pt.edoc_id = second.edoc_id)
+        inner join edoc_inspect_task inspect  on (inspect.nsrsbh = second.nsrsbh)
+        inner join edoc_inspect_task_mx mx on (mx.entry_id = second.entry_id and mx.inspect_no = inspect.inspect_no)
+        where mx.inspect_no = #{inspectNo}
+    </select>
+
+    <!--  根据核查序号查询税号和报关单/代理证明号 -->
+    <select id="getNsrsbhEntryIdByInspectNo" resultType="com.tl.bjts.swgl.dzba.model.vo.inspect.InspectQueryVO">
+        select pt.nsrsbh,mx.entry_id as entryId,mx.sbywzl,mx.sbnypc,pt.range,mx.sbrq
+        from edoc_inspect_task pt,edoc_inspect_task_mx mx
+        where pt.inspect_no = mx.inspect_no and pt.inspect_no = #{inspectNo}
+    </select>
+
+    <!--  根据纳税人识别号和报关单/代理证明号查询核查序号 -->
+    <select id="getInspectNoByNsrsbhEntryId" resultType="long">
+        select pt.inspect_no as inspectNo
+        from edoc_inspect_task pt,edoc_inspect_task_mx mx
+        where  pt.inspect_no = mx.inspect_no and pt.nsrsbh = #{nsrsbh,jdbcType=VARCHAR} and mx.entry_id = #{entryId,jdbcType=VARCHAR}
+    </select>
+
+    <!--  获取数字化备案开通户数  -->
+    <select id="countDjhsBySwjgdm" resultType="long">
+        select count(1) as cnt
+        from edoc_apply t, ${dbUserTssh}glxt_bb_shxt_djxx g
+        where  (t.nsrsbh = g.nsrdjno or t.nsrsbh = g.shxyno)
+          and g.swjgdm like #{swjgDm,jdbcType=VARCHAR} || '%'
+          and t.result = '2'
+        <if test="timeStart != null   ">
+            and t.audit_time >= #{timeStart}
+        </if>
+        <if test="timeEnd != null   ">
+            and  #{timeEnd} + numtodsinterval(1,'day') > t.audit_time
+        </if>
+    </select>
+
+    <!--  获取已备案申报批次 -->
+    <select id="countYbaSbpc" resultType="long">
+        select
+                nvl(sum(case when t.bazt='3' then 1 else 0 end),0) as cntYb
+        from edoc_record_task t,${dbUserBjts}gs_dj_cktmsdab g
+        where t.nsrsbh = g.nsrsbh
+        and g.swjg_dm  like #{swjgDm,jdbcType=VARCHAR} || '%'
+        <if test="timeStart != null   ">
+            and t.basj >= #{timeStart}
+        </if>
+        <if test="timeEnd != null   ">
+            and  #{timeEnd} + numtodsinterval(1,'day') > t.basj
+        </if>
+    </select>
+
+    <!--  获取已核查业务笔数 -->
+    <select id="countYhcYwbs" resultType="long">
+        <![CDATA[
+        select
+            nvl(sum(case when (s.inspect_result='0' and t.status<'4') then 0 else 1 end),0) as cntEnd
+        from edoc_inspect_task t,edoc_inspect_task_mx s,${dbUserBjts}gs_dj_cktmsdab g
+        where t.nsrsbh = g.nsrsbh and t.inspect_no = s.inspect_no
+        and t.status<>'0'
+        and g.swjg_dm like #{swjgDm,jdbcType=VARCHAR} || '%'
+        ]]>
+    </select>
+
+    <!--  上报-修改状态为已上报  -->
+    <update id="inspectReport">
+        update edoc_inspect_task
+        set status = #{status,jdbcType=VARCHAR},
+            report_time = sysdate,
+            inspect_state = null
+        where inspect_no = #{inspectNo,jdbcType=BIGINT}
+    </update>
+
+</mapper>

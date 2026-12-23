@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.ExamineBusinessProfileMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.ExamineBusinessProfile">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="NSRSBH" jdbcType="VARCHAR" property="nsrsbh" />
+    <result column="NSRMC" jdbcType="VARCHAR" property="nsrmc" />
+    <result column="QYHGDM" jdbcType="VARCHAR" property="qyhgdm" />
+    <result column="SWJGDM" jdbcType="VARCHAR" property="swjgdm" />
+    <result column="QYLX" jdbcType="CHAR" property="qylx" />
+    <result column="FLGLCD" jdbcType="CHAR" property="flglcd" />
+    <result column="BALX" jdbcType="CHAR" property="balx" />
+    <result column="STATUS" jdbcType="CHAR" property="status" />
+    <result column="RELEASER" jdbcType="VARCHAR" property="releaser" />
+    <result column="RELEASE_TIME" jdbcType="TIMESTAMP" property="releaseTime" />
+    <result column="REPORT_TIME" jdbcType="TIMESTAMP" property="reportTime" />
+    <result column="OVERDULE" jdbcType="DATE" property="overdule" />
+    <result column="EXAMINER" jdbcType="VARCHAR" property="examiner" />
+    <result column="EXAMINE_TIME" jdbcType="TIMESTAMP" property="examineTime" />
+    <result column="EXAMINE_RESULT" jdbcType="CHAR" property="examineResult" />
+    <result column="EXAMINE_NOTE" jdbcType="VARCHAR" property="examineNote" />
+    <result column="BACK_COUNT" jdbcType="DECIMAL" property="backCount" />
+    <result column="BACK_REASON" jdbcType="VARCHAR" property="backReason" />
+    <result column="SBYWZL" jdbcType="VARCHAR" property="sbywzl" />
+    <result column="SBNYPC" jdbcType="VARCHAR" property="sbnypc" />
+    <result column="SBRQ" jdbcType="DATE" property="sbrq" />
+    <result column="ENTRY_ID" jdbcType="VARCHAR" property="entryId" />
+    <result column="YWLX_CODE" jdbcType="VARCHAR" property="ywlxCode" />
+    <result column="CKFP_NO" jdbcType="VARCHAR" property="ckfpNo" />
+    <result column="JHFP_NO" jdbcType="VARCHAR" property="jhfpNo" />
+    <result column="JE" jdbcType="DECIMAL" property="je" />
+    <result column="SE" jdbcType="DECIMAL" property="se" />
+    <result column="YJSL" jdbcType="DECIMAL" property="yjsl" />
+    <result column="SKCLBZ" jdbcType="CHAR" property="skclbz" />
+    <result column="SKCLJE" jdbcType="DECIMAL" property="skclje" />
+    <result column="LXR" jdbcType="VARCHAR" property="lxr" />
+    <result column="LXDH" jdbcType="VARCHAR" property="lxdh" />
+    <result column="RANGE" jdbcType="VARCHAR" property="range" />
+    <result column="VOID_FLAG" jdbcType="CHAR" property="voidFlag" />
+    <result column="VOIDER" jdbcType="VARCHAR" property="voider" />
+    <result column="VOID_TIME" jdbcType="TIMESTAMP" property="voidTime" />
+    <result column="CJSJ" jdbcType="TIMESTAMP" property="cjsj" />
+    <result column="XGSJ" jdbcType="TIMESTAMP" property="xgsj" />
+    <result column="NOTE" jdbcType="VARCHAR" property="note" />
+    <result column="TSJSFS_CHG" jdbcType="CHAR" property="tsjsfsChg" />
+    <result column="QTXGZL_MSG" jdbcType="VARCHAR" property="qtxgzlMsg" />
+    <result column="HWYSDLCL_MSG" jdbcType="VARCHAR" property="hwysdlclMsg" />
+  </resultMap>
+</mapper>

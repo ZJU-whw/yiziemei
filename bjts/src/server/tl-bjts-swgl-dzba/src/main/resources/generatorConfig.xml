@@ -1,0 +1,394 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE generatorConfiguration
+        PUBLIC "-//mybatis.org//DTD MyBatis Generator Configuration 1.0//EN"
+        "http://mybatis.org/dtd/mybatis-generator-config_1_0.dtd">
+<generatorConfiguration>
+
+    <!--指定特定数据库的jdbc驱动jar包的位置 -->
+    <classPathEntry location="D:\work\soft\install\base\maven\localWarehouse\oracle\ojdbc14\10.2.0.4.0\ojdbc14-10.2.0.4.0.jar"/>
+    <context id="default" targetRuntime="MyBatis3Simple"  defaultModelType="flat">
+
+        <property name="javaFileEncoding" value="utf-8"/>
+
+        <plugin type="org.mybatis.generator.plugins.RowBoundsPlugin"/>
+        <plugin type="org.mybatis.generator.plugins.SerializablePlugin" />
+        <plugin type="org.mybatis.generator.plugins.ToStringPlugin"/>
+
+        <!-- 通用Mapper插件 -->
+        <plugin type="tk.mybatis.mapper.generator.MapperPlugin">
+            <property name="mappers" value="com.tl.bjts.swgl.dzba.utils.TlTKMapper"/>
+        </plugin>
+        <!-- optional，旨在创建class时，对注释进行控制 -->
+        <commentGenerator>
+            <property name="suppressDate" value="true" />
+        </commentGenerator>
+
+
+
+        <!--jdbc的数据库连接 -->
+        <jdbcConnection driverClass="oracle.jdbc.driver.OracleDriver" connectionURL="jdbc:oracle:thin:@80.64.64.8:1521:ckts" userId="tl_admin" password="tlsoft">
+        </jdbcConnection>
+
+
+
+        <!-- 非必需，类型处理器，在数据库类型和java类型之间的转换控制-->
+        <javaTypeResolver >
+            <property name="forceBigDecimals" value="false" />
+        </javaTypeResolver>
+
+        <!-- Model模型生成器,用来生成含有主键key的类，记录类 以及查询Example类
+            targetPackage     指定生成的model生成所在的包名
+            targetProject     指定在该项目下所在的路径
+        -->
+        <javaModelGenerator targetPackage="com.tl.bjts.swgl.dzba.model.domain" targetProject="src/main/java">
+            <!-- 是否对model添加 构造函数 -->
+            <!--<property name="constructorBased" value="true"/>-->
+
+            <!-- 是否允许子包，即targetPackage.schemaName.tableName -->
+            <property name="enableSubPackages" value="false"/>
+
+            <!-- 建立的Model对象是否 不可改变  即生成的Model对象不会有 setter方法，只有构造方法 -->
+            <!--<property name="immutable" value="true"/>-->
+
+            <!-- 给Model添加一个父类 -->
+            <!--<property name="rootClass" value="com.foo.louis.Hello"/>-->
+
+            <!-- 是否对类CHAR类型的列的数据进行trim操作 -->
+            <property name="trimStrings" value="true"/>
+        </javaModelGenerator>
+
+        <!--Mapper映射文件生成所在的目录 为每一个数据库的表生成对应的SqlMap文件 -->
+        <sqlMapGenerator targetPackage="mappers.profile" targetProject="src/main/resources/">
+            <property name="enableSubPackages" value="false"/>
+        </sqlMapGenerator>
+
+
+        <!-- 客户端代码，生成易于使用的针对Model对象和XML配置文件 的代码
+                type="ANNOTATEDMAPPER",生成Java Model 和基于注解的Mapper对象
+                type="MIXEDMAPPER",生成基于注解的Java Model 和相应的Mapper对象
+                type="XMLMAPPER",生成SQLMap XML文件和独立的Mapper接口
+        -->
+        <javaClientGenerator targetPackage="com.tl.bjts.swgl.dzba.dao.profile" targetProject="src/main/java" type="XMLMAPPER">
+            <property name="enableSubPackages" value="false"/>
+            <!--
+                    定义Maper.java 源代码中的ByExample() 方法的可视性，可选的值有：
+                    public;
+                    private;
+                    protected;
+                    default
+                    注意：如果 targetRuntime="MyBatis3",此参数被忽略
+             -->
+            <!--<property name="exampleMethodVisibility" value=""/>-->
+            <!--
+                                           方法名计数器
+              Important note: this property is ignored if the target runtime is MyBatis3.
+             -->
+            <!--<property name="methodNameCalculator" value=""/>-->
+
+            <!--
+                                                为生成的接口添加父接口
+             -->
+            <!--<property name="rootInterface" value=""/>-->
+
+        </javaClientGenerator>
+
+        <!--  oracle数据据 useActualColumnNames一定要设置为false,否则生成对象的属性都是大写的,generatedKey 中 identity为false -->
+        <!--<table tableName="rwgl_external" domainObjectName="RwglExternalProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="rwgl_external_his" domainObjectName="RwglExternalHisProfile"-->
+        <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+        <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+        <!--<property name="useActualColumnNames" value="false"/>-->
+        <!--<property name="upperOrLower" value="true" />-->
+        <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_apply" domainObjectName="ApplyProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_inspect_task" domainObjectName="InspectTaskProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_inspect_task_mx" domainObjectName="InspectTaskMxProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_record_task" domainObjectName="RecordTaskProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_catalog_first" domainObjectName="CatalogFirstProfile"-->
+        <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+        <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+        <!--<property name="useActualColumnNames" value="false"/>-->
+        <!--<property name="upperOrLower" value="true" />-->
+        <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_catalog_second" domainObjectName="CatalogSecondProfile"-->
+            <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+            <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+        <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_file_info" domainObjectName="CatalogFileProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_index_range" domainObjectName="IndexRangeProfile"-->
+        <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+        <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+        <!--<property name="useActualColumnNames" value="false"/>-->
+        <!--<property name="upperOrLower" value="true" />-->
+        <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="fg_notice_qy_sync2yun" domainObjectName="Notice2YunProfile"-->
+                        <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+                        <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+        <!--<property name="useActualColumnNames" value="false"/>-->
+        <!--<property name="upperOrLower" value="true" />-->
+        <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+      <!--</table>-->
+
+        <!--<table tableName="fg_notice_qy_attach" domainObjectName="Attach2YunProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_inspect_notice" domainObjectName="InspectNoticeProfile"-->
+        <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+        <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+        <!--<property name="useActualColumnNames" value="false"/>-->
+        <!--<property name="upperOrLower" value="true" />-->
+        <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_entry_main" domainObjectName="EntryMainProfile"-->
+        <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+        <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+        <!--<property name="useActualColumnNames" value="false"/>-->
+        <!--<property name="upperOrLower" value="true" />-->
+        <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="tsgz_dzba_dj_hs" domainObjectName="TsgzDzbaDjHsProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="tsgz_dzba_dj_bdqsb" domainObjectName="TsgzDzbaDjBdqsbProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="tsgz_dzba_ba_dqqkb" domainObjectName="TsgzDzbaBaDqqkbProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="tsgz_dzba_ba_bdqsb" domainObjectName="TsgzDzbaBaBdqsbProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="tsgz_dzba_ba_tsfstjb" domainObjectName="TsgzDzbaBaTsfstjbProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="tsgz_dzba_hc_qktjb" domainObjectName="TsgzDzbaHcQktjbProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="tsgz_ckts_ywflqktjb" domainObjectName="TsgzCktsYwflqktjbProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="tsgz_ckts_bdqsb" domainObjectName="TsgzCktsBdqsbProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="tsgz_ckts_flgltjb" domainObjectName="TsgzCktsFlgltjbProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="tsgz_qt_ywblqktjb" domainObjectName="TsgzQtYwblqktjbProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="tsgz_qt_baxzzx" domainObjectName="TsgzQtBaxzzxProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="tsgz_qt_baxx" domainObjectName="TsgzQtBaxxProfile"-->
+        <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+        <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+        <!--<property name="useActualColumnNames" value="false"/>-->
+        <!--<property name="upperOrLower" value="true" />-->
+        <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_examine_business" domainObjectName="ExamineBusinessProfile"-->
+        <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+        <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+        <!--<property name="useActualColumnNames" value="false"/>-->
+        <!--<property name="upperOrLower" value="true" />-->
+        <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_inspect_business" domainObjectName="InspectBusinessProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_inspect_project" domainObjectName="InspectProjectProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_inspect_summary" domainObjectName="InspectSummaryProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_inspect_project_del" domainObjectName="InspectProjectDelProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_inspect_intention" domainObjectName="InspectIntentionProfile"-->
+        <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+        <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+        <!--<property name="useActualColumnNames" value="false"/>-->
+        <!--<property name="upperOrLower" value="true" />-->
+        <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_inspect_configure" domainObjectName="InspectConfigureProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_yjxx_data" domainObjectName="InspectYjxxProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="yj_data_yjxx" domainObjectName="YjxxDataProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <!--<table tableName="edoc_store" domainObjectName="InspectStoreProfile"-->
+               <!--enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"-->
+               <!--enableSelectByExample="true" selectByExampleQueryId="false" >-->
+            <!--<property name="useActualColumnNames" value="false"/>-->
+            <!--<property name="upperOrLower" value="true" />-->
+            <!--&lt;!&ndash;<generatedKey column="id" sqlStatement="oracle" identity="false"/>&ndash;&gt;-->
+        <!--</table>-->
+
+        <table tableName="edoc_record_trigger_result" domainObjectName="TriggerResultProfile"
+               enableCountByExample="true" enableUpdateByExample="true" enableDeleteByExample="true"
+               enableSelectByExample="true" selectByExampleQueryId="false" >
+            <property name="useActualColumnNames" value="false"/>
+            <property name="upperOrLower" value="true" />
+            <!--<generatedKey column="id" sqlStatement="oracle" identity="false"/>-->
+        </table>
+
+
+    </context>
+</generatorConfiguration>

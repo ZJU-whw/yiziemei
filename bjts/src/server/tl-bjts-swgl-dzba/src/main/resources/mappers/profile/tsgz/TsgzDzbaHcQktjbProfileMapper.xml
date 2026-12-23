@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.tsgz.TsgzDzbaHcQktjbProfileMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.tsgz.TsgzDzbaHcQktjbProfile" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="SWJG_DM" property="swjgDm" jdbcType="VARCHAR" />
+    <result column="CNT_ALL" property="cntAll" jdbcType="DECIMAL" />
+    <result column="CNT_END" property="cntEnd" jdbcType="DECIMAL" />
+    <result column="CNT_WARN" property="cntWarn" jdbcType="DECIMAL" />
+    <result column="TSE_WARN" property="tseWarn" jdbcType="DECIMAL" />
+    <result column="HCBLV" property="hcblv" jdbcType="DECIMAL" />
+  </resultMap>
+</mapper>

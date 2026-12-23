@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.TaskMapper">
+  <!--  获取待锁定的数据  -->
+  <select id="taskLockList" resultType="com.tl.bjts.swgl.dzba.model.domain.task.TaskLock" parameterType="map">
+      <![CDATA[
+   		select id,nsrsbh,tqbz,tqsj,task_type as taskType,task_status as taskStatus,task_req as taskReq,tqcs
+        from rwgl_external
+        where  Rowid in (
+                select Rowid
+                from (SELECT Rowid, row_number() over(order by nvl(tqcs,1),tqsj) rn
+                      FROM rwgl_external
+                      WHERE task_status = #{taskStatus,jdbcType=VARCHAR}
+                             and (tqbz is null  or tqbz = '' or   (tqsj + #{tqsjBefore,jdbcType=INTEGER}/(24*60)) < sysdate)
+                             and round((sysdate- cast(tqsj as date))*86400,2)  >= #{delay}
+                       )
+                where rn <= #{rn})
+             ]]>
+  </select>
+
+  <!--  锁定任务 -->
+  <update id="taskLock" parameterType="com.tl.bjts.swgl.dzba.model.domain.task.TaskLock">
+    UPDATE rwgl_external
+    SET tqbz = #{currentTqbz,jdbcType=VARCHAR},
+        tqsj = sysdate
+    WHERE  id = #{id,jdbcType=BIGINT} and task_status = #{taskStatus,jdbcType=VARCHAR} and (tqbz is null or tqbz = #{tqbz,jdbcType=VARCHAR})
+  </update>
+
+  <!--  清除业务主键(申报id) -->
+  <update id="clearBusikey" parameterType="com.tl.bjts.swgl.dzba.model.domain.RwglExternalProfile">
+      update rwgl_external
+      set busikey = null
+      where nsrsbh = #{nsrsbh,jdbcType=VARCHAR} and task_type = #{taskType,jdbcType=VARCHAR} and busikey = #{busikey,jdbcType=VARCHAR}
+  </update>
+
+    <!--  获取待清除的线程池任务数据  -->
+    <select id="taskClearDatas" resultType="com.tl.bjts.swgl.dzba.model.domain.RwglExternalProfile">
+        <![CDATA[
+        select id,nsrsbh,task_type as taskType,task_name as taskName,task_hash as taskHash,task_status as taskStatus,tqbz,tqsj,tqcs,req_count as reqCount,last_time as lastTime,
+                creat_time as creatTime,update_time as updateTime,first_time as firstTime,fetch_flag as fetchFlag,note,task_req as taskReq,task_res as taskRes,busikey
+        from rwgl_external
+        where task_status = #{taskStatus,jdbcType=VARCHAR} and creat_time <= #{creatTime} and fetch_flag = #{fetchFlag,jdbcType=VARCHAR}
+       ]]>
+    </select>
+
+    <!--  查询请求消息体中是否包含busikey -->
+    <select id="selectTaskReqIncludeBusikey" parameterType="com.tl.bjts.swgl.dzba.model.domain.RwglExternalProfile" resultType="com.tl.bjts.swgl.dzba.model.domain.RwglExternalProfile">
+         select id,task_status as taskStatus
+         from rwgl_external
+         where  nsrsbh = #{nsrsbh,jdbcType=VARCHAR} and task_type = #{taskType,jdbcType=VARCHAR} and  task_req like '%' || #{busikey,jdbcType=VARCHAR} || '%'
+    </select>
+
+    <!--  查询请求消息体中包含mainid的任务数据 -->
+    <select id="selectByTaskReq" parameterType="com.tl.bjts.swgl.dzba.model.domain.RwglExternalProfile" resultType="com.tl.bjts.swgl.dzba.model.domain.RwglExternalProfile">
+        select id,task_req as taskReq,fetch_flag as fetchFlag
+        from rwgl_external
+        where  nsrsbh = #{nsrsbh,jdbcType=VARCHAR} and task_type = #{taskType,jdbcType=VARCHAR} and  task_status = #{taskStatus,jdbcType=CHAR}
+        <if test="fetchFlag != null and fetchFlag!=''">
+            and fetch_flag = #{fetchFlag,jdbcType=CHAR}
+        </if>
+         and task_req like '%' || #{taskReq,jdbcType=VARCHAR} || '%'
+    </select>
+
+    <!-- 探测获取同步任务-->
+    <select id="countTaskSyncProb" parameterType="com.tl.bjts.swgl.dzba.model.dto.task.TaskSyncProbDTO" resultType="int">
+        select count(*)
+        from rwgl_external
+        where nsrsbh = #{nsrsbh,jdbcType=VARCHAR}
+        <!--  任务类型 -->
+        <if test="typeList != null and typeList.size>0">
+            AND task_type IN
+            <foreach collection="typeList" item="item" index="index" open="(" separator="," close=")" >
+                #{item}
+            </foreach>
+        </if>
+        and task_status = '9'
+        and fetch_flag = 'N'
+    </select>
+
+    <!--  更新任务时间 -->
+    <update id="updateTqsjByTaskId">
+        update rwgl_external
+        set tqsj = sysdate
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+</mapper>

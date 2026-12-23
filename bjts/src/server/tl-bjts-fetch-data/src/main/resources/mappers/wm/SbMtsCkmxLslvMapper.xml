@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.wm.SbMtsCkmxLslvMapper" >
+    <!--    精细查询过滤条件    -->
+    <sql id="selectFilterPart" >
+        <if test='package_sql!= null  and package_sql !="" '>
+            <![CDATA[
+	            ${package_sql}
+	       ]]>
+        </if>
+    </sql>
+
+    <!--    历史特殊过滤条件    -->
+    <sql id="selectSpecialFilterPart" >
+        <if test='query_sssqStart != null and query_sssqStart != ""'>
+            <![CDATA[
+   	    and SSQ >= #{query_sssqStart}
+   	  ]]>
+        </if>
+        <if test='query_sssqEnd != null and query_sssqEnd != ""'>
+            <![CDATA[
+   	    and SSQ <= #{query_sssqEnd}
+   	  ]]>
+        </if>
+        <if test='query_sbpc != null and query_sbpc != ""'>
+            and SBPC = #{query_sbpc}
+        </if>
+        <if test='query_rqStart != null'>
+            and KPRQ  &gt;= #{query_rqStart}
+        </if>
+        <if test='query_rqEnd != null'>
+            and KPRQ  &lt; #{query_rqEnd}
+        </if>
+    </sql>
+
+
+    <!-- 零税率出口 -->
+    <select id="selectHisMx" resultType="map" parameterType="map">
+        SELECT *
+        from hx_ckts.ckts_sb_mts_ysfwck_jgb t
+        <where>
+            <if test="useDSS != null and useDSS!='' ">
+                <choose>
+                    <when test='useDSS == "Y" '>
+                        djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+                        and (case when substr(sbpc,1,1) between 'A' and 'Z' then (ascii(substr(sbpc,1,1))-ascii('A')+10)*10+ to_number(substr(sbpc,2)) else to_number(sbpc) end) =#{sbpc}
+                    </when>
+                    <otherwise>
+                        lcslid=#{lcslid,jdbcType=VARCHAR}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="useDSS == null or useDSS =='' ">
+                lcslid=#{lcslid,jdbcType=VARCHAR}
+            </if>
+        </where>
+        <include refid="selectFilterPart" />
+        ORDER by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        sbxh
+    </select>
+
+    <select id="selectHisMxStat" resultType="map" parameterType="map">
+        SELECT COUNT (*) as reccount__ from HX_CKTS.ckts_sb_mts_ysfwck_jgb
+        <where>
+            <if test="useDSS != null and useDSS!='' ">
+                <choose>
+                    <when test='useDSS == "Y" '>
+                        djxh=#{djxh} and ssq=#{sssq,jdbcType=VARCHAR}
+                        and (case when substr(sbpc,1,1) between 'A' and 'Z' then (ascii(substr(sbpc,1,1))-ascii('A')+10)*10+ to_number(substr(sbpc,2)) else to_number(sbpc) end) =#{sbpc}
+                    </when>
+                    <otherwise>
+                        lcslid=#{lcslid,jdbcType=VARCHAR}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="useDSS == null or useDSS =='' ">
+                lcslid=#{lcslid,jdbcType=VARCHAR}
+            </if>
+        </where>
+        <include refid="selectFilterPart" />
+    </select>
+
+    <!-- 跨境应税行为免退税申报历史查询 -->
+    <select id="selectSbmxls" parameterType="java.util.Map" resultType="java.util.Map">
+        select t.ssq,t.sbpc,t.sbxh,t.ysfw_dm,t.ysfwmc,t.hth,t.ygzmbh, t.ckfph,t.ckrq_1,t.jwdwmc,t.jwzcgjhdqsz_dm,t.htzjemy,t.htzjermb,t.bqqrysfwyysrrmbje,t.skjemy,
+        t.jhpzh,t.ghfnsrsbh_1,t.kprq,t.jsje,t.zssl,t.tsl,t.zzstse,t.cktmsywlxmcjh,t.bz,
+        t.byblbz,t.bytsbz,t.chbz
+        from HX_CKTS.CKTS_SB_MTS_YSFWCK_JGB t
+        where  djxh=#{djxh}
+        <include refid="selectFilterPart" />
+        <include refid="selectSpecialFilterPart" />
+        order by
+        <if test='sortname__ != null and sortname__ != ""'>
+            ${sortname__}
+            <if test='sortorder__ != null and sortorder__ != ""'>
+                ${sortorder__}
+            </if>
+            ,
+        </if>
+        djxh
+    </select>
+</mapper>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.glfw.dao.JkglDataTjZbuCkspModelMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.glfw.model.domain.shfhfz.JkglDataTjZbuCkspModel">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="BGQID" jdbcType="DECIMAL" property="bgqid" />
+    <result column="SP8_DM" jdbcType="VARCHAR" property="sp8Dm" />
+    <result column="CKSL" jdbcType="DECIMAL" property="cksl" />
+    <result column="CKEUSD" jdbcType="DECIMAL" property="ckeusd" />
+    <result column="CKERMB" jdbcType="DECIMAL" property="ckermb" />
+    <result column="MGBZ" jdbcType="CHAR" property="mgbz" />
+    <result column="CKDJ" jdbcType="DECIMAL" property="ckdj" />
+    <result column="SPDL" jdbcType="VARCHAR" property="spdl" />
+    <result column="SPMC" jdbcType="VARCHAR" property="spmc" />
+  </resultMap>
+
+  <select id="getCkspxx" parameterType="com.tl.bjts.swgl.glfw.model.dto.zbdata.ZbDataResultListDTO" resultType="com.tl.bjts.swgl.glfw.model.vo.zbdata.ZbDataCkspVO">
+    SELECT SP8_DM spdm,SPMC,CKEUSD,CKERMB,
+    CKDJ,CKSL,DECODE(MGBZ,'0','正常','1','敏感') mgbz
+    FROM TL_TSSH.JKGL_DATA_TJ_ZBU_CKSP
+    WHERE BGQID = #{bgqId}
+    ORDER BY CKEUSD DESC
+  </select>
+</mapper>

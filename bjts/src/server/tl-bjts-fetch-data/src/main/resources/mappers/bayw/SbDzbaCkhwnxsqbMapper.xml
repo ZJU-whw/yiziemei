@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.fetch.data.dao.bayw.SbDzbaCkhwnxsqbMapper" >
+
+
+  <!--    精细查询过滤条件    -->
+  <sql id="selectFilterPart" >
+    <if test='package_sql!= null  and package_sql !="" '>
+      <![CDATA[
+	            ${package_sql}
+	       ]]>
+    </if>
+  </sql>
+
+
+  <select id="selectHisMx" resultType="map" parameterType="map">
+    SELECT a.*,b.CKTSZMBH,b.SBBH_1 from hx_ckts.CKTS_ZM_CKHWZNX_JGMXB a
+    inner join hx_ckts.CKTS_ZM_CKHWZNX_JGB  b on b.uuid=a.zbuuid
+    WHERE  a.LCSLID=#{lcslid}
+    <include refid="selectFilterPart" />
+    ORDER by
+    <if test='sortname__ != null and sortname__ != ""'>
+      ${sortname__}
+      <if test='sortorder__ != null and sortorder__ != ""'>
+        ${sortorder__}
+      </if>
+      ,
+    </if>
+    a.sbxh
+  </select>
+
+  <select id="selectHisMxStat" resultType="map" parameterType="map">
+    select count(*) as reccount__, sum(GHSL) as sl_jh, sum(GHJE) as je_jh,
+                      sum(GHZSSE) as se_jh, sum(NXSL) as sl
+    from hx_ckts.CKTS_ZM_CKHWZNX_JGMXB
+    WHERE  LCSLID=#{lcslid}
+    <include refid="selectFilterPart" />
+  </select>
+
+
+  <!-- 出口货物转内销证明申请历史查询-->
+  <select id="selectSbmxls" parameterType="java.util.Map" resultType="java.util.Map">
+    select t.ssq,t.sbpc,t.sbbh_1,
+    s.xh_4,s.sbxh,s.cksp_dm,s.ckspmc,s.hgjldwmc,s.yghpzh,s.ghkprq,s.ghsl,s.ghje,s.ghzssl,s.ghzsse,s.xhpzh,s.nxkprq,s.nxsl,s.znxyy,s.kdkse,
+    t.kjbz,t.kjrq,t.cktszmbh,t.zfbz_1,t.zfsj
+    from HX_CKTS.CKTS_ZM_CKHWZNX_JGB t
+    inner join HX_CKTS.CKTS_ZM_CKHWZNX_JGMXB s on s.zbuuid=t.uuid
+    where  t.DJXH=#{djxh}
+    <include refid="selectFilterPart" />
+    <include refid="selectSpecialFilterPart" />
+    order by
+    <if test='sortname__ != null and sortname__ != ""'>
+      ${sortname__}
+      <if test='sortorder__ != null and sortorder__ != ""'>
+        ${sortorder__}
+      </if>
+      ,
+    </if>
+    t.djxh
+  </select>
+
+  <!--  出口货物转内销证明申请历史查询合计 -->
+  <select id="selectSbmxlsStat" parameterType="java.util.Map" resultType="java.util.Map">
+    select  count(*) as reccount__,
+      sum(s.ghsl) as ghsl,
+      sum(s.ghje) as ghje,
+      sum(s.ghzssl) as ghzssl,
+      sum(s.ghzsse) as ghzsse,
+      sum(s.nxsl) as nxsl,
+      sum(s.kdkse) as kdkse
+    from HX_CKTS.CKTS_ZM_CKHWZNX_JGB t
+    inner join HX_CKTS.CKTS_ZM_CKHWZNX_JGMXB s on s.zbuuid=t.uuid
+    where  t.DJXH=#{djxh}
+    <include refid="selectFilterPart" />
+    <include refid="selectSpecialFilterPart" />
+  </select>
+
+  <!--    历史特殊过滤条件    -->
+  <sql id="selectSpecialFilterPart" >
+    <if test='query_sssqStart != null and query_sssqStart != ""'>
+      <![CDATA[
+   	    and ssq >= #{query_sssqStart}
+   	  ]]>
+    </if>
+    <if test='query_sssqEnd != null and query_sssqEnd != ""'>
+      <![CDATA[
+   	    and ssq <= #{query_sssqEnd}
+   	  ]]>
+    </if>
+    <if test='query_sbpc != null and query_sbpc != ""'>
+      and SBPC = #{query_sbpc}
+    </if>
+  </sql>
+</mapper>

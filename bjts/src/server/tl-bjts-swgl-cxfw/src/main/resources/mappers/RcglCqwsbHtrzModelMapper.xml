@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.RcglCqwsbHtrzModelMapper" >
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.cxfw.model.domain.RcglCqwsbHtrzModel" >
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <result column="DJXH" property="djxh" jdbcType="DECIMAL" />
+    <result column="CKBGDH" property="ckbgdh" jdbcType="VARCHAR" />
+    <result column="QYQR_RQ" property="qyqrRq" jdbcType="DATE" />
+    <result column="QYQR_ZT" property="qyqrZt" jdbcType="CHAR" />
+    <result column="ZMS_SBSSQ" property="zmsSbssq" jdbcType="CHAR" />
+    <result column="ZS_YSXSE" property="zsYsxse" jdbcType="DECIMAL" />
+    <result column="ZS_JTXXSE" property="zsJtxxse" jdbcType="DECIMAL" />
+    <result column="ZMS_CKFPHM" property="zmsCkfphm" jdbcType="VARCHAR" />
+    <result column="MS_MSXSE" property="msMsxse" jdbcType="DECIMAL" />
+    <result column="MS_JHPZHBZ" property="msJhpzhbz" jdbcType="CHAR" />
+    <result column="MS_JHPZH" property="msJhpzh" jdbcType="VARCHAR" />
+    <result column="MS_JXZCBZ" property="msJxzcbz" jdbcType="CHAR" />
+    <result column="MS_JXZCSSQ" property="msJxzcssq" jdbcType="CHAR" />
+    <result column="MS_JXZCJE" property="msJxzcje" jdbcType="DECIMAL" />
+    <result column="ZMS_FJ" property="zmsFj" jdbcType="VARCHAR" />
+    <result column="ZMS_BZ" property="zmsBz" jdbcType="VARCHAR" />
+    <result column="WSB_YYLX" property="wsbYylx" jdbcType="VARCHAR" />
+    <result column="WSB_YYSM" property="wsbYysm" jdbcType="VARCHAR" />
+    <result column="SWSH_RQ" property="swshRq" jdbcType="DATE" />
+    <result column="SWSH_ZT" property="swshZt" jdbcType="CHAR" />
+    <result column="SWSH_RY" property="swshRy" jdbcType="VARCHAR" />
+    <result column="SWSH_HTYJ" property="swshHtyj" jdbcType="VARCHAR" />
+    <result column="ZMS_CKFPBZ" property="zmsCkfpbz" jdbcType="CHAR" />
+    <result column="JS_RQ" property="jsRq" jdbcType="DATE" />
+    <result column="JS_ZT" property="jsZt" jdbcType="CHAR" />
+    <result column="JS_YD" property="jsYd" jdbcType="VARCHAR" />
+  </resultMap>
+</mapper>

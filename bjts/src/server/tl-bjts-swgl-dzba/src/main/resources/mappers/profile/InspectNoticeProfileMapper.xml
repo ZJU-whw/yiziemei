@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tl.bjts.swgl.dzba.dao.profile.InspectNoticeProfileMapper">
+  <resultMap id="BaseResultMap" type="com.tl.bjts.swgl.dzba.model.domain.InspectNoticeProfile">
+    <!--
+      WARNING - @mbg.generated
+    -->
+    <id column="ID" jdbcType="DECIMAL" property="id" />
+    <result column="INSPECT_NO" jdbcType="DECIMAL" property="inspectNo" />
+    <result column="SWJG_DM" jdbcType="VARCHAR" property="swjgDm" />
+    <result column="WSLX" jdbcType="VARCHAR" property="wslx" />
+    <result column="ND" jdbcType="VARCHAR" property="nd" />
+    <result column="BH" jdbcType="VARCHAR" property="bh" />
+    <result column="ZG" jdbcType="VARCHAR" property="zg" />
+    <result column="CJSJ" jdbcType="TIMESTAMP" property="cjsj" />
+    <result column="CJR" jdbcType="VARCHAR" property="cjr" />
+    <result column="XDSJ" jdbcType="TIMESTAMP" property="xdsj" />
+    <result column="XDR" jdbcType="VARCHAR" property="xdr" />
+    <result column="HZSJ" jdbcType="TIMESTAMP" property="hzsj" />
+    <result column="HZNSR" jdbcType="VARCHAR" property="hznsr" />
+    <result column="NOTICEID" jdbcType="DECIMAL" property="noticeid" />
+    <result column="ATTACHID" jdbcType="DECIMAL" property="attachid" />
+  </resultMap>
+
+</mapper>

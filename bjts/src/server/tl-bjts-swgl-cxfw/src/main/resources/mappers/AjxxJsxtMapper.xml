@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.tl.bjts.swgl.cxfw.dao.AjxxJsxtMapper">
+
+    <!--
+        说明：金三 JSXT 提取（数据源由 AjxxExtractQueryService @TargetDataSource(JSXT) 切换）
+        说明：驱动=HX_JC.JC_SWCLJDS，扫描 WSZZRQ>=TRUNC(SYSDATE)-3 且 WFSS 含"出口"且含"退税/骗税"
+        说明：各源表用 ROW_NUMBER 内联视图取有效第一条，避免关联膨胀；结果集复用 RcglAjxxcdMapper.modelResultMap
+        说明：列名遵循「同名字段原则」（目标列 X ← 源表 .X）；文号按原文 SWJGJG||ZG||'['||NH||']'||WH 拼接
+    -->
+    <select id="selectExtractList" resultMap="com.tl.bjts.swgl.cxfw.dao.RcglAjxxcdMapper.modelResultMap">
+        SELECT
+            aj.JCAJXXUUID            AS JCAJXXUUID,
+            aj.DJXH                  AS DJXH,
+            dj.NSRMC                 AS NSRMC,
+            NVL(dj.SHXYDM, dj.NSRSBH) AS SHXYDM,
+            ba.TSSWJG_DM_1           AS TSSWJG_DM,
+            (SELECT MAX(sw.SWJGMC) FROM HX_DM_ZDY.DM_GY_SWJG sw WHERE sw.SWJG_DM = ba.TSSWJG_DM_1) AS TSSWJG_MC,
+            ba.CKHWTMSJSFF_DM        AS CKHWTMSJSFF_DM,
+            aj.AJMC                  AS AJMC,
+            aj.LARQ                  AS LARQ,
+            aj.JARQ                  AS JARQ,
+            aj.JCSSQJQ               AS JCSSQJQ,
+            aj.JCSSQJZ               AS JCSSQJZ,
+            aj.JCRQQ                 AS JCRQQ,
+            aj.JCJSRQ                AS JCJSRQ,
+            aj.JCBM_DM               AS JCBM_DM,
+            (SELECT MAX(sw.SWJGMC) FROM HX_DM_ZDY.DM_GY_SWJG sw WHERE sw.SWJG_DM = aj.JCBM_DM) AS JCBM_MC,
+            decode(ds.WH,null,'',(ds.SWJGJG || ds.ZG || '[' || ds.NH || ']' || ds.WH)) AS SWCLJDS,
+            decode(cf.WH,null,'',(cf.SWJGJG || cf.ZG || '[' || cf.NH || ']' || cf.WH)) AS SWXZCFJDS,
+            bg.BCDXDJBQK             AS BCDXDJBQK,
+            ds.WFSS                  AS WFSS_SWCL,
+            cf.WFSS                  AS WFSS_XZCF,
+            bg.JCQKJFXWT             AS JCQKJFXWT,
+            bg.CLYJJJY               AS CLYJJJY,
+            ds.CLJDJYJ               AS CLJDJYJ,
+            cf.SWXZCFYJ              AS SWXZCFYJ,
+            cf.CFJD                  AS CFJD,
+            zg.ZGJY                  AS ZGJY,
+            bg.QTQKSM                AS QTQKSM
+        FROM (
+                 SELECT s.JCAJXXUUID
+                 FROM HX_JC.JC_SWCLJDS s
+                 WHERE s.WSZZRQ >= TRUNC(SYSDATE) - #{lookbackDays, jdbcType=INTEGER}
+                   AND s.WFSS LIKE '%出口%'
+                   AND (s.WFSS LIKE '%退税%' OR s.WFSS LIKE '%骗税%')
+                   AND nvl(s.ZFBZ_1,'N')='N'
+                 GROUP BY s.JCAJXXUUID
+             ) drv
+        INNER JOIN HX_JC.JC_AJXX aj ON aj.JCAJXXUUID = drv.JCAJXXUUID
+        INNER JOIN HX_DJ.DJ_NSRXX dj ON dj.DJXH = aj.DJXH
+        INNER JOIN HX_CKTS.CKTS_BA_BAXX_JGB ba ON ba.DJXH = aj.DJXH AND NVL(ba.BACHBZ, 'N') = 'N'
+        LEFT JOIN (
+            SELECT d.JCAJXXUUID, d.WFSS, d.CLJDJYJ, d.SWJGJG, d.ZG, d.NH, d.WH,
+                   ROW_NUMBER() OVER (PARTITION BY d.JCAJXXUUID ORDER BY d.WSZZRQ DESC) RN
+            FROM HX_JC.JC_SWCLJDS d  where nvl(zfbz_1,'N')='N'
+        ) ds ON ds.JCAJXXUUID = drv.JCAJXXUUID AND ds.RN = 1
+        LEFT JOIN (
+            SELECT c.SSWFXWDJUUID, c.WFSS, c.CFJD, c.SWXZCFYJ, c.SWJGJG, c.ZG, c.NH, c.WH,
+                   ROW_NUMBER() OVER (PARTITION BY c.SSWFXWDJUUID ORDER BY c.WSZZRQ DESC) RN
+            FROM HX_FZ.FZ_SWXZCFJDS c
+            WHERE NVL(c.ZFBZ_1, 'N') = 'N'
+        ) cf ON cf.SSWFXWDJUUID = drv.JCAJXXUUID AND cf.RN = 1
+        LEFT JOIN (
+            SELECT g.JCAJXXUUID, g.BCDXDJBQK, g.JCQKJFXWT, g.CLYJJJY, g.QTQKSM,
+                   ROW_NUMBER() OVER (PARTITION BY g.JCAJXXUUID ORDER BY g.JCAJXXUUID) RN
+            FROM HX_JC.JC_SWJCBG g where nvl(zfbz_1,'N')='N'
+        ) bg ON bg.JCAJXXUUID = drv.JCAJXXUUID AND bg.RN = 1
+        LEFT JOIN (
+            SELECT z.JCAJXXUUID, z.ZGJY,
+                   ROW_NUMBER() OVER (PARTITION BY z.JCAJXXUUID ORDER BY z.JCAJXXUUID) RN
+            FROM HX_JC.JC_ZGJYS z  where nvl(zfbz_1,'N')='N'
+        ) zg ON zg.JCAJXXUUID = drv.JCAJXXUUID AND zg.RN = 1
+    </select>
+
+</mapper>
