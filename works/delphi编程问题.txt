@@ -1,0 +1,23 @@
+htm内容（举例）如下：
+<tr rn="14" style="height:17px;;display:none">
+		<td class="report1_1">11%税率</td>
+		<td class="report1_1">1A98</td>
+		<td class="report1_1">0.00</td>
+		<td class="report1_1" style="padding-left:5px;padding-right:5px;">0.00</td>
+		<td class="report1_1">0.00</td>
+	</tr>
+	<tr rn="14" style="height:17px;">
+		<td class="report1_1">13%税率</td>
+		<td class="report1_1">1A99</td>
+		<td class="report1_1">555.00</td>
+		<td class="report1_1" style="padding-left:5px;padding-right:5px;">0.00</td>
+		<td class="report1_1">111.00</td>
+	</tr>
+	
+在delphi7编程中，采用正则表达式匹配，从html中提取所有<tr>内含5个td段</tr>的结构，另外在匹配时要过滤掉网页不可见内容（即过滤掉属性display:none的文本块）。
+以htm内容为例，实际匹配结果只返回1个<tr>段落，(第1个td段文本=13%税率、第2个td段文本=1A99）。
+[delphi源码示例]
+  const TR_PATTERN = '(?i)<tr(?![^>]*display\s*:\s*none)[^>]*>(\s*<td[^>]*>[^<]*</td>\s*){14,15,16,17,18}</tr>';
+  Matches_TR: TMatchCollection;
+  Matches_TR := Matches(htm, TR_PATTERN);
+请检查delphi的源码示例，TR_PATTERN所定义的正则表达式参数是否正确？
