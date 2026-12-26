@@ -1,4 +1,4 @@
-htm内容（举例）如下 ：
+htm内容（举例）如下：
 <tr rn="14" style="height:17px;;display:none">
 		<td class="report1_1">11%税率</td>
 		<td class="report1_1">1A98</td>
